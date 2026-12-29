@@ -28,7 +28,7 @@ import sys
 from collections.abc import Callable
 
 from mulebox.client import report
-from mulebox.common import job_size, package_cache
+from mulebox.common import job_size, off_mark, package_cache
 from mulebox.common.config import ConfigError, load_client_config, load_node_config
 from mulebox.common import error_report
 from mulebox.common.errors import MuleboxError
@@ -174,6 +174,7 @@ def _machine(args: argparse.Namespace):
 def _add(args: argparse.Namespace) -> int:
     from mulebox.runners import manage
 
+    off_mark.refuse_change("adding a runner")
     machine = _machine(args)
     name = args.name or default_name(machine.node, args.repo)
     labels = parse_labels(args.labels)
@@ -208,6 +209,7 @@ def _sized(args: argparse.Namespace) -> int:
 def _moded(args: argparse.Namespace) -> int:
     from mulebox.runners import runner_mode
 
+    off_mark.refuse_change("changing a runner's mode")
     m = _machine(args)
     runner_mode.set_mode(m.paths, args.runner, args.mode, m.services)
     if args.mode == runner_mode.LISTEN:

@@ -9,6 +9,12 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.214.0 - 2026-12-29 - minor
+- `mulebox off` and `mulebox on`, here or for a node by its name: all of mulebox stops, also after a restart, and comes back as it was. A
+  node lets its running jobs end first (`--now` does not); a job sent to one that is off is refused with `node.off`, on a dev machine that is
+  off with `dev.off`. An upgrade never turns a machine on. `mulebox status` with no job: this machine, what runs and its memory, the node,
+  the relay (M36.11, the owner's ask; contract 66)
+
 ## 1.213.0 - 2026-12-29 - minor
 - `mulebox --help` shows the commands of most days by what a person wants to do, on one screen, in place of one flat list of over 60 with
   mulebox's internal ones among them. `mulebox help all` has every one, those typed on a node or the VPS apart; `mulebox help <word>` one

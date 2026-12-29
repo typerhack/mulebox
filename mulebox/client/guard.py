@@ -12,7 +12,7 @@ from mulebox.client import attention, json_end, report, session_rules
 from mulebox.client.remote import CoordinatorError
 from mulebox.client.snapshot import SnapshotError
 from mulebox.client.submit import WatchLost
-from mulebox.common import error_report
+from mulebox.common import error_codes, error_report, off_mark
 from mulebox.common.config import ConfigError, ProjectNotFound
 from mulebox.common.error_report import Kinds
 from mulebox.common.errors import MuleboxError
@@ -29,15 +29,18 @@ class UsageError(MuleboxError):
 
 
 def guarded(handler: Handler, notices: bool = False, kinds: Kinds = (),
-            job: bool = False) -> Handler:
+            job: bool = False, sends: bool = False) -> Handler:
     """Turn expected errors into their code, message and fix on stderr (and on stdout as JSON
     for a command given --json) with the contract's exit code (common/error_report.py).
     `notices`: a command that reached the machine also tells this project's questions and
     results. `kinds`: a command's own errors, as in _KINDS, looked at first. `job`: a command
     about jobs, which also tells an agent's session of rules it has not read (session_rules.py),
-    last, as an agent reads the end of a job's output."""
+    last, as an agent reads the end of a job's output. `sends`: refused while mulebox is off on this
+    machine (`mulebox off`), as it sends work to a node or starts a part of mulebox here."""
 
     def plain(args: argparse.Namespace) -> int:
+        if sends:
+            off_mark.refuse_dev()
         code = handler(args)
         if notices:
             attention.tell_here(sys.stderr)
@@ -69,6 +72,7 @@ def guarded(handler: Handler, notices: bool = False, kinds: Kinds = (),
 
 # The exit code and default code of each kind of error, first match wins.
 _KINDS: Kinds = (
+    ((off_mark.MachineOff,), error_codes.NOT_STARTED, "dev.off"),
     ((ProjectNotFound,), report.EXIT_USAGE, "config.missing"),
     ((ConfigError,), report.EXIT_USAGE, "config.invalid"),
     ((SnapshotError,), report.EXIT_USAGE, "project.snapshot"),

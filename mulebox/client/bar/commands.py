@@ -40,12 +40,15 @@ def add_arguments(parser: argparse.ArgumentParser) -> None:
                        "notifications of these ids")
 
 
+def used(args: argparse.Namespace) -> list[str]:
+    """The options given that go with --bar."""
+    return [f"--{name}" for name in OPTIONS if getattr(args, name) not in (None, False)]
+
+
 def check(args: argparse.Namespace) -> None:
     if not args.bar:
-        if used := [f"--{name}" for name in OPTIONS if getattr(args, name) not in (None, False)]:
-            raise UsageError(f"{', '.join(used)} go with `mulebox status --bar`")
-        if not args.job_id:
-            raise UsageError("which job? `mulebox status <job-id>`, or `mulebox queue` for them all")
+        if given := used(args):
+            raise UsageError(f"{', '.join(given)} go with `mulebox status --bar`")
     elif args.job_id:
         raise UsageError("--bar is about the whole queue; leave the job id out")
     elif args.menu and args.waybar:

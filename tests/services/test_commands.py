@@ -1,6 +1,7 @@
 import pytest
 
 from mulebox import cli
+from mulebox.common import off_mark
 from mulebox.services import commands, manager
 from mulebox.services.base import RUNNING, ServiceError
 
@@ -107,3 +108,13 @@ def test_a_service_that_never_runs_is_given_as_stopped_after_the_wait():
     times = iter([0.0, 1.0, 6.0])
     assert settled_state(Starting([STOPPED]), "worker", wait_s=5,
                          sleep=lambda s: None, clock=lambda: next(times)) == STOPPED
+
+
+@pytest.mark.parametrize("words", [("install",), ("restart", "worker"), ("restart", "--when-idle", "worker")])
+def test_nothing_starts_a_machine_that_is_off_behind_its_owners_back(words, fake, monkeypatch, tmp_path,
+                                                                     capsys):
+    monkeypatch.setenv("HOME", str(tmp_path))
+    off_mark.write({"state": off_mark.OFF, "since": 1.0, "by": {"person": "alice"}})
+    assert cli.main(["service", *words]) != 0
+    assert fake.done == [] and "error [node.off]" in capsys.readouterr().err
+    assert cli.main(["service", "stop", "worker"]) == 0

@@ -25,6 +25,7 @@ def _packages() -> tuple:
     )
     from mulebox.coordinator import commands as coordinator_commands
     from mulebox.dashboard import commands as dashboard_commands
+    from mulebox.power import commands as power_commands
     from mulebox.relay import commands as relay_commands
     from mulebox.runners import commands as runner_commands
     from mulebox.services import commands as service_commands
@@ -37,7 +38,7 @@ def _packages() -> tuple:
             asks_commands, setup_commands, device_commands, remote_commands, two_factor_commands,
             away_commands, tray_commands, relay_commands, doctor_commands, skill_commands,
             feedback_commands, coordinator_commands, worker_commands, runner_commands,
-            service_commands, dashboard_commands)
+            service_commands, dashboard_commands, power_commands)
 
 
 def _is_node_request(argv: Sequence[str]) -> bool:

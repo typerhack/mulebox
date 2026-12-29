@@ -20,6 +20,7 @@ import time
 from collections.abc import Callable, Sequence
 from typing import Any
 
+from mulebox.common import off_mark
 from mulebox.common.errors import MuleboxError
 from mulebox.coordinator.validate import check_job_id
 from mulebox.services.base import MISSING, RUNNING, settled_state
@@ -155,7 +156,10 @@ def wait_and_restart(job_id: str, names: Sequence[str],
     _, link, _ = upgrade_wait.open_node()
     if not upgrade_wait.wait_turn(link, job_id):
         return 0  # cancelled, or let go
-    ok, log = restart_each(names)
+    if off_mark.read() is None:
+        ok, log = restart_each(names)
+    else:  # turned off while it waited: `mulebox on` starts them afresh anyway
+        ok, log = False, "not restarted: mulebox was turned off on this node\n"
     print(log, end="", flush=True)
     end = clock() + LINK_PATIENCE_S
     while True:

@@ -80,6 +80,13 @@ class Manager(Protocol):
     def stop(self, name: str) -> None:
         """Stop it, and keep it from starting again at boot or login."""
 
+    def start(self, name: str) -> None:
+        """Start a stopped one, and let it start at boot or login again: undoes `stop`."""
+
+    def is_on(self, name: str) -> bool:
+        """Whether its owner has it on: it runs, or would by itself (one that waits to be started
+        again after a crash, or at the next boot). False after `stop`."""
+
     def halt(self, name: str) -> None:
         """Stop it now; it still starts at boot or login (store_copy.py, during an upgrade)."""
 
@@ -110,6 +117,9 @@ class Manager(Protocol):
 
     def runner_stop(self, name: str) -> None:
         """Stop it, and keep it from starting again."""
+
+    def runner_on(self, name: str) -> bool:
+        """As `is_on`, for a runner."""
 
     def runner_restart(self, name: str) -> None: ...
 

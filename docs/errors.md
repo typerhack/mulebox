@@ -48,6 +48,7 @@ it does not help. An error with no code:
 | `node.project_not_allowed` | 4 | that node is in another place and your user has not allowed this project there | send the job without --on or --prefer; or ask your user to allow it at home, with a code from their authenticator app: `mulebox remote projects --device <node> --add <project>`, or on the dashboard's Remote access page, Devices, that node, Add a project | you, then the user |
 | `node.pick_refused` | 4 | your user lets no agent pick a node, or not this one | send the job without --on or --prefer; if it matters, tell your user: they change it on the dashboard, in Settings, Nodes, Where jobs go, or with `mulebox nodes agents allow` at home | you, then the user |
 | `node.pick_owner` | 4 | an agent answered a pick or a suggested order that waits for your user | tell your user what and why; they answer on the dashboard, or run `mulebox nodes approve <job or system>` at their terminal | the user |
+| `node.off` | 4 | mulebox was turned off on that node, so it takes nothing new; the queue, logs and results can still be read | for the owner: `mulebox on <node>` on a dev machine at home, or `mulebox on` typed on the node itself; then send it again | the user |
 | `node.unknown` | 4 | no node has that name | `mulebox machine list` names the nodes | you |
 | `node.config` | 2 | this node's node.toml is missing or not valid | correct the key the message names in node.toml; `mulebox setup <host>` from a dev machine writes it | you |
 | `node.store` | 2 | the coordinator's store could not be opened | `mulebox service status` on the node; `mulebox setup <host>` from a dev machine on the newest mulebox installs or upgrades it | you |
@@ -123,6 +124,18 @@ it does not help. An error with no code:
 | `retire.code_needed` | 4 | retiring this project removes kept files, which cannot be made again, so it is your user's call | tell your user which project and the kept files the preview names; they retire it on the dashboard, or run `mulebox project retire <project> --yes` at their terminal, where it asks their code unshown | the user |
 | `retire.already` | 4 | the project is retired already | `mulebox projects --retired` shows it and each node's cleanup | you |
 | `retire.owner_only` | 4 | retiring by itself is the owner's setting, not a device key's | tell your user what you would set: they set it on the dashboard, in Settings, Retiring | the user |
+
+## Dev
+
+| Code | Exit | What it means | Fix | Who |
+| --- | --- | --- | --- | --- |
+| `dev.off` | 5 | mulebox was turned off on this machine, so nothing is sent from it | ask your user: `mulebox on` here turns it on. Until then run the project's own checks directly, as in a project without mulebox | the user |
+
+## Power
+
+| Code | Exit | What it means | Fix | Who |
+| --- | --- | --- | --- | --- |
+| `power.failed` | 1 | `mulebox off` or `mulebox on` could not finish | read what it printed above, then run the same command again: it does what is left; `mulebox status` says how the machine stands | you |
 
 ## Setting up a node
 
@@ -292,7 +305,7 @@ it does not help. An error with no code:
 | `remote.node_name` | 4 | a node at home and a node in another place cannot have one name, as jobs belong to a node by its name | for the owner: revoke it (`mulebox remote revoke <name>`) and add it again under another name | the user |
 | `remote.session_ended` | 3 | the session reached its longest time (24 hours) | run the command again: it opens a new session | you |
 | `remote.session` | 3 | the session with the node broke: its inner TLS failed or the connection was cut | run the command again; if it fails each time, the relay or a network on the way changes the bytes, and nothing reaches the node | you |
-| `remote.entry_down` | 1 | the gateway could not reach the coordinator on the node | for the owner: `mulebox service status` on the node, then `mulebox service restart coordinator` there; its service holds the remote entry in /var/lib/mulebox-remote (docs/install.md, The gateway's service). Then send the job again | the user |
+| `remote.entry_down` | 1 | the gateway could not reach the coordinator on the node | for the owner: `mulebox status` on the node says whether mulebox is off there (`mulebox on` turns it on); if it is on, `mulebox service restart coordinator` there; its service holds the remote entry in /var/lib/mulebox-remote (docs/install.md, The gateway's service). Then send the job again | the user |
 
 ## The relay
 

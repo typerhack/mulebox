@@ -29,7 +29,7 @@ from mulebox.common.ids import new_id
 from mulebox.common.protocol import JobState
 from mulebox.coordinator import beside as beside_slots
 from mulebox.coordinator import health as node_health
-from mulebox.coordinator import (ahead, boosts, far_nodes, groups, holds, job_places, light_place, line, node_choice, project_pause,
+from mulebox.coordinator import (ahead, boosts, far_nodes, groups, holds, job_places, light_place, line, node_choice, off, project_pause,
                                  quick_place, rerun, retire_cleanup, sizes, upgrades,
                                  workers)
 from mulebox.coordinator import same_work
@@ -86,7 +86,7 @@ def claim(store: Store, worker: str, capabilities: list[str] | tuple[str, ...],
             free_slots = min(free_slots, (slots or 1) - held)
         free = (free_slots - active_on(conn, worker, RUNNER_KIND) - held_slots(conn, worker)
                 - light_place.turned(conn, worker))
-        if (workers.is_draining(conn, worker) or holds.draining(conn, now)
+        if (workers.is_draining(conn, worker) or off.stopped(conn, now)
                 or boosts.running(conn, worker) >= boosts.limit(conn, worker)):
             return None  # boosts at the node's limit: nothing new starts (boosts.py)
         if free < 0 and light_place.left_on(conn, worker):

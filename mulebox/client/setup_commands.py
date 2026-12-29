@@ -36,7 +36,7 @@ def register(sub: argparse._SubParsersAction) -> None:
     parser.add_argument("--no-skill", action="store_true",
                         help="do not install the agent skill where there is none; "
                              "out-of-date copies are still updated")
-    parser.set_defaults(func=guarded(_setup))
+    parser.set_defaults(func=guarded(_setup, sends=True))
 
 
 def _say(line: str) -> None:

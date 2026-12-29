@@ -13,7 +13,7 @@ from typing import Any
 
 from mulebox.common import systems
 from mulebox.common.protocol import Message, MessageType
-from mulebox.coordinator import (ahead as rule, holds, image_sources, line, project_pause, queue,
+from mulebox.coordinator import (ahead as rule, holds, image_sources, line, off, project_pause, queue,
                                  retire_cleanup, workers)
 from mulebox.coordinator import validate as v
 from mulebox.coordinator.context import Request
@@ -63,7 +63,7 @@ def ahead(req: Request) -> Message:
         rule.dropped(conn, ours)
         stop += ours
         if known and req.body.get("rest") is not True and not workers.is_draining(conn, worker) \
-                and not holds.draining(conn, req.now):
+                and not off.stopped(conn, req.now):
             bodies: dict[str, dict[str, Any]] = {}
             size = 0
 

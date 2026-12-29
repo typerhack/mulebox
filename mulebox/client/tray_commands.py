@@ -24,10 +24,12 @@ from typing import Any
 
 from mulebox.client import tray, tray_count, tray_told
 from mulebox.client.guard import guarded
+from mulebox.common import error_codes, off_mark
 from mulebox.common.error_report import Kinds
 from mulebox.common.errors import MuleboxError
 
-KINDS = (((MuleboxError, OSError), 1, "tray.failed"),)
+KINDS = (((off_mark.MachineOff,), error_codes.NOT_STARTED, "dev.off"),  # `mulebox on` brings it back
+         ((MuleboxError, OSError), 1, "tray.failed"),)
 BACK = "bring it back: mulebox tray on"
 State = dict[str, Any]
 
@@ -37,7 +39,8 @@ def register(sub: argparse._SubParsersAction) -> None:
     actions = top.add_subparsers(dest="tray_command", metavar="<action>", required=True)
 
     def add(name: str, text: str, act: Callable[[argparse.Namespace], State],
-            lines: Callable[[State], list[str]], kinds: Kinds = KINDS) -> argparse.ArgumentParser:
+            lines: Callable[[State], list[str]], kinds: Kinds = KINDS,
+            sends: bool = False) -> argparse.ArgumentParser:
         cmd = actions.add_parser(name, help=text)
         cmd.add_argument("--json", action="store_true")
 
@@ -48,17 +51,17 @@ def register(sub: argparse._SubParsersAction) -> None:
                 tray_told.tell()  # last: the icon's own menu waits for no node
             return 0
 
-        cmd.set_defaults(func=guarded(run, kinds=kinds))
+        cmd.set_defaults(func=guarded(run, kinds=kinds, sends=sends))
         return cmd
 
     add("on", "put the icon in the bar, now and at each login; installs it the first time",
-        lambda _: tray.switch(True), _installed)
+        lambda _: tray.switch(True), _installed, sends=True)
     add("off", "take the icon away and stop its program, until `mulebox tray on`",
         lambda _: tray.switch(False), _hidden)
     add("install", "put the icon in the bar and start it at login",
-        lambda _: tray.part().install(), _installed)
+        lambda _: tray.part().install(), _installed, sends=True)
     add("show", "bring a hidden icon back, starting at login again",
-        lambda _: tray.part().show(), _shown)
+        lambda _: tray.part().show(), _shown, sends=True)
     hide = add("hide", "take the icon away; nothing changes on the node",
                lambda args: tray.part().hide(until_login=args.until_login), _hidden)
     hide.add_argument("--until-login", action="store_true",

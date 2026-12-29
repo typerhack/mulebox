@@ -85,6 +85,7 @@ _ACTIONS = {
     (LAN_DEVICE_ROLE, MessageType.PLACEMENT): frozenset({  # suggest, not answer
         "get", "set", "reset", "agents", "measure", "suggest"}),
     (WORKER_ROLE, MessageType.RETIRE): frozenset({"current"}),  # its cleanup order (M33.4)
+    (WORKER_ROLE, MessageType.MACHINE): frozenset({"drain", "resume"}),  # itself, by `mulebox off` alone
     (FAR_WORKER_ROLE, MessageType.RETIRE): frozenset({"current"}),
     # a device from away asks a release with a code the gateway checked, and follows its own
     (DEVICE_ROLE, MessageType.UPGRADE): frozenset({"release_check", "release", "follow"}),
@@ -296,6 +297,8 @@ def _as_itself(store: Store, principal: Principal, msg: Message) -> None:
             if far_nodes.is_far(conn, principal.name or ""):
                 raise BadRequest(f"a node in another place is called {principal.name} already",
                                  error_code="remote.node_name")
+    if msg.type is MessageType.MACHINE and msg.body.get("off") is not True:
+        raise refused(principal, "pause or resume a node")  # only what its own `mulebox off` does
     if msg.type is MessageType.UPGRADE and msg.body.get("action") == "release":
         raise refused(principal, "ask for an upgrade to a release")  # the owner's (M27.20)
     if msg.type in _ABOUT_A_JOB or msg.type is MessageType.UPGRADE:

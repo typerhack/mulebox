@@ -752,11 +752,13 @@ each screen has mockups to pick from.
       needs a person says what is off, who turns it on, exactly where, from which place that works, and what to do after; the contract tells an agent
       before it sends what does not work from away; `doctor` warns of what the walls refuse. Done when: a fresh agent away from
       home, with the contract alone, meets each such refusal and gives its user the right next step.
-- [ ] M36.11 `mulebox off` and `mulebox on` (the owner, 2026-12-29, to spare a machine's resources): one command that stops all of mulebox on this
+- [~] M36.11 `mulebox off` and `mulebox on` (the owner, 2026-12-29, to spare a machine's resources): one command that stops all of mulebox on this
       dev machine or on a node, and one that brings it back as it was. Off stays off after a restart. On a node it lets running jobs end first unless told
       not to, and says what waits; whoever sends a job meanwhile is told that the node is off, by whom and how to turn it on, never "unreachable".
       Design note first. Done when: on the real node and on a dev machine, off leaves no process of mulebox's, also after a restart, and on brings
       back all that ran before, the runners included.
+      Built 2026-12-29 (1.214.0), with tests (design.md, Turning mulebox off). mulebox-gateway and mulebox-slices stay, as they are root's and hold about
+      6 MB together. Open: the done-when; nothing was turned off for real yet.
 
 ## M34: One full gate per change set (the owner's decision, 2026-12-12; next)
 Every change ran its full suite two or three times (the agent's checks, a pre-commit job, then CI

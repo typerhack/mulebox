@@ -61,7 +61,7 @@ def register(sub: argparse._SubParsersAction) -> None:
     opener.add_argument("--direct", action="store_true",
                         help="the dashboard's own LAN address where it has one, with no tunnel left "
                         "open (so do --job and --latest-failure)")
-    opener.set_defaults(func=guarded(_open))
+    opener.set_defaults(func=guarded(_open, sends=True))
     away = dash.add_parser(running.COMMAND)  # started by `open` from away, never by a person
     away.set_defaults(func=guarded(_serve_away))
     lan_commands.register(dash)

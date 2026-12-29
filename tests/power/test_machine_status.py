@@ -1,0 +1,114 @@
+"""`mulebox status` with no job: this machine, and a dev machine's node, whatever does not answer."""
+
+import json
+import time
+
+import pytest
+
+from mulebox.common.errors import MuleboxError
+from mulebox.power import status
+from mulebox.power.processes import Process
+
+KEYS = {"machine", "services", "runners", "icon", "processes", "memory", "queue", "unreachable", "remote"}
+
+
+class Node:
+    """`Remote` as far as it is asked here."""
+
+    def __init__(self, body, relay=False) -> None:
+        self.body, self.route = body, type("Route", (), {"relay": relay})()
+
+    def call(self, msg):
+        assert msg.body["bar"] and msg.body["away"]
+        return type("Reply", (), {"body": self.body})()
+
+
+@pytest.fixture
+def answers(monkeypatch):
+    def set_(body, **how):
+        def connect(config):
+            assert config.connect_timeout_s <= status.CONNECT_S
+            if isinstance(body, Exception):
+                raise body
+            return Node(body, **how)
+        monkeypatch.setattr("mulebox.client.remote.Remote", connect)
+    return set_
+
+
+def body(**more):
+    return {"jobs": [{"job_id": "job-1", "state": "running"}, {"job_id": "job-2", "state": "queued"},
+                     {"job_id": "job-3", "state": "queued"}],
+            "bar": {"version": "1.2.3", "workers": [
+                {"worker": "build-1", "online": True, "draining": False, "busy": 1, "slots": 2}]}, **more}
+
+
+def test_a_node_says_what_runs_with_its_memory_on_and_off(home, typed):
+    home.node()
+    home.runner("app-1")
+    home.running()
+    home.waits()
+    home.listed = [Process(3, 1, 40_000_000, "worker"), Process(4, 0, 2_000_000, "mulebox-slices")]
+    code, out, _ = typed("status")
+    assert code == 0 and "on build-1 (node with the queue): on" in out
+    assert "services: coordinator running, dashboard running, worker running" in out
+    assert "GitHub runners: app-1 running" in out and "about 40.0 MB of memory" in out
+    assert "the queue, on this machine: 1 running, 1 waiting" in out
+    typed("off", "--now", "--reason", "moving house")
+    code, out, _ = typed("status")
+    assert code == 0 and 'off since' in out and 'by alice' in out and '"moving house"' in out
+    assert "turn it on: mulebox on" in out and "worker stopped" in out
+
+
+def test_json_has_one_shape_on_a_dev_machine_and_a_node(home, typed, answers):
+    home.dev()
+    answers(body())
+    said = json.loads(typed("status", "--json")[1])
+    assert set(said) == KEYS and said["machine"]["state"] == "on" and said["machine"]["since"] is None
+    assert said["machine"]["roles"] == ["dev"] and said["services"] == {}
+    assert {k: said["queue"][k] for k in ("reached", "node", "running", "waiting", "off")} == {
+        "reached": "home", "node": "build-1", "running": 1, "waiting": 2, "off": None}
+    home.node()
+    said = json.loads(typed("status", "--json")[1])
+    assert set(said) == KEYS and said["machine"]["roles"] == ["dev", "coordinator", "worker"]
+    assert said["queue"]["reached"] == "here"
+
+
+def test_a_dev_machine_says_that_its_node_is_off(home, typed, answers):
+    home.dev()
+    answers(body(off={"state": "off", "since": 1000.0, "by": {"person": "bob"}, "why": "a new disk"}))
+    code, out, _ = typed("status")
+    assert code == 0 and "node build-1: mulebox is off since" in out and "2 waiting" in out
+
+
+def test_a_node_out_of_reach_is_an_answer_not_an_error(home, typed, answers):
+    home.dev()
+    answers(MuleboxError("cannot connect to build-1"))
+    code, out, err = typed("status")
+    assert (code, err) == (0, "") and "the queue: not reached: cannot connect to build-1" in out
+
+
+def test_it_never_waits_longer_than_its_limit(home, typed, monkeypatch):
+    home.dev()
+    monkeypatch.setattr(status, "WAIT_S", 0.05)
+    monkeypatch.setattr(status, "asked", lambda config: time.sleep(5))
+    began = time.monotonic()
+    code, out, _ = typed("status")
+    assert code == 0 and "gave no answer" in out and time.monotonic() - began < 2
+
+
+def test_the_relay_and_away_mode_are_said_once_set_up(home, typed, answers, monkeypatch):
+    home.dev()
+    monkeypatch.setattr("mulebox.client.remote_state.read", lambda: {"device": "alice-mac"})
+    monkeypatch.setattr("mulebox.client.away.vps", lambda given: "vps")
+    monkeypatch.setattr("mulebox.client.away.relay_state", lambda vps, run=None: "on")
+    found = body()
+    found["bar"]["away_until"] = time.time() + 3600
+    answers(found, relay=True)
+    _, out, _ = typed("status")
+    assert "reached through the relay" in out and "away mode: on until" in out and "relay: on" in out
+
+
+def test_a_job_and_the_bar_keep_their_own_way(home, typed):
+    home.dev()
+    code, _, err = typed("status", "--follow")
+    assert code == 2 and "--follow" in err and "--bar" in err

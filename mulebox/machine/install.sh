@@ -151,6 +151,13 @@ render_node_config() {  # template name home -> TOML on stdout
     printf '%s\n' "$text"
 }
 
+# `mulebox off` (common/off_mark.py) lasts until its owner says `mulebox on`: an install ends with
+# the services started, so it is refused before it changes anything.
+refuse_when_off() {
+    [ ! -e "$MB_HOME/off.json" ] || die "mulebox is off on this machine, and an install would turn \
+it on; run \`mulebox on\` here first (\`mulebox status\` says since when and by whom), then upgrade"
+}
+
 write_node_config() {
     mkdir -p "$CONFIG_DIR"
     if [ -e "$NODE_TOML" ]; then
@@ -275,6 +282,7 @@ main() {
     wheel="$(cd "$(dirname "$1")" && pwd)/$(basename "$1")"
     check_platform
     check_python
+    refuse_when_off
     trap undo_on_failure EXIT
     step install start
     [ -d "$MB_HOME" ] || mkdir -m 750 "$MB_HOME"

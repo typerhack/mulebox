@@ -4,7 +4,7 @@ from typing import Any
 
 from mulebox.common import cancel_lines
 from mulebox.common.protocol import JobState
-from mulebox.coordinator import files, groups, holds, needs, workers
+from mulebox.coordinator import files, groups, holds, needs, off, workers
 from mulebox.coordinator.store import ACTIVE_STATES
 
 JOB_FIELDS = (
@@ -91,6 +91,8 @@ def waiting_for(conn: Any, job: dict[str, Any], now: float, order: Any = None) -
         from mulebox.coordinator import pause_notes
         return project_pause.reason(job["project"], until,
                                     pause_notes.read(conn, "project", job["project"]))
+    if (why := off.reason()) is not None:
+        return why
     if holds.draining(conn, now):
         return holds.DRAIN_REASON
     if (upgrade := upgrades.ahead_of(conn, job, now, order)) is not None:

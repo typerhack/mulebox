@@ -22,7 +22,7 @@ from mulebox.common.config import DEFAULT_LOG_DAYS, ProjectConfig
 from mulebox.common.config_jobs import for_job, port_variable
 from mulebox.common.status import STAGES
 
-SCHEMA = 65  # what each number changed: contract_news.py
+SCHEMA = 66  # what each number changed: contract_news.py
 FULL_GATE = "check"
 Contract = dict[str, Any]
 

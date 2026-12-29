@@ -82,6 +82,9 @@ class LaunchdRunners:
         self._signal_group(name, signal.SIGCONT)
         self._restart(runner_label(name))
 
+    def runner_on(self, name: str) -> bool:
+        return self._loaded(runner_label(name)) is not None
+
     def runner_state(self, name: str) -> str:
         return RUNNING if self._state(runner_label(name)) == RUNNING else STOPPED
 

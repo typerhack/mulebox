@@ -87,6 +87,15 @@ class SystemdServices:
     def stop(self, name: str) -> None:
         self._systemctl("disable", "--now", unit(name))
 
+    def start(self, name: str) -> None:
+        self._systemctl("enable", "--now", "--quiet", unit(name))
+
+    def is_on(self, name: str) -> bool:
+        if self.state(name) == MISSING:
+            return False
+        done = self._systemctl("is-enabled", "--quiet", unit(name), check=False)
+        return done.returncode == 0 or self.state(name) == RUNNING
+
     def halt(self, name: str) -> None:
         self._systemctl("stop", unit(name))
 
@@ -162,6 +171,9 @@ class SystemdServices:
         """Whether the owner has it on (`runner add`, `runner start`), whichever layout runs it."""
         done = self._systemctl("is-enabled", "--quiet", runner_unit(name), check=False)
         return done.returncode == 0
+
+    def runner_on(self, name: str) -> bool:
+        return self.runner_enabled(name) or self.runner_state(name) == RUNNING
 
     def runner_user_active(self, name: str) -> bool:
         return self._systemctl("is-active", "--quiet", runner_unit(name),

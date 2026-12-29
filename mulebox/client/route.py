@@ -30,7 +30,7 @@ from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
 
-from mulebox.common import rust_bins, ssh, ssh_mux
+from mulebox.common import off_mark, rust_bins, ssh, ssh_mux
 from mulebox.common.errors import MuleboxError
 from mulebox.common.relay_call import RelayRefused
 
@@ -108,6 +108,8 @@ def choose(target: str, env: Mapping[str, str] | None = None, home: Path | None 
     if wanted == "auto" and (not paired or answers_at_home(target)):
         return SSH
     route = Route(rust_bins.find("mulebox-link", env, home), auto=wanted == "auto")
+    if off_mark.read(home) is not None:
+        os.environ["MULEBOX_LINK_HOLD"] = "0"  # `mulebox off` here: a read leaves no session running
     if wanted == "auto":
         _say_once(target)
     return route

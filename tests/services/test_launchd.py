@@ -193,3 +193,15 @@ def test_unknown_service_names_are_refused(tmp_path):
 
 def test_the_boot_note_names_automatic_login(tmp_path):
     assert "automatic login" in services(tmp_path, FakeLaunchd()).boot_note()
+
+
+def test_a_stopped_agent_stays_off_at_the_next_login_until_it_is_started(tmp_path):
+    fake = FakeLaunchd()
+    manager = services(tmp_path, fake)
+    manager.install(["worker"], lambda _: None)
+    manager.stop("worker")
+    assert not manager.is_on("worker") and "gui/501/mulebox-worker" in fake.disabled
+    manager.start("worker")
+    manager.start("worker")  # running already: left alone
+    assert manager.is_on("worker") and "gui/501/mulebox-worker" not in fake.disabled
+    assert [c[1] for c in fake.calls].count("bootstrap") == 2

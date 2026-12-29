@@ -64,7 +64,7 @@ def register(sub: argparse._SubParsersAction) -> None:
     _from_stage(check)
     _keep(check)
     json_end.add(check)
-    check.set_defaults(func=guarded(_check, job=True))
+    check.set_defaults(func=guarded(_check, job=True, sends=True))
 
     warm = sub.add_parser("warm", help="prepare a job ahead of time: toolchains, images, caches, "
                           "install; no command")
@@ -72,7 +72,7 @@ def register(sub: argparse._SubParsersAction) -> None:
     warm.add_argument("--detach", action="store_true",
                       help="print the job id once it is queued and leave it running")
     node_where.add(warm)
-    warm.set_defaults(func=guarded(_warm, notices=True, job=True))
+    warm.set_defaults(func=guarded(_warm, notices=True, job=True, sends=True))
 
     run = sub.add_parser("run", help="run an ad-hoc command on a node")
     run.add_argument("--detach", action="store_true",
@@ -90,7 +90,7 @@ def register(sub: argparse._SubParsersAction) -> None:
     _keep(run)
     json_end.add(run)
     run.add_argument("argv", nargs=argparse.REMAINDER, help="-- command and arguments")
-    run.set_defaults(func=guarded(_run, job=True))
+    run.set_defaults(func=guarded(_run, job=True, sends=True))
 
     queue = sub.add_parser("queue", help="list running, waiting and recent jobs")
     queue.add_argument("--watch", action="store_true", help="full-screen live view")

@@ -149,6 +149,16 @@ _ALL = (
          "retiring by itself is the owner's setting, not a device key's",
          "tell your user what you would set: they set it on the dashboard, in Settings, "
          "Retiring"),
+    Code("node.off", REFUSED, "mulebox was turned off on that node, so it takes nothing new; the "
+         "queue, logs and results can still be read",
+         "for the owner: `mulebox on <node>` on a dev machine at home, or `mulebox on` typed on the "
+         "node itself; then send it again"),
+    Code("dev.off", NOT_STARTED, "mulebox was turned off on this machine, so nothing is sent from it",
+         "ask your user: `mulebox on` here turns it on. Until then run the project's own checks "
+         "directly, as in a project without mulebox"),
+    Code("power.failed", FAILED, "`mulebox off` or `mulebox on` could not finish",
+         "read what it printed above, then run the same command again: it does what is left; "
+         "`mulebox status` says how the machine stands"),
     Code("node.unknown", REFUSED, "no node has that name",
          "`mulebox machine list` names the nodes"),
     Code("setup.failed", FAILED, "setting up or upgrading the node did not finish",

@@ -301,6 +301,38 @@ from a process of its own, so a closed terminal or ssh session does not stop it,
 line goes on. `mulebox cancel <id>` takes it back while it waits. It needs the coordinator at
 1.85.0 or later.
 
+### Turn mulebox off and on
+
+To spare a machine's resources for a while, turn off all of mulebox on it, and later on again:
+
+```sh
+mulebox off                         # this machine, whatever it is: a dev machine, a node or both
+mulebox off build-1                 # a node, from a dev machine at home (over your ssh login)
+mulebox status                      # on or off, since when, by whom, and what still runs here
+mulebox on                          # or: mulebox on build-1
+```
+
+It stays off, also over a restart, until `mulebox on`, which starts exactly what was on before: a
+runner or a dashboard you had stopped yourself stays stopped, and a node you had paused stays paused.
+Both can be typed twice; if a step fails, it says which, and the same command again does the rest.
+
+- **On a node**: it takes no new job, waits for the running ones and says how each ended, then stops
+  the worker, the GitHub runners, the dashboard, the coordinator and the icon. Ctrl-C while it waits
+  leaves mulebox on. `--now` does not wait: those jobs end `interrupted` and are not run again.
+- **What waits**: jobs in line stay there and start after `mulebox on`. A new one is refused with
+  `node.off`; `mulebox queue`, `logs`, `status`, `history`, `fetch` and `cancel` still answer at home. From
+  away nothing answers. GitHub runs that wait for its runners stay queued on GitHub, which cancels one after 24 hours.
+- **With several nodes**: turn off a node that only works, and its jobs go to the others. Turn off the one
+  with the queue, and no node gets a new job; what runs on the others ends as usual.
+- **On a dev machine**: the icon goes, with its start at login, and so do the session through the relay
+  and the dashboard from away. `check`, `run`, `warm`, `hold`, `setup` and `dashboard open` are refused
+  with `dev.off`; the commands that only read still work.
+- **What stays**: `mulebox-slices` and `mulebox-gateway`, where you installed them. They belong to root, use a
+  few MB and hold nothing for a job. Away mode stays as it is; `mulebox away off` closes it.
+
+An upgrade never turns a machine on: `mulebox setup`, `mulebox service install` and `restart`, and adding a
+runner are refused while it is off. Turn it on first.
+
 The dashboard (`mulebox-dashboard`) is installed and started with the coordinator. It reads
 the queue's database read-only; what it changes (steering a job, a node's settings, an answer
 to an agent's request) it asks the coordinator to do, as the CLI does.
@@ -1336,6 +1368,8 @@ Update the dev machine's own client to the newest release on PyPI, with the tool
 ```sh
 mulebox setup build-1
 ```
+
+A machine turned off with `mulebox off` is not upgraded: turn it on first (`mulebox on build-1`).
 
 The installer puts the wheel into a new venv beside the one in use, swaps it in with one rename
 (docs/design.md, Sudden power loss), updates the unit files and restarts the services. A running job is interrupted by the restart (state `interrupted`,

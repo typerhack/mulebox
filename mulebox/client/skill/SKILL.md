@@ -21,7 +21,7 @@ description: Run a project's builds, type checks, lint and tests on a node throu
 ## This page
 
 - With it loaded, `mulebox contract --project` is enough for step 1: it leaves out the rules below.
-- This skill was written for contract schema 65. If the contract says the skill is out of date, or
+- This skill was written for contract schema 66. If the contract says the skill is out of date, or
   gives a higher schema: run `mulebox skill update`, read the SKILL.md it names again, and tell the
   user.
 - This mulebox does not know `--project` or `guide`: it is older than this skill. Use `mulebox
@@ -52,7 +52,7 @@ Ask first, naming what would change. Silence, or a yes to something else, is no 
 - Settings: `.mulebox.yml`, workflows, `mulebox mirrors`, `mulebox gate on`, `mulebox hold`.
 - `mulebox feedback post`: once they approved the final file.
 - The owner's commands, only when they ask for that very thing: `mulebox machine
-  drain|resume|config`, `mulebox project pause|resume`.
+  drain|resume|config`, `mulebox project pause|resume`, `mulebox off|on` (all of mulebox on a machine).
 - A reason or fix that says "for the owner:" is theirs: pass it on, do not run it.
 
 ## Which command

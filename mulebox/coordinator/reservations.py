@@ -18,7 +18,7 @@ from mulebox.common import run_keys, systems
 from mulebox.common.config_reader import NAME_RE
 from mulebox.common.ids import new_id
 from mulebox.common.protocol import JobState, Outcome
-from mulebox.coordinator import (boosts, gate_job, groups, holds, light_place, line, project_pause, queue, quick_place,
+from mulebox.coordinator import (boosts, gate_job, groups, holds, light_place, line, off, project_pause, queue, quick_place,
                                  retire_cleanup, sizes, upgrades,
                                  workers)
 from mulebox.coordinator import ahead as downloads
@@ -111,7 +111,7 @@ def try_grant(conn: sqlite3.Connection, job: dict[str, Any], now: float,
     caller read it in this transaction.
     """
     order = order or line.read(conn, now)
-    if job["state"] != JobState.QUEUED or holds.draining(conn, now):
+    if job["state"] != JobState.QUEUED or off.stopped(conn, now):
         return job
     worker = job["pinned_worker"]
     if workers.is_draining(conn, worker):

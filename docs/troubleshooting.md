@@ -83,6 +83,14 @@ bug found in real use adds or updates an entry here, in the same commit as its f
   never heard it.)
 - **Who**: the user, or the agent that ran `setup`.
 
+### `[dev.off] on this machine mulebox is off since ...` (exit 5)
+
+- **Why**: `mulebox off` was typed on this dev machine, which sends no work until `mulebox on`.
+- **Confirm**: `mulebox status` says since when, by whom and why.
+- **Fix**: `mulebox on`. An agent asks its user first, or runs the project's own checks directly, as in a
+  project without mulebox.
+- **Who**: you.
+
 ### `mulebox doctor` warns that the dev machine and the node differ
 - **Why**: one side was upgraded and the other not.
 - **Confirm**: `mulebox doctor` names both versions.
@@ -641,6 +649,24 @@ When it ends with `context deadline exceeded` after 5 minutes, the scanner gave 
 - **Fix**: correct that field, then run the installer again.
 - **Who**: the user.
 
+### `[node.off] on the node with the queue mulebox is off since ...` (exit 4)
+
+- **Why**: `mulebox off` was typed on the node with the queue. A new job would wait there for ever, so it is
+  refused; jobs already in line wait, and the queue, logs and results can still be read. `mulebox setup`,
+  `mulebox service install` or `restart` and adding a runner give the same code on a node that is
+  off, as each would turn it on.
+- **Confirm**: `mulebox status` on the dev machine or on the node says since when, by whom and why.
+- **Fix**: `mulebox on build-1` on a dev machine at home, or `mulebox on` on the node; then send it again.
+- **Who**: the owner. An agent passes this on and does not turn it on by itself.
+
+### `[power.failed]` from `mulebox off` or `mulebox on` (exit 1)
+
+- **Why**: one part did not stop or start; the line above the error names it and says why.
+- **Confirm**: `mulebox status` shows each service and what still runs.
+- **Fix**: type the same command again: it does only what is left. For a service that does not stay up,
+  `mulebox service logs <name>`.
+- **Who**: you.
+
 ### A service is not running, or jobs and the worker log errors
 - **Confirm**: `mulebox service status` on the node; `mulebox service logs worker coordinator`
   (journalctl on Linux, `~/Library/Logs/mulebox/` on a Mac; `-f` follows).
@@ -796,9 +822,10 @@ When it ends with `context deadline exceeded` after 5 minutes, the scanner gave 
 
 ### `[remote.entry_down]` (exit 1)
 - **What you see**: the relay and the gateway answer, but every request from away ends with this code.
-- **Why**: the gateway cannot reach the coordinator.
-- **Confirm**: on the node, `mulebox service status`.
-- **Fix**: on the node, `mulebox service restart coordinator`
+- **Why**: the gateway cannot reach the coordinator: its service stopped, or mulebox is off on the node
+  (`mulebox off`).
+- **Confirm**: on the node, `mulebox status`.
+- **Fix**: on the node, `mulebox on` if it is off, else `mulebox service restart coordinator`
   ([install.md, The gateway's service](install.md#the-gateways-service-remote-access-from-away)); then send the job again.
 - **Who**: the user.
 

@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from mulebox.common import rust_release, ssh_mux
+from mulebox.common import off_mark, rust_release, ssh_mux
 from mulebox.coordinator import fresh_day, remote_entry
 from mulebox.worker import internet, tool_path, xcode
 
@@ -119,3 +119,15 @@ def no_internet_checks(monkeypatch, request):
     answers at once; tests of the watch give their own probe."""
     if not request.module.__name__.endswith("test_internet_probe"):
         monkeypatch.setattr(internet, "reach", lambda host, timeout_s=None: (True, 1.0, None))
+
+
+@pytest.fixture(autouse=True)
+def not_off_on_this_machine(monkeypatch):
+    """`mulebox off` on the machine the suite runs on turns nothing off in a test that keeps that
+    machine's home (common/off_mark.py)."""
+    real, theirs = off_mark.path, Path.home()
+
+    def path(home=None):
+        found = real(home)
+        return found if found != real(theirs) else theirs / ".mulebox" / "not-off-in-tests.json"
+    monkeypatch.setattr(off_mark, "path", path)

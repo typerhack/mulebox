@@ -149,3 +149,22 @@ def test_a_once_round_is_a_transient_unit_and_takes_the_runner_s_controls(tmp_pa
     assert manager.once_state("app-1") == (False, 1)
     manager.runner_freeze("app-1", False)
     assert "systemctl --user thaw mulebox-runner@app-1.service" in fake.joined()
+
+
+def test_on_is_what_its_owner_has_on_and_start_undoes_stop(tmp_path):
+    enabled = {"mulebox-worker.service"}
+
+    def state(argv):
+        if "is-enabled" in argv:
+            return (0 if argv[-1] in enabled else 1), ""
+        return None
+    (tmp_path / ".config/systemd/user").mkdir(parents=True)
+    for name in ("worker", "dashboard"):
+        (tmp_path / f".config/systemd/user/mulebox-{name}.service").write_text("")
+    fake = FakeCommands(state, active("mulebox-runner@app-1.service"))
+    manager = SystemdServices(home=tmp_path, run=fake)
+    assert manager.is_on("worker") and not manager.is_on("dashboard")  # crashed counts as on
+    assert not manager.is_on("coordinator")  # not installed
+    assert manager.runner_on("app-1") and not manager.runner_on("app-2")
+    manager.start("worker")
+    assert fake.joined()[-1] == "systemctl --user enable --now --quiet mulebox-worker.service"

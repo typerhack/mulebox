@@ -6224,6 +6224,48 @@ sign of the stop, of who made it, or why work did not start. A pause now always 
 - **Compatible**: the queued upgrade carries who in its `client` field, which every node already
   takes; the other notes are extra request fields an older coordinator ignores.
 
+## Turning mulebox off (M36.11, the owner's ask, 2026-12-28)
+
+One command that spares a machine all of mulebox's resources, one that brings it back, one that says
+how it stands: `mulebox off [node]`, `mulebox on [node]`, `mulebox status`. In `mulebox/power/`.
+
+- **The mark.** `~/.mulebox/off.json` (common/off_mark.py), one for a machine, from the start of `off` until
+  `on` has brought everything back: since when, by whom, why, and `was`, what was on. `was` is written once,
+  before anything stops; a second `off` stops what it still finds and never changes the list. Its states
+  `turning-off` and `turning-on` count as off, so a run that broke half-way is never taken for on.
+  One that cannot be read says off too; `on` then starts the services the node's roles need, and says
+  that runners and the icon are the owner's to start.
+- **On is what the owner has on**: enabled or running, so a service that crashed comes back and one its
+  owner stopped does not. On a Mac `bootout` alone comes back at the next login; `stop` disables the
+  agent as well, and `start` undoes both.
+- **Order.** The node's pause, the wait, the worker, the runners, the slices they left, the dashboard, the
+  coordinator, then the icon and what a dev machine keeps. Until the first stop, Ctrl-C, a closed
+  terminal or a dropped ssh undoes everything; from then on they are ignored, as half stopped is worse.
+  An upgrade that installs now refuses it, also with `--now`.
+- **The pause is the node's own** (`machine` with `off: true`): a worker's key may send it for itself alone;
+  it never replaces its owner's pause and lifts only its own. Where the coordinator cannot be told (out
+  of reach, older, or a node in another place, whose key may only fetch jobs) the mark says `untold`,
+  the worker itself claims nothing and writes what it still runs (worker/agent_off.py).
+- **The queue's machine.** Requests are answered by a process of their own over ssh, service or not, so a job
+  sent to a coordinator that is off would be taken and never run. `coordinator/off.py` refuses what
+  would only wait (a submit, a hold, an upgrade) with `node.off` and gives no node a job; reads, `cancel` and the
+  results of other nodes' jobs go on. From away the entry is the coordinator's service, which is gone, so
+  all is `remote.entry_down`, whose fix names `mulebox on`.
+- **A dev machine** ends only what is proven mulebox's and this user's: the held session by its socket, which it
+  watches; the page from away by its own secret; `dashboard open` by what Ctrl-C sends. A command that
+  follows a job is named and left, as its result would be lost. Reads through the relay hold no
+  session while it is off.
+- **Upgrades are refused**, before anything is built or changed (client/setup.py, install.sh, `service install`,
+  `restart`). The other choice, upgrading and leaving it off, would skip the first minute's trial
+  that proves an upgrade.
+- **Root's services stay**: `mulebox-slices` and `mulebox-gateway` need a password and use a few MB. Away mode
+  stays as its owner set it, and `off` says so.
+- **From a dev machine** the same command runs there over the owner's ssh, with who asked (`--told`), never
+  through the relay: what could turn a home node off from outside is not worth its risk. It holds the
+  far side's stdin open; closed, the far side stops waiting.
+- **`status` with no job** gives an answer within 14 s whatever does not reply, and exit 0: a node out of reach is
+  a fact, not an error. Its `--json` is described in power/status.py; keys are added, never changed.
+
 ## Docker mirrors (M16.17, the owner's ask, 2026-12-19)
 
 Some projects need their images from a mirror when Docker Hub is slow or out of reach from the

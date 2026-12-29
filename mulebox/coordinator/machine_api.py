@@ -4,6 +4,9 @@
   the caller can wait for an empty list. A GitHub runner on it still takes CI jobs: stop the
   runner too (docs/install.md, More machines).
 - `resume`: it claims again.
+- Both with `off`: a node that turns itself off or on (`mulebox off`, power/queue_link.py), over its own key
+  if it is another machine. It never replaces a pause made before (`already` in the reply), and lifts
+  only its own: a node does not undo what its owner paused.
 - `check`: it runs its health checks at its next claim or heartbeat and reports them
   (coordinator/health.py), so after a fix a resting node takes jobs at once; it checks the
   internet too.
@@ -37,6 +40,7 @@ def machine(req: Request) -> Message:
     name, action = v.text(req.body, "worker"), v.text(req.body, "action")
     if action not in ACTIONS:
         raise BadRequest(f"field 'action' must be one of {', '.join(ACTIONS)}")
+    already = None
     with req.store.write() as conn:
         found = workers.get(conn, name)
         if found is None:
@@ -53,6 +57,8 @@ def machine(req: Request) -> Message:
             health.ask_check(conn, name, req.now)
         elif action == "check-internet":  # Check now for the internet alone (M33.16)
             internet.ask(conn, name, req.now)
+        elif req.body.get("off") is True:
+            already = _by_off(req, conn, name, action, bool(found.get("draining")))
         else:
             was_draining = bool(found.get("draining"))
             workers.set_draining(conn, name, action == "drain")
@@ -63,4 +69,20 @@ def machine(req: Request) -> Message:
                 pause_notes.write(conn, "machine", name, req.body.get("by"),
                                   req.body.get("why"), req.now)
     return req.reply(MessageType.MACHINE_OK, {"worker": name, "action": action,
-                                              "running": running})
+                                              "running": running,
+                                              **({} if already is None else {"already": already})})
+
+
+def _by_off(req: Request, conn: sqlite3.Connection, name: str, action: str, draining: bool) -> bool:
+    """The node's own `mulebox off` and `on`; whether another pause is in force."""
+    note = pause_notes.read(conn, "machine", name) or {}
+    others = draining and note.get("off") is not True
+    if others:
+        return True
+    workers.set_draining(conn, name, action == "drain")
+    if action == "drain":
+        pause_notes.write(conn, "machine", name, req.body.get("by"), req.body.get("why"), req.now,
+                          off=True)
+    else:
+        pause_notes.drop(conn, "machine", name)
+    return False

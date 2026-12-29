@@ -42,6 +42,7 @@ command prints. The ones you and your agents use:
 | --- | --- |
 | `mulebox queue` | what is running, waiting and recently finished, why a job waits, its place and its start estimate; `--watch` full screen, `--json`; piped, only what runs and waits (`--full` for all) |
 | `mulebox status <id>` | one job's state, stage, progress, last line and usual length; when waiting, its place, start estimate and what would bring it forward; an `internet:` line when its node, or the nodes it may go to, do not reach the internet; piped, no stages or usage (`--full` for all) |
+| `mulebox status` | with no job: whether mulebox is on or off on this machine, since when and by whom, what of it runs here and its memory; on a dev machine also its node (reachable, on or off, what runs and waits), the relay and away mode; `--json` |
 | `mulebox status --bar` | the whole queue's state as JSON for a [desktop's bar](desktop-bar.md): `--follow` a line at each change, `--menu` a tray's menu, `--waybar` Waybar's JSON, `--seen` marks failures seen |
 | `mulebox wait <id>` | wait for a job and end with its result and exit code, as `check` would |
 | `mulebox events --job <id>` | a job's changes of state as lines, for agents that want to be pinged |
@@ -77,6 +78,7 @@ command prints. The ones you and your agents use:
 | Command | What it does |
 | --- | --- |
 | `mulebox setup <node>` | install or upgrade mulebox on a node from the dev machine; `--when-idle` waits for running jobs, `--queued` waits its turn in line (`--behind` behind the jobs waiting), `--now` stops them, `--worker-of <coordinator>` adds a worker, `--dev` in dev mode |
+| `mulebox off [node]`, `on [node]` | [stop all of mulebox](install.md#turn-mulebox-off-and-on) on this machine, or on a node from a dev machine at home, also over a restart, and start again exactly what was on; a node waits for its running jobs first (`--now` does not), `--reason` says why (required for an agent) |
 | `mulebox machine list`, `drain` (or `pause`), `resume`, `remove`, `check` | every node, online or not, resting with the fix, and one that does not reach the internet; stop one taking jobs, bring it back, forget it; run its health checks and internet check now |
 | `mulebox machine config <node>` | a node's slots, dev mode, boosts at once, downloads at once (`--downloads`), room kept for its owner and disk settings, applied from its next job |
 | `mulebox machine slices on`, `off`, `status` | [job slices](install.md#job-slices-linux-opt-in) on a Linux node, once `setup --slices` installed them |

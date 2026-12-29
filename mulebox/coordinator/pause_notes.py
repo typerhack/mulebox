@@ -39,8 +39,8 @@ def clean_why(why: Any) -> str | None:
 
 
 def write(conn: sqlite3.Connection, kind: str, target: str, by: Any, why: Any,
-          now: float) -> dict[str, Any]:
-    note = {"by": clean_by(by), "why": clean_why(why), "at": now}
+          now: float, **more: Any) -> dict[str, Any]:
+    note = {"by": clean_by(by), "why": clean_why(why), "at": now, **more}
     conn.execute("INSERT OR REPLACE INTO meta (key, value) VALUES (?, ?)",
                  (_key(kind, target), json.dumps(note)))
     return note

@@ -257,7 +257,7 @@ def test_once_with_old_facts_it_tries_three_times_before_unreachable(fake, monke
     assert json.loads(capsys.readouterr().out)["state"] == "unreachable"
 
 
-@pytest.mark.parametrize("argv", [["status"], ["status", "--follow"], ["status", "--bar", "j-1"],
+@pytest.mark.parametrize("argv", [["status", "--follow"], ["status", "--bar", "j-1"],
                                   ["status", "--bar", "--menu", "--waybar"]])
 def test_options_that_do_not_go_together(fake, argv):
     from mulebox.cli import main

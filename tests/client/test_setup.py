@@ -225,3 +225,13 @@ def _node(monkeypatch, there, queued):
 def test_the_line_is_used_when_the_node_has_one(monkeypatch, there, queued, expected):
     _node(monkeypatch, there, queued)
     assert setup._in_line("build-1", lambda line: None) is expected
+
+
+def test_a_node_that_is_off_is_refused_before_anything_is_built(monkeypatch):
+    def there(target, argv, **kwargs):
+        assert "off.json" in argv[-1]
+        raise ssh.RemoteError("failed", exit_code=setup.OFF_EXIT, stderr=b"")
+    monkeypatch.setattr(setup.ssh, "run_remote", there)
+    with pytest.raises(setup.SetupError, match="mulebox is off on build-1") as caught:
+        setup.check_login("build-1")
+    assert caught.value.error_code == "node.off" and "mulebox on build-1" in caught.value.fix

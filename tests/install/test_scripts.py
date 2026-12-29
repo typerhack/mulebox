@@ -144,3 +144,15 @@ def test_a_real_file_of_that_name_stays(tmp_path):
     link.write_text("mine")
     out = call_install_function("link_on_path", env={**os.environ, "HOME": str(tmp_path)})
     assert link.read_text() == "mine" and "left alone" in out
+
+
+def test_a_machine_that_is_off_is_not_upgraded(tmp_path):
+    env = {**os.environ, "HOME": str(tmp_path)}
+    call_install_function("refuse_when_off", env=env)
+    (tmp_path / ".mulebox").mkdir()
+    (tmp_path / ".mulebox" / "off.json").write_text("{}")
+    with pytest.raises(subprocess.CalledProcessError) as refused:
+        call_install_function("refuse_when_off", env=env)
+    assert "run `mulebox on` here first" in refused.value.stderr
+    main = INSTALL_SH.read_text().split("main() {", 1)[1]
+    assert main.index("refuse_when_off") < main.index("trap undo_on_failure")

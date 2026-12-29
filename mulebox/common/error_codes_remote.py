@@ -153,8 +153,8 @@ REMOTE = (
          "a network on the way changes the bytes, and nothing reaches the node"),
     Code("remote.entry_down", FAILED,
          "the gateway could not reach the coordinator on the node",
-         "for the owner: `mulebox service status` on the node, then `mulebox service restart "
-         "coordinator` there; its service holds the remote entry in /var/lib/mulebox-remote "
+         "for the owner: `mulebox status` on the node says whether mulebox is off there (`mulebox on` "
+         "turns it on); if it is on, `mulebox service restart coordinator` there; its service holds the remote entry in /var/lib/mulebox-remote "
          "(docs/install.md, The gateway's service). Then send the job again"),
     Code("relay.unreachable", UNREACHABLE,
          "the relay did not answer, or its address is not valid",

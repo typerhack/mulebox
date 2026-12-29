@@ -6,13 +6,13 @@ from dataclasses import replace
 
 import pytest
 
-from mulebox.common import storage_policy
+from mulebox.common import off_mark, storage_policy
 from mulebox.common import fresh_paths, systems
 from mulebox.common.ids import new_id
 from mulebox.common.package_cache import CAPABILITIES as PACKAGE_CACHES
 from mulebox.common.toolchain_names import OFFERED as TOOLCHAINS
 from mulebox.common.protocol import MessageType
-from mulebox.worker import workspace
+from mulebox.worker import agent_off, workspace
 from mulebox.worker.agent import FINISHING_POLL_S, HEARTBEAT_S, POLL_S, Agent
 from mulebox.worker.executor import RunSpec, SubprocessExecutor, group_alive, unit_name
 
@@ -448,3 +448,21 @@ def test_a_fresh_path_an_earlier_job_made_is_gone_for_the_next(agent, fake_link,
     second = run_job(agent, fake_link, "bash", "-c", "test ! -e ignored.txt", env=fresh)
     assert second["outcome"] == "passed"
     assert "started without ignored.txt (fresh:)" in fake_link.log_text()
+
+
+def test_turned_off_untold_it_takes_no_job_and_says_what_it_runs(agent, fake_link, paths, monkeypatch,
+                                                                 tmp_path):
+    monkeypatch.setenv("HOME", str(tmp_path))
+    first = submit(fake_link, "sleep", "0.3")
+    run_until(agent, lambda: agent.active)
+    off_mark.write({"state": off_mark.TURNING_OFF, "since": 1.0, "untold": True})
+    submit(fake_link, "true")
+    agent.step()
+    assert set(agent_off.read(paths)["jobs"]) == {first}
+    run_until(agent, lambda: agent_off.read(paths)["jobs"] == {})
+    agent.step()
+    assert len(fake_link.claims) == 1  # the second was never asked for
+    off_mark.write({"state": off_mark.TURNING_OFF, "since": 1.0})  # told: the pause does it
+    run_until(agent, lambda: not fake_link.claims)
+    run_until(agent, lambda: not agent.active)
+    cleaned(agent, fake_link)

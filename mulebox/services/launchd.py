@@ -209,6 +209,13 @@ class LaunchdServices(LaunchdRunners):
     def stop(self, name: str) -> None:
         self._stop(label(name))
 
+    def start(self, name: str) -> None:
+        if self._loaded(label(name)) is None:
+            self._restart(label(name))  # of one not loaded: enabled and loaded, so it runs
+
+    def is_on(self, name: str) -> bool:
+        return self._loaded(label(name)) is not None
+
     def halt(self, name: str) -> None:
         self._unload(label(name))  # not disabled: loaded again at the next login
 

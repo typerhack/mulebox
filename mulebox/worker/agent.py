@@ -34,6 +34,7 @@ from mulebox.worker.agent_end import HEARTBEAT_S, Ending
 from mulebox.worker.agent_files import KeepingFiles
 from mulebox.worker.agent_health import Checking
 from mulebox.worker.agent_kept import Keeping
+from mulebox.worker.agent_off import TurningOff
 from mulebox.worker.agent_place import Placing
 from mulebox.worker.agent_skip import Skipping
 from mulebox.worker.agent_slots import Slotting
@@ -58,7 +59,7 @@ SHUTDOWN_WAIT_S = 60.0  # for cleanups in progress; systemd allows the stop 90 s
 
 
 class Agent(Ending, Skipping, Ordering, Storing, Checking, Keeping, KeepingFiles, Placing,
-            Slotting, DownloadingAhead, KeepingFresh):
+            Slotting, DownloadingAhead, KeepingFresh, TurningOff):
     def __init__(self, node: NodeConfig, link: CoordinatorLink, executor: Executor,
                  paths: NodePaths, clock: Callable[[], float] = time.time,
                  supervisor: Any = None, docker: Docker | None = None,
@@ -148,9 +149,10 @@ class Agent(Ending, Skipping, Ordering, Storing, Checking, Keeping, KeepingFiles
                 self.supervisor.tick(now, self._sender(now))
             except LinkError:
                 pass
+        turning_off = self._takes_none()  # `mulebox off` (agent_off.py)
         removing = self._housekeeping(now) if self._online(now) else self._removing()
         self._data_tick(now, removing)  # what projects keep fresh (agent_data.py)
-        if self._online(now) and not removing and (
+        if self._online(now) and not removing and not turning_off and (
                 self._free_slots() > 0 or self._place_free()) and self.pace.due(
                 "claim", now, CLAIM_EVERY_S, (len(self.active), len(self.finishing))):
             self._claim(now)

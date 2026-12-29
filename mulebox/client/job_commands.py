@@ -3,6 +3,7 @@
 Going away from these never cancels a job, and Ctrl-C only stops the waiting. `wait` and
 `events` follow a job, and a job goes on without them; `status` only looks. `events` exits with the
 job's exit code, `status` with 0: it answers a question and does not stand in for the job.
+`status` with no job is about this machine (power/status.py).
 """
 
 from __future__ import annotations
@@ -42,14 +43,21 @@ def register(sub: argparse._SubParsersAction) -> None:
     json_end.add(fine)
     fine.set_defaults(func=guarded(_ok, job=True))
 
-    state = sub.add_parser("status", help="show one job's current state, or with --bar the "
-                           "queue's for a desktop's bar")
+    state = sub.add_parser("status", help="this machine's mulebox and its node; with a job id that "
+                           "job, with --bar the queue for a desktop's bar")
     state.add_argument("job_id", nargs="?")
     state.add_argument("--json", action="store_true", help="stable keys for tools")
     report.add_full(state)
     bar_commands.add_arguments(state)
     job, bar = guarded(_status, notices=True, job=True), guarded(bar_commands.run)
-    state.set_defaults(func=lambda args: bar(args) if args.bar else job(args))
+    state.set_defaults(func=lambda args: bar(args) if args.bar else job(args)
+                       if args.job_id or bar_commands.used(args) else guarded(_machine)(args))
+
+
+def _machine(args: argparse.Namespace) -> int:
+    from mulebox.power import status as power_status  # a machine's parts load only for a machine
+
+    return power_status.run(args)
 
 
 def _ok(args: argparse.Namespace) -> int:

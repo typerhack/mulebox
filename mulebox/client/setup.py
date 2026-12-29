@@ -21,7 +21,7 @@ from typing import Any
 from mulebox.client import actor, device_key, setup_prove, setup_rust, sshio, wheel
 from mulebox.client.remote import Remote, request
 from mulebox.version import get_version
-from mulebox.common import pause_text, ssh
+from mulebox.common import off_mark, pause_text, ssh
 from mulebox.common.config import ClientConfig, client_config_path, load_client_config
 from mulebox.common.errors import MuleboxError
 from mulebox.common.protocol import MessageType
@@ -46,6 +46,9 @@ class SetupError(MuleboxError):
 
     error_code = "setup.failed"
 
+
+OFF_EXIT = 7
+_IS_ON = f'[ ! -e "$HOME/.mulebox/{off_mark.FILE}" ] || exit {OFF_EXIT}'
 
 # ssh's own words for a machine that cannot be reached at all: no key would help, so the
 # advice is about the name or the network, not about logging in.
@@ -75,9 +78,16 @@ def _login_advice(target: str, detail: str) -> str:
 
 
 def check_login(target: str) -> None:
+    """The login works, and mulebox is not turned off there: an install would turn it on, so install.sh
+    refuses, after a build and an upload."""
     try:
-        ssh.run_remote(target, ["true"], timeout_s=LOGIN_TIMEOUT_S, connect_timeout_s=CONNECT_S)
+        ssh.run_remote(target, ["sh", "-c", _IS_ON], timeout_s=LOGIN_TIMEOUT_S,
+                       connect_timeout_s=CONNECT_S)
     except ssh.SSHError as exc:
+        if isinstance(exc, ssh.RemoteError) and exc.exit_code == OFF_EXIT:
+            raise SetupError(f"mulebox is off on {target}, and an install would turn it on; nothing was "
+                             "changed", error_code="node.off",
+                             fix=f"for the owner: `mulebox on {target}` first, then this again") from exc
         raise SetupError(f"{_login_advice(target, str(exc))}\n({exc})") from exc
 
 

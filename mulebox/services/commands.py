@@ -19,7 +19,7 @@ import sys
 from pathlib import Path
 
 from mulebox.common.config import load_node_config
-from mulebox.common import error_report
+from mulebox.common import error_report, off_mark
 from mulebox.common.errors import MuleboxError
 from mulebox.services.base import SERVICES, check_name, settled_state, wanted
 from mulebox.services import store_copy_cli, trial as trial_run
@@ -73,6 +73,7 @@ def _fail(exc: Exception) -> int:
 
 def _install(args: argparse.Namespace) -> int:
     try:
+        off_mark.refuse_change("installing the services")
         node = load_node_config(Path(args.config) if args.config else None)
         manager = for_platform()
         runs = wanted(node.roles)
@@ -117,6 +118,8 @@ def _each(args: argparse.Namespace) -> int:
         print("mulebox: --detach goes with --when-idle", file=sys.stderr)
         return 2
     try:
+        if args.action == "restart":
+            off_mark.refuse_change("restarting a service")
         if getattr(args, "when_idle", False):
             from mulebox.services import restart_wait
             return restart_wait.when_idle(args.names, args.detach, _say)

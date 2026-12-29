@@ -2,10 +2,11 @@
 
 import pytest
 
-from mulebox.coordinator import api, queue, workers
-from mulebox.coordinator.errors import Conflict, NotFound
+from mulebox.common import off_mark
+from mulebox.coordinator import api, principal, queue, workers
+from mulebox.coordinator.errors import BadRequest, Conflict, NotFound
 
-from .helpers import queued, request
+from .helpers import claimed, queued, request, submit_body
 
 
 def act(store, staging, name, action, now=1.0):
@@ -55,3 +56,65 @@ def test_unknown_action_is_refused(store, staging):
     queue.claim(store, "wrk-a", [], 1, 5, now=1.0)
     with pytest.raises(RuntimeError, match="action"):
         act(store, staging, "wrk-a", "explode")
+
+
+# --- `mulebox off`: the queue's own machine, or one node (coordinator/off.py) -------------------------
+
+@pytest.fixture
+def off(monkeypatch, tmp_path):
+    monkeypatch.setenv("HOME", str(tmp_path))
+
+    def write(state=off_mark.OFF):
+        off_mark.write({"v": 1, "state": state, "since": 1000.0, "by": {"person": "alice"},
+                        "why": "moving house", "was": {}})
+    return write
+
+
+@pytest.mark.parametrize("state", [off_mark.TURNING_OFF, off_mark.OFF, off_mark.TURNING_ON])
+def test_a_queue_that_is_off_takes_nothing_new_and_still_answers(store, staging, off, state):
+    job = queued(store, staging)
+    off(state)
+    for kind, body in (("submit", submit_body()), ("hold", {"action": "make", "worker": "wrk-a"}),
+                       ("upgrade", {"action": "queue", "worker": "wrk-a", "version": "9.9.9"})):
+        reply = api.handle(store, staging, request(kind, **body), 1.0)
+        assert reply.body["error_code"] == "node.off" and "moving house" in reply.body["message"]
+    assert queue.claim(store, "wrk-a", [], 2, 5, now=1.0) is None
+    assert api.handle(store, staging, request("status", job_id=job), 1.0).type != "error"
+    said = api.handle(store, staging, request("queue"), 1.0).body
+    assert said["off"]["state"] == state and "mulebox on" in said["jobs"][0]["waiting_for"]
+    assert api.handle(store, staging, request("cancel", job_id=job), 1.0).type != "error"
+    off_mark.remove()
+    assert "off" not in api.handle(store, staging, request("queue"), 1.0).body
+    queued(store, staging)
+    assert queue.claim(store, "wrk-a", [], 2, 5, now=1.0) is not None
+
+
+def test_a_result_from_another_node_is_kept_while_the_queue_is_off(store, staging, off):
+    job = claimed(store, staging)
+    off()
+    done = request("result", job_id=job["job_id"], attempt_id=job["attempt_id"], outcome="passed",
+                   exit_code=0, duration_s=1.0)
+    assert api.handle(store, staging, done, 1001.0).type != "error"
+
+
+def test_a_node_pauses_itself_by_off_alone_and_never_lifts_its_owners_pause(store, staging):
+    me = principal.worker("wrk-a")
+
+    def send(action, caller=me, **more):
+        msg = request("machine", worker="wrk-a", action=action, **more)
+        principal.check(store, caller, msg)
+        return api.handle(store, staging, msg, 1.0, caller=caller).body
+    queue.claim(store, "wrk-a", [], 0, 5, now=1.0)
+    for action, more in (("drain", {}), ("resume", {}), ("remove", {"off": True})):
+        with pytest.raises(BadRequest):
+            send(action, **more)
+    with pytest.raises(BadRequest):
+        send("drain", principal.worker("wrk-b"), off=True)
+    assert send("drain", off=True, by={"person": "alice"}, why="mulebox off")["already"] is False
+    assert send("drain", off=True)["already"] is False  # its own, again
+    assert send("resume", off=True)["already"] is False
+    assert queue.claim(store, "wrk-a", [], 0, 5, now=1.0) is None
+    act(store, staging, "wrk-a", "drain")
+    assert send("drain", off=True)["already"] is True and send("resume", off=True)["already"] is True
+    queued(store, staging)
+    assert queue.claim(store, "wrk-a", [], 2, 5, now=1.0) is None  # still the owner's pause

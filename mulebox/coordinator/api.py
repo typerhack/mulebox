@@ -16,7 +16,7 @@ from mulebox.common.protocol import JobState, Message, MessageType, ProtocolErro
 from mulebox.coordinator import (ahead, ahead_api, asks_api, attendance, bar, board_api, branch_lists, clients, far_nodes, groups, history_api, pause_notes,
                                  fresh_data, holds, internet, progress,
                                  job_control, job_marks, job_places,
-                                 leases, line, line_rules, machine_api, needs, node_hold, node_pick, node_settings,
+                                 leases, line, line_rules, machine_api, needs, node_hold, node_pick, node_settings, off,
                                  files, fresh_day, gate_mode, gh_queue, image_sources, gh_waiting, git_files, light_api, light_words, passed, picks, placement_api, project_orders, project_pause, projects, queue, rerun, retire_api, retired, reuse,
                                  run_limits, runner_api,
                                  setting_asks, sizes, start_estimate, stats_api, steer_log, steer_rules, steps,
@@ -54,6 +54,7 @@ def handle(store: Store, staging: Staging, msg: Message, now: float, *,
         handler = _HANDLERS.get(msg.type)
         if handler is None:
             raise BadRequest(f"'{msg.type}' is not a request the coordinator answers here")
+        off.check(msg)
         clients.heard(store, msg.body, now)  # every request from a dev machine says its mulebox
         return handler(Request(store, staging, msg, now, cluster_slots, dashboard, caller))
     except CoordinatorError as exc:
@@ -259,9 +260,9 @@ def _queue_for_a_bar(req: Request) -> Message:
     """`queue` with `bar: true`: what a desktop's bar shows, in one reply (bar.py)."""
     away = bar.away_until() if v.flag(req.body, "away") else None
     with req.store.read() as conn:
-        return req.reply(MessageType.QUEUE_OK, bar.body(
-            conn, req.now, caller=req.caller, client=v.text(req.body, "client", None),
-            cluster_slots=req.cluster_slots, dashboard=req.dashboard, away=away))
+        said = bar.body(conn, req.now, caller=req.caller, client=v.text(req.body, "client", None),
+                        cluster_slots=req.cluster_slots, dashboard=req.dashboard, away=away)
+        return req.reply(MessageType.QUEUE_OK, {**said, **off.field()})
 
 
 def queue_list(req: Request) -> Message:
@@ -297,7 +298,8 @@ def queue_list(req: Request) -> Message:
             news = _news(conn, project, req.now)
     return req.reply(MessageType.QUEUE_OK, {"jobs": rows, **news, "dashboard": req.dashboard,
                                             "github_waiting": github_waiting,
-                                            **({"fresh_since": since} if since is not None else {})})
+                                            **({"fresh_since": since} if since is not None else {}),
+                                            **off.field()})
 
 
 def project_list(req: Request) -> Message:

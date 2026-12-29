@@ -43,6 +43,7 @@ GROUPS = (
     Group("follow", "See what happens", (
         Line("queue", "what runs, waits and just ended", True),
         Line("logs <id>", "a job's output", True),
+        Line("status", "is mulebox on, here and on the node?", True),
         Line("status <id>", "how one job is doing"),
         Line("wait <id>", "wait for a job and end as it ends"),
         Line("events <id>", "a job's changes, one a line"),
@@ -66,6 +67,8 @@ GROUPS = (
     Group("nodes", "Nodes: the machines that do the work", (
         Line("setup <node>", "install or upgrade mulebox on a node", True),
         Line("machine list", "every node, online or not", True),
+        Line("off [node]", "stop all of mulebox there, or on this machine", True),
+        Line("on [node]", "start it again as it was", True),
         Line("machine drain <node>", "finish what runs, take no new jobs"),
         Line("machine", "resume, configure, check or remove a node"),
         Line("nodes", "which node a job goes to, and in what order"),

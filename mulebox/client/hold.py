@@ -39,7 +39,7 @@ def register(sub: argparse._SubParsersAction) -> None:
     held.add_argument("argv", nargs="*", metavar="-- CMD",
                       help="a command to run on this machine while the node is held, after --")
     json_end.add(held)
-    held.set_defaults(func=guarded(_hold))
+    held.set_defaults(func=guarded(_hold, sends=True))
     let_go = sub.add_parser("release", help="let go of a hold")
     let_go.add_argument("job_id")
     json_end.add(let_go)
