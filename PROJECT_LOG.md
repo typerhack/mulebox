@@ -9,6 +9,11 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.221.6 - 2026-12-29 - patch
+- Relays, after Astra's second look: the dashboard says a timed start worked only once the relay confirms its end, else the relay is put back as it
+  was; `relay install --expect` fetches a certificate only when the reviewed plan did, or said that it could not see one; a relay whose lock
+  the node cannot write has its own words
+
 ## 1.221.5 - 2026-12-29 - patch
 - Isolated runners, after Astra's second look: a Docker that does not answer for a moment is never taken for a run that ended, so none is cut off
   or loses its slot when the worker restarts; `mulebox off` looks for each one's containers itself before it says that it is off

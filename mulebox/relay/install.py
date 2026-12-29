@@ -66,6 +66,8 @@ def make_plan(opts: Options, system: System, version: str,
                 opts.email, tuple(ranges) if opts.cdn == "cloudflare" else (), program, ok,
                 opts.owner, opts.docker, image)
     plan = build(want, system, found, version)
+    if found["certificate"]["mode"] == "certbot" and not plan.refusals:
+        plan.unseen_digest = build(want, system, {**found, "certificate": dict(certs.UNSEEN)}, version).digest
     if not opts.docker and binary.found(system) == "":
         plan.refuse("relay.conflict", f"{paths.BINARY} is there and is not mulebox's relay",
                     "move it away; mulebox puts its own program there")
@@ -78,7 +80,7 @@ def install(opts: Options, system: System, version: str, say: Say, expect: str |
     require_root(system)
     plan, want = make_plan(opts, system, version, fetch_ips, get)
     plan.stop()
-    if expect and expect != plan.digest:
+    if expect and not plan.is_what_was_read(expect):
         raise RelayError(f"the VPS changed since the plan {expect} was made (it is {plan.digest} "
                          "now)", error_code="relay.plan_changed",
                          fix="`mulebox relay plan` again, read it, then install with its digest")

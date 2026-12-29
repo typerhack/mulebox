@@ -93,6 +93,14 @@ describe("several relays", () => {
     await menu("studio");
     expect(screen.getAllByRole("menuitem").map((one) => one.textContent)).toEqual([expect.stringMatching(/^Remove this relay/)]);
   });
+
+  it("does not say to remove one whose lock cannot be written, as that would not work either", async () => {
+    open({ relays: [main, { ...studio, broken: "its lock could not be set to what was last said of it: No space left on device" }] });
+    const said = screen.getByText(/^Nobody comes in through this relay/).parentElement!.textContent;
+    expect(said).toMatch(/On build-1 its lock could not be set.*No space left on device.*tries again every few seconds/);
+    expect(said).not.toMatch(/add it again|cannot read/);
+    expect(screen.getByText("The node cannot write its lock.")).toBeTruthy();
+  });
 });
 
 describe("a page over plain HTTP", () => {

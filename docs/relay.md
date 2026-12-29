@@ -124,9 +124,10 @@ sudo "$(command -v mulebox)" relay install --expect <digest> --name m.example.co
 
 install makes the same plan again and carries it out step by step. With `--expect` it refuses
 (`relay.plan_changed`) when the VPS changed since the plan was shown. Some steps only root can tell are needed (the sudo
-rule, a certificate and its key, Docker's image, a first certificate from Let's Encrypt): the plan shows them, and they do not
-change the digest by being needed or not. The sudo rule's text, a given certificate's file name, and certbot's command with the site it needs
-on port 80 are always in the digest. It refuses before any change
+rule, a certificate and its key, Docker's image): the plan shows them, and they do not
+change the digest by being needed or not. The sudo rule's text and a given certificate's file name are always in the digest. A
+certificate from Let's Encrypt counts as the plan saw it: there, or to be fetched. Where the plan could not see it, it says so ("only if root
+finds no certificate there yet"), its digest has certbot's command and the site for port 80, and install takes it either way. It refuses before any change
 on any refusal of the plan, and when the web server's own check (`nginx -t`, or `caddy validate`)
 already fails. If a step fails, every change made is put back in reverse order, the web server's
 configuration is checked again and, if it had been reloaded, reloaded, so it is left as it was;

@@ -26,6 +26,9 @@ const LOOK: Record<RowLook, [LucideIcon, string]> = {
   off: [RouteOff, "text-ink-2"], trying: [LoaderCircle, "animate-spin text-running motion-reduce:animate-none"], timed: [CircleCheck, "text-passed"],
   always: [Always, "text-passed"], lost: [Unplug, "text-warning"], unknown: [CircleDashed, "text-ink-2"] };
 const UNREAD = { look: "lost" as const, word: "Shut", more: "The node cannot read its files." };
+// Its lock could not be written (the gateway's always.rs, `settle_all`): tried again every few seconds, and nothing
+// that is written, as removing and adding it is, works until then.
+const UNWRITTEN = { ...UNREAD, more: "The node cannot write its lock." }, unwritten = (why: string) => why.startsWith("its lock could not be set");
 const OFFERED = "mulebox.remote.always.offered", MOST = 4;
 type Open = { form: "on"; pick: Pick } | { form: "other" | "name" | "decoy" } | null;
 
@@ -95,7 +98,7 @@ export function RelayRow({ body: whole, relay, node, now, can, alone, busy: else
   const [open, setOpen] = useState<Open>(null), [busy, setBusy] = useState(false), [problem, setProblem] = useState<string | null>(null);
   const [offered, setOffered] = useState(() => localStorage.getItem(OFFERED) !== null);
   const body = bodyOf(whole, relay), id = useId(), on = Boolean(relay.away.on), always = Boolean(relay.away.always), knows = relay.id !== null;
-  const broken = relay.broken ?? null, says = broken ? UNREAD : rowSays(body, now), [Icon, tone] = LOOK[says.look], sooner = stopsSooner(body, now), lost = says.look === "lost";
+  const broken = relay.broken ?? null, says = broken ? unwritten(broken) ? UNWRITTEN : UNREAD : rowSays(body, now), [Icon, tone] = LOOK[says.look], sooner = stopsSooner(body, now), lost = says.look === "lost";
   const answered = () => { localStorage.setItem(OFFERED, "1"); setOffered(true); };
   const form = (next: Open) => { setProblem(null); setOpen(next); if (next?.form === "on" && next.pick === "always") answered(); };
   const off = async () => {
@@ -147,7 +150,9 @@ export function RelayRow({ body: whole, relay, node, now, can, alone, busy: else
         <div className="rly-under">
           {broken && (
             <Note tone="warn" Icon={Unplug}>
-              <p><b className="font-semibold">Nobody comes in through this relay.</b> {node} cannot read its files: <span className="wrap-anywhere">{broken}</span>. The other relays go on. Remove it, then add it again with a new home token.</p>
+              <p><b className="font-semibold">Nobody comes in through this relay.</b> {unwritten(broken)
+                ? <>On {node} <span className="wrap-anywhere">{broken}</span>. The other relays go on. Free space on {node}'s disk, or let the gateway's user write in the relay's folder. {node} tries again every few seconds, and the lock is then as it was last set.</>
+                : <>{node} cannot read its files: <span className="wrap-anywhere">{broken}</span>. The other relays go on. Remove it, then add it again with a new home token.</>}</p>
             </Note>
           )}
           {lost && !broken && <Lost body={body} host={relay.host ?? relay.name} node={node} alone={alone} />}

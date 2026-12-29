@@ -256,3 +256,21 @@ def test_a_certificate_that_is_gone_is_fetched_and_the_site_is_whole_again(vps):
     shutil.rmtree(vps.layout.at(f"{paths.LETSENCRYPT}/{NAME}"))
     run(vps, name=NAME)
     assert site.read_text() == whole and "ssl_certificate" in whole
+
+
+@pytest.mark.parametrize("seen", [True, False])
+def test_a_plan_that_saw_the_certificate_is_held_to_what_it_saw(vps, seen):
+    """There when it was read and gone at install, certbot would run unread; the other way round it changed too."""
+    if seen:
+        run(vps, name=NAME)
+        vps.layout.at(paths.NGINX_AVAILABLE).unlink()
+    shown, live = plan(vps, name=NAME), vps.layout.at(f"{paths.LETSENCRYPT}/{NAME}")
+    assert any(s.argv[:1] == ("certbot",) for s in shown.steps) is not seen
+    if seen:
+        shutil.rmtree(live)
+    else:
+        vps.run(["certbot", "certonly", "-d", NAME])
+    asked = len(vps.commands("certbot"))
+    with pytest.raises(RelayError) as refused:
+        run(vps, expect=shown.digest, name=NAME)
+    assert refused.value.error_code == "relay.plan_changed" and len(vps.commands("certbot")) == asked

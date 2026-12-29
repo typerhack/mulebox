@@ -19,6 +19,10 @@ CERT_FIX = ("check that the name's DNS record points at this VPS and port 80 rea
             "with `--cert <file> --key <file>`")
 
 
+# What a plan without root says of certbot's folder: root looks, at install.
+UNSEEN = {"mode": "certbot", "fetch": True, "unseen": True, "problem": ""}
+
+
 def letsencrypt(name: str) -> tuple[str, str]:
     live = f"{paths.LETSENCRYPT}/{name}"
     return f"{live}/fullchain.pem", f"{live}/privkey.pem"
@@ -77,7 +81,7 @@ def state(system: System, name: str, cert_file: str | None, web: str | None) -> 
     if os.path.exists(cert):  # certbot's folders are root's alone: Path.exists may raise there
         return {"mode": "certbot", "fetch": False, **read(str(cert)), "problem": ""}
     if not system.is_root() and (out_of_sight(cert.parent) or cert.is_symlink()):
-        return {"mode": "certbot", "fetch": True, "unseen": True, "problem": ""}  # root looks, at install
+        return dict(UNSEEN)
     problem = "" if system.has("certbot") else "certbot is not installed (`sudo apt install certbot`)"
     return {"mode": "certbot", "fetch": True, "problem": problem}
 

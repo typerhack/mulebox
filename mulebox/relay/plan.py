@@ -65,8 +65,14 @@ class Plan:
     warnings: list[str] = field(default_factory=list)
     owner_does: str = ""             # what mulebox leaves to the owner (other.py)
     # What a `maybe` step would put there, as the digest leaves the step itself out: the sudo rule's
-    # text, the certificate's name, certbot's line and its site on port 80. The same with root and without, whatever is there now.
+    # text, the certificate's name. The same with root and without, whatever is there now.
     covers: list[str] = field(default_factory=list)
+    # The digest of this plan had it been made without a look into certbot's folder, which such a plan says itself
+    # (plan_install.py, `_fetch`); install takes it beside its own.
+    unseen_digest: str = ""
+
+    def is_what_was_read(self, digest: str) -> bool:
+        return digest in (self.digest, self.unseen_digest or self.digest)
 
     def refuse(self, code: str, message: str, fix: str = "") -> None:
         self.refusals.append({"code": code, "message": message, "fix": fix})

@@ -299,3 +299,53 @@ def test_a_time_that_nodes_in_other_places_would_outlast_is_refused(page, world)
         assert (await act(client, {"act": "on", "always": True})).status == 200
     page(scene)
     assert sum(line.endswith("until") for line, _ in world.ran) == 2, "running, nothing was changed"
+
+
+@pytest.mark.parametrize("said, was, passes", [
+    ({}, False, False),                       # no status file that reads
+    ({"until": None}, False, False),          # 1.164 to 1.217, with nodes: it says no end
+    ({"until": 5}, False, True),              # the same relay without: an end it says stops it
+    ({"until": 5}, True, True)])
+def test_a_time_passes_only_when_the_relay_says_it_stops_it(page, world, monkeypatch, said, was, passes):
+    away.vps("vps-1")
+    monkeypatch.setattr(relay_switch, "END_WAIT_S", 0)
+    world.status, world.on = said, was
+
+    async def scene(client):
+        done = await act(client, {"act": "on", "seconds": 10800})
+        assert (done.status == 200) is passes
+        if not passes:
+            message = (await done.json())["message"]
+            assert "its end could not be checked" in message and "it is off again" in message
+    page(scene)
+    assert world.on is passes
+
+
+def test_a_running_relay_that_did_not_say_gets_its_end_back(world, monkeypatch):
+    monkeypatch.setattr(relay_switch, "END_WAIT_S", 0)
+    ends = iter([{"until": 1_900_000_000}, {"until": None}])
+    monkeypatch.setattr(relay_switch, "look", lambda *a: {"state": "on", "nodes": None, "said": True, **next(ends)})
+    with pytest.raises(MuleboxError, match="it runs as before"):
+        relay_switch.start("vps-1", 2_000_000_000, must_end=True)
+    assert [stdin for line, stdin in world.ran if line.endswith("until")] == [b"2000000000\n", b"1900000000\n"]
+
+
+@pytest.mark.parametrize("first", ["dead", "no status"])
+def test_a_time_changes_nothing_while_the_relays_state_is_not_known(page, world, monkeypatch, first):
+    away.vps("vps-1")
+    world.status, usual, looks = {"until": None, "nodes": True}, ssh.run_remote, []
+
+    def run_remote(target, argv, stdin=None, **more):
+        if "status.json" in " ".join(argv) and not looks:
+            looks.append(1)
+            if first == "dead":
+                raise ssh.SSHUnavailable("no route to vps-1")
+            return ssh.RemoteResult(0, b"active\n", b"")
+        return usual(target, argv, stdin, **more)
+    monkeypatch.setattr(ssh, "run_remote", run_remote)
+
+    async def scene(client):
+        refused = await act(client, {"act": "on", "seconds": 10800})
+        assert refused.status == 409 and "nothing was changed" in (await refused.json())["message"]
+    page(scene)
+    assert world.on is False and not any("sudo" in line for line, _ in world.ran)

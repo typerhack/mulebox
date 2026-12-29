@@ -65,12 +65,13 @@ def build(want: Want, system: System, found: dict, version: str) -> Plan:
                 acme=want.web == webserver.NGINX and found["certificate"]["mode"] == "certbot")
     if want.web == webserver.NGINX and want.ranges:
         files.write(paths.CLOUDFLARE, nginx.cdn_include(want.ranges), 0o644, web=True)
-    if site.acme:
-        _fetch(plan, files, web, replace(site, secure=False), want, found["certificate"] if fetch else None)
+    unseen = bool(found["certificate"].get("unseen"))
+    if fetch:
+        _fetch(plan, files, web, replace(site, secure=False), want, unseen)
     if want.web == webserver.OTHER:
         plan.owner_does = other.rules(site, want.cdn == "cloudflare")
     else:
-        _site(files, web, site, cert, key, again=fetch)
+        _site(files, web, site, cert, key, again=fetch, maybe=unseen)
         _check(plan, web)
     record = {"comment": f"{paths.HEADER}.", "version": version, "name": want.name,
               "web": want.web, "cdn": want.cdn, "port": want.port, "sslip": want.sslip,
@@ -193,14 +194,12 @@ def _certificate(want: Want, found: dict, files: "_Files") -> tuple[str | None, 
     return cert, key, bool(found["certificate"].get("fetch"))
 
 
-def _fetch(plan: Plan, files: "_Files", web: webserver.Web, plain: Site, want: Want, state: dict | None) -> None:
-    """The first certificate from Let's Encrypt, through port 80 (`state`: what certs.py found; None: it is there).
-    Only root sees whether one is there already, so these steps are `maybe` for root too, and the digest always
-    covers what they would run and write."""
+def _fetch(plan: Plan, files: "_Files", web: webserver.Web, plain: Site, want: Want, unseen: bool) -> None:
+    """The first certificate from Let's Encrypt, through port 80. `unseen`: this plan cannot tell whether one is
+    there. Its steps are then `maybe`, and the digest covers that it could not, and what they would run and write;
+    root's install, whichever it finds, takes that digest beside its own (`Plan.unseen_digest`). A plan that did
+    see is held to what it saw."""
     argv = tuple(certs.certbot_argv(want.name, want.email))
-    plan.covers.append(f"without a certificate for {want.name}: {' '.join(argv)}\n{web.render(plain, None, None)}")
-    if state is None:
-        return
     before = len(plan.steps)
     files.folder(paths.ACME, 0o755)
     _site(files, web, plain, None, None)
@@ -208,17 +207,21 @@ def _fetch(plan: Plan, files: "_Files", web: webserver.Web, plain: Site, want: W
     plan.steps.append(Step("command", argv=argv,
                            undo=("certbot", "delete", "--cert-name", want.name, "--non-interactive"),
                            why="Let's Encrypt's certificate, through port 80"))
+    if not unseen:
+        return
+    plan.covers.append(f"the certificate for {want.name} could not be seen; if there is none: {' '.join(argv)}\n"
+                       + web.render(plain, None, None))
     for step in plan.steps[before:]:
         step.maybe = True
-        if state.get("unseen"):
-            step.why = "; ".join(filter(None, (step.why, "only if root finds no certificate there yet")))
+        step.why = "; ".join(filter(None, (step.why, "only if root finds no certificate there yet")))
 
 
-def _site(files: "_Files", web: webserver.Web, site: Site, cert, key, again: bool = False) -> None:
-    """`again`: a step before this one writes the file too, so it is written also where it is right now."""
+def _site(files: "_Files", web: webserver.Web, site: Site, cert, key, again: bool = False,
+          maybe: bool = False) -> None:
+    """`again`: a step before this one (`maybe`) writes the file too, so it is written also where it is right now."""
     text = web.render(site, cert, key)
     if not files.write(web.site_file, text, 0o644, web=True) and again:
-        files.plan.steps.append(Step("write", web.site_file, text, 0o644, web=True, maybe=True,
+        files.plan.steps.append(Step("write", web.site_file, text, 0o644, web=True, maybe=maybe,
                                      why="after the certificate is fetched"))
     if web.link:
         files.link(web.link, web.site_file)

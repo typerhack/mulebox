@@ -87,6 +87,7 @@ def turn_on(config: ClientConfig, target: str, seconds: int | None, code: str | 
     say(f"the relay on {target} is on, " + (
         "and comes back when the VPS restarts" if not until else
         "and runs on after that, as nodes in other places keep it on" if held else
+        "but did not say whether it stops at the same time (`mulebox away status`)" if held is None else
         "and stops by itself at the same time"))
     return {"away": True, "always": always, "until": until, "relay": "on", "vps": target,
             "connected": connected(config, relay=relay)}

@@ -12,7 +12,7 @@ export interface RelayUser { name: string; role: "device" | "node"; backup?: boo
 export interface Relay {
   id: string; name: string; named?: boolean; host?: string | null;
   url?: string | null;     // sent back with a code for it, so that no other relay is opened under its name
-  broken?: string | null;  // why the node cannot read its files: it is shut then
+  broken?: string | null;  // why the node cannot read its files, or write its lock: it is shut then
   away: NonNullable<RemoteBody["away"]>;
   users: RelayUser[];
   service?: Service | null;

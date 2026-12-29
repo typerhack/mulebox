@@ -1043,6 +1043,22 @@ Fix (the owner): upgrade the node (`mulebox setup <host>`).
   ([relay.md](relay.md#upgrading-the-relay-the-user)).
 - **Who**: you, where this machine reaches the VPS; else the user.
 
+### The dashboard's Remote access says "The node cannot write its lock" at a relay
+- **Why**: the gateway could not write in that relay's folder, so what was last said of its lock is not in force. It is
+  shut until then; the other relays go on.
+- **Confirm**: the message names the fault: no space left, or no permission.
+- **Fix**: free space on the node's disk, or give the gateway's user its folder back. It is tried again every 5 s. Removing
+  the relay and adding it again does not help, as that writes there too.
+- **Who**: the user, on the node.
+
+### A start for a time fails: "its end could not be checked", or "did not say how the relay is"
+- **Why**: nodes in other places keep a relay on past its time, and the relay, or its VPS, did not say in 8 s whether there are
+  any. The relay was put back as it was, or nothing was changed; the message says which. A relay from before 1.218 that was kept on by such nodes
+  can only be told so.
+- **Confirm**: `mulebox relay status` on the VPS.
+- **Fix**: try again, or start it until it is turned off.
+- **Who**: the user.
+
 ### A start for a time is refused with `[remote.relay_held]`
 - **Why**: nodes in other places are let in, and while they are no time stops the relay.
 - **Fix**: start it until it is turned off, which that page then offers. For a relay that ends by itself, `mulebox remote nodes off`

@@ -4816,7 +4816,8 @@ listens on 80 and 443, another site serving the name, where the name points in D
 certificate, an earlier install) and lists every change with the full text of every file, and
 what stops it, each with a code and fix. `install` makes the same plan again and does exactly
 that (`--expect <digest>` refuses a plan that changed; what only root can tell is needed is `maybe` and left out of the digest,
-and what it would write or run is in `Plan.covers`, the same for root and the owner), changing only what differs, so a second
+and what it would write or run is in `Plan.covers`, the same for root and the owner; only a plan that says it could not see Let's Encrypt's certificate matches an install with one
+and an install without, `Plan.unseen_digest`), changing only what differs, so a second
 run changes nothing; a failed step puts back every change in reverse order and checks (and, if it
 had reloaded, reloads) the web server again. Every file it writes says so on its first line, and
 install and uninstall touch a file of theirs only while that line is there. Both web servers'
@@ -5800,7 +5801,7 @@ After a security review (2026-12-29):
 
 | Said by | Until | Back when the VPS restarts |
 | --- | --- | --- |
-| Start for a time, 5 minutes to 7 days: the page, `away on --for`, `relay on --for` | that time; with the `nodes` mark the page and `relay on --for` refuse it (the page puts a relay that was off back off, as it reads the mark only once the relay runs), and `away on --for` ends the node's lock alone and says so | as it was with the `nodes` mark, else no |
+| Start for a time, 5 minutes to 7 days: the page, `away on --for`, `relay on --for` | that time; with the `nodes` mark the page and `relay on --for` refuse it (the page puts a relay that was off back off, as it reads the mark only once the relay runs, and does so too when the relay does not say that the time stops it; it changes nothing when it cannot tell first whether the relay runs), and `away on --for` ends the node's lock alone and says so | as it was with the `nodes` mark, else no |
 | Start until turned off: the page, `away on --always`, `relay on` | none (`no end`, a new word on the `until` command) | yes; after `relay on` alone no, as today |
 | Stop: the page, `away off` (at home it leaves the relay on for nodes in other places, as today), `relay off` | - | no |
 | `remote nodes on` | left | yes; while its mark is there no time stops the relay, as today, and the page says so |
