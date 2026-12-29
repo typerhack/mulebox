@@ -9,6 +9,15 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.220.0 - 2026-12-29 - minor
+- An alarm for a relay's VPS: `relay install` leaves a token there that no machine has; when somebody shows it, the gateway turns them away and the
+  dashboard says under To answer that the VPS was broken into, when, from where and what to do. `relay home add` prints one line with all a node
+  needs; a relay installed before gets it by installing again and pasting a hash. It stops nothing by itself, and silence proves nothing (M36.13)
+- Tests: the page's list of the gateway's messages has `relays`
+
+## 1.219.1 - 2026-12-29 - patch
+- Tests: mulebox's logging is put back after every test; a command that logs warnings alone hid the lines that a later test looked for
+
 ## 1.219.0 - 2026-12-29 - minor
 - Several relays in one coordinator, each with its own name, token, time and switch; the owner picks which one each dev machine and each node in another
   place uses, and a backup that takes over by itself. No relay knows of another or gets its tokens. `mulebox away on|off --relay <name>`, `mulebox

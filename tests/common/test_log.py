@@ -10,17 +10,6 @@ from mulebox.common.log import get_logger, setup_logging
 TEXT_LINE = re.compile(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ (\w+) (\S+) (.*)")
 
 
-@pytest.fixture(autouse=True)
-def reset_mulebox_logger():
-    logger = logging.getLogger("mulebox")
-    saved = (list(logger.handlers), logger.level, logger.propagate)
-    yield
-    log._remove_own_handlers(logger)
-    logger.handlers[:] = saved[0]
-    logger.setLevel(saved[1])
-    logger.propagate = saved[2]
-
-
 def own_handlers():
     handlers = logging.getLogger("mulebox").handlers
     return [h for h in handlers if getattr(h, log._HANDLER_MARK, False)]

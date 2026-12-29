@@ -768,6 +768,9 @@ each screen has mockups to pick from.
       back all that ran before, the runners included.
       Built 2026-12-29 (1.214.0), with tests (design.md, Turning mulebox off). mulebox-gateway and mulebox-slices stay, as they are root's and hold about
       6 MB together. Open: the done-when; nothing was turned off for real yet.
+- [~] M36.13 An alarm for a relay's VPS (design.md, A decoy on the VPS): a token that lies only there, and a notice at home when somebody uses it. Built
+      2026-12-29 (1.220.0), with tests. Done when: on a real VPS, as a program and in Docker, the token shown from another machine gives one notice on the
+      deployed dashboard and lets nobody in, and the relay that was there before gets its alarm with the connection staying up.
 - [ ] M36.12 Docs, wiki, website and pictures brought up to date, before the release (the owner, 2026-12-29): README, install, commands, relay, away, dashboard and
       troubleshooting read end to end as one path; the wiki and the website's tour; new pictures of the Remote access page at home and on a dev machine, the
       relay's switch, a permission question, the error screens, `mulebox --help` and `mulebox status`; `mulebox off` and `on`; the skill and its guide. Every command
