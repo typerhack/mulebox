@@ -9,6 +9,10 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.221.12 - 2026-12-29 - patch
+- A relay started for a time confirms its end in its own answer, not through its status file some seconds later: quicker, and a status file that
+  cannot be written no longer has a start refused and undone
+
 ## 1.221.11 - 2026-12-29 - patch
 - Roadmap: `mulebox off` and `on` as seen on the real node, and what is open before and after the release
 

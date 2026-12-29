@@ -101,7 +101,7 @@ def start(target: str, until: int | None, run: Run | None = None, must_end: bool
     """Starts the relay until `until`, or until it is stopped when None. Whether nodes in other places keep it on,
     so that no time stops it (None: it does not say). With `must_end` it is a success only once the relay says
     that its time stops it, and else put back as it was: `mulebox relay on --for` refuses such nodes on the VPS too
-    (relay/state.py). A relay without the word `back` says so from here only once it runs."""
+    (relay/state.py). A relay with the word `back` says so in its answer, an older one only once it runs."""
     before = look(target, run) if must_end and until is not None else None
     if before:
         if before["nodes"]:
@@ -133,7 +133,10 @@ def start(target: str, until: int | None, run: Run | None = None, must_end: bool
         failed = error(f"{exc}; {now}", exc.error_code)
         failed.fix = exc.fix
         raise failed from exc
-    nodes = until is not None and _for_nodes(target, until, run)
+    if knows:  # its answer comes from the files the relay goes by; the status file may be old, or stuck
+        nodes: bool | None = told.get("nodes") is True
+    else:
+        nodes = until is not None and _for_nodes(target, until, run)
     if before and nodes is not False:
         now = _put_back(target, until, before, knows, run)
         if nodes:

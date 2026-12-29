@@ -5801,7 +5801,7 @@ After a security review (2026-12-29):
 
 | Said by | Until | Back when the VPS restarts |
 | --- | --- | --- |
-| Start for a time, 5 minutes to 7 days: the page, `away on --for`, `relay on --for` | that time; with the `nodes` mark the page and `relay on --for` refuse it (the page puts the relay back as it was, also when the relay does not say that the time stops it: One switch at a time, below; it changes nothing when it cannot tell first whether the relay runs), and `away on --for` ends the node's lock alone and says so | as it was with the `nodes` mark, else no |
+| Start for a time, 5 minutes to 7 days: the page, `away on --for`, `relay on --for` | that time; with the `nodes` mark the page and `relay on --for` refuse it (the page puts the relay back as it was, also when an older relay does not say that the time stops it: One switch at a time, below; it changes nothing when it cannot tell first whether the relay runs), and `away on --for` ends the node's lock alone and says so | as it was with the `nodes` mark, else no |
 | Start until turned off: the page, `away on --always`, `relay on` | none (`no end`, a new word on the `until` command) | yes; after `relay on` alone no, as today |
 | Stop: the page, `away off` (at home it leaves the relay on for nodes in other places, as today), `relay off` | - | no |
 | `remote nodes on` | left | yes; while its mark is there no time stops the relay, as today, and the page says so |
@@ -5817,7 +5817,7 @@ Docker the volume is the same folder. A wait for the lock ends after 10 s with a
 - A relay whose end is reached takes the lock, looks again, and keeps it until its process is gone. A switch at that moment is seen, or waits,
   then gives systemd 2 s to see the process gone, and starts the relay anew. A lock that the relay cannot have does not keep it running.
 - The answer to an end time says what end it replaced (`was`), whether nodes keep the relay on (`nodes`; the page then does not start it) and
-  that it knows the word (`can: ["back"]`). For a relay that does not say so the page undoes in two steps, as before, and a switch between them is lost.
+  that it knows the word (`can: ["back"]`). That answer confirms the end, as the relay goes by the same files; only a start that fails is undone. For a relay that does not say so the page undoes in two steps, as before, and a switch between them is lost.
 - Two machines that ask for the very same second are one change to it: the undoing of the one is that of the other.
 
 #### Several relays (M36.4)

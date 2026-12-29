@@ -1,4 +1,4 @@
-"""A start for a time that the relay does not confirm, taken back while other machines may switch the same relay
+"""A start for a time that fails, taken back while other machines may switch the same relay
 (client/relay_switch.py): in one step on the VPS, where the relay knows how. An older one, and the page:
 tests/dashboard/away/test_relay.py."""
 
@@ -59,25 +59,33 @@ def nodes_let_in(vps):
 
 
 @pytest.mark.parametrize("on, end, stuck, more, words, after", [
-    # its status file is stuck: the end asked for is in effect, and nobody else switched it
     (True, None, True, {}, "it runs as before", (True, None)),
     (True, 1_900_000_000, True, {}, "it runs as before", (True, 1_900_000_000)),
-    # another machine's switch after this one's last look, just before the undoing
+    # another machine's switch just before the undoing
     (False, None, True, {"between": {"back": other_switch}}, "somebody else switched it just now", (True, None)),
     # its status was old already: what the relay had is what goes back, not what the status said
     (True, None, True, {"between": {str(ASKED): lambda vps: setattr(vps, "end", 1_950_000_000)}},
      "it runs as before", (True, 1_950_000_000)),
-    (False, None, False, {"no_start": True}, "no route to vps-1.*it is off again", (False, 0)),
+    (False, None, False, {}, "no route to vps-1.*it is off again", (False, 0)),
     # nodes were let in meanwhile: they need it, and an undoing does not stop it
     (False, None, False, {"between": {" start ": nodes_let_in}}, "it runs on, as nodes", (True, 0)),
 ])
 def test_a_relay_that_knows_the_word_undoes_in_one_step(monkeypatch, on, end, stuck, more, words, after):
     monkeypatch.setattr(relay_switch, "END_WAIT_S", 0)
     vps = Vps(on, end, stuck=stuck)
-    vps.__dict__.update(more)
+    vps.__dict__.update(more, no_start=True)
     with pytest.raises(MuleboxError, match=words):
         relay_switch.start("vps-1", ASKED, vps, must_end=True)
     assert (vps.on, vps.end) == after and len(vps.said) == 1
+
+
+@pytest.mark.parametrize("on, end", [(False, None), (True, None), (True, 1_900_000_000)])
+def test_the_relays_answer_confirms_its_end_also_with_a_stuck_status_file(on, end):
+    """So two machines at once are never both refused, the later one putting back what the first had asked for."""
+    vps = Vps(on, end, stuck=True)
+    assert relay_switch.start("vps-1", ASKED, vps, must_end=True) is False
+    assert relay_switch.start("vps-1", ASKED + 60, vps, must_end=True) is False
+    assert (vps.on, vps.end, vps.said) == (True, ASKED + 60, [])
 
 
 def test_a_relay_that_nodes_need_is_not_started_for_a_time(monkeypatch):
