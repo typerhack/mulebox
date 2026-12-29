@@ -75,7 +75,9 @@ class World:
         if target in self.dead:
             return ssh.RemoteResult(1, b"", b"it broke")
         if "status.json" in line:
-            return ssh.RemoteResult(0, b'active\n{"until": 1, "nodes": false}', b"")
+            told = [end for where, what, end in self.ran if (where, what) == (target, "until")]
+            until = int(told[-1]) if told and told[-1].strip().isdigit() else None
+            return ssh.RemoteResult(0, b"active\n" + json.dumps({"until": until, "nodes": False}).encode(), b"")
         return ssh.RemoteResult(0, b"active\n" if "is-active" in line else b"", b"")
 
     def did(self, target):

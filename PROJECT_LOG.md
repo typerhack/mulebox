@@ -9,6 +9,10 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.221.7 - 2026-12-29 - patch
+- Starting a relay for a time, after Astra's third look: only the very end that was asked for, read back from the relay, counts as confirmed; a start
+  that fails says whether the relay could be put back; `mulebox away on --for` says when the relay did not confirm its end
+
 ## 1.221.6 - 2026-12-29 - patch
 - Relays, after Astra's second look: the dashboard says a timed start worked only once the relay confirms its end, else the relay is put back as it
   was; `relay install --expect` fetches a certificate only when the reviewed plan did, or said that it could not see one; a relay whose lock

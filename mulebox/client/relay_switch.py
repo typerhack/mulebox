@@ -29,8 +29,7 @@ RELAY_USER = paths.USER
 RELAY_BIN = paths.BINARY
 RELAY_STATE = paths.STATE
 SSH_TIMEOUT_S = 30
-MARK_WAIT_S = 3  # the relay writes its status as it starts
-END_WAIT_S = 8  # and every 5 s: a running one says a new end by then
+END_WAIT_S = 8  # the relay writes its status as it starts and every 5 s: a running one says a new end by then
 LOOK = f"systemctl is-active {SERVICE}; cat {paths.STATUS} 2>/dev/null"
 STAYS_OFF = ("disabled", "static", "masked", "linked", "indirect", "not-found")  # systemctl is-enabled
 Run = Callable[..., ssh.RemoteResult]
@@ -112,11 +111,14 @@ def start(target: str, until: int | None, run: Run | None = None, must_end: bool
         raise
     try:
         service(target, "start", run)
-    except RemoteError:
-        if before:  # its answer may be lost, and the relay run
-            _put_back(target, before, run)
-        raise
-    nodes = until is not None and _for_nodes(target, run, END_WAIT_S if before else MARK_WAIT_S)
+    except RemoteError as exc:
+        if not before:
+            raise
+        now = _put_back(target, before, run)  # its answer may be lost, and the relay run
+        failed = error(f"{exc}; {now}", exc.error_code)
+        failed.fix = exc.fix
+        raise failed from exc
+    nodes = until is not None and _for_nodes(target, until, run)
     if before and nodes is not False:
         now = _put_back(target, before, run)
         if nodes:
@@ -130,7 +132,7 @@ def start(target: str, until: int | None, run: Run | None = None, must_end: bool
             service(target, "disable", run)
         except RemoteError:
             pass  # its end stands, also after a restart of the VPS
-    return bool(nodes)
+    return nodes
 
 
 def _held(now: str = "") -> RemoteError:
@@ -175,15 +177,17 @@ def _not_back(target: str, run: Run | None) -> None:
         raise failed from exc
 
 
-def _for_nodes(target: str, run: Run | None, wait_s: float) -> bool | None:
-    """Whether nodes in other places keep it on, once it was given an end. A relay from before 1.218 has no word on
-    them, but says an end only while that stops it (crates/mulebox-relay/src/until.rs, `end`)."""
-    ends = time.monotonic() + wait_s
+def _for_nodes(target: str, until: int, run: Run | None) -> bool | None:
+    """Whether nodes in other places keep it on, once it was given the end `until`; None when it does not say in
+    time. A relay says an end only while that stops it (crates/mulebox-relay/src/until.rs, `end`), one from before
+    1.218 too, which has no word on nodes. Its status is some seconds old: only this very end counts."""
+    ends = time.monotonic() + END_WAIT_S
     while True:
         found = look(target, run)
-        nodes = found["nodes"] if found["until"] is None else False
-        if nodes is not None or time.monotonic() >= ends:
-            return nodes
+        if found["nodes"] or found["until"] == until:
+            return bool(found["nodes"])
+        if time.monotonic() >= ends:
+            return None
         time.sleep(1)
 
 

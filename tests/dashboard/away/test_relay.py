@@ -32,7 +32,7 @@ class World:
 
     def __init__(self):
         self.on, self.status, self.ran, self.asked, self.gateway = False, {"until": None, "nodes": False}, [], [], {}
-        self.slow = 0.0
+        self.slow, self.stale = 0.0, False
 
     def run_remote(self, target, argv, stdin=None, **_):
         assert target == "vps-1", target
@@ -42,6 +42,10 @@ class World:
         for word, on in ((" start ", True), (" stop ", False)):
             if word in line:
                 self.on = on
+        if line.endswith("until") and not self.stale and (
+                self.status.get("nodes") is False or self.status.get("until") is not None):
+            said = stdin.decode().strip()  # its status names an end only while that stops it
+            self.status = {**self.status, "until": int(said) if said.isdigit() else None}
         if "is-active" in line:
             return ssh.RemoteResult(0, b"active\n" + json.dumps(self.status).encode() if self.on else b"inactive\n", b"")
         return ssh.RemoteResult(0, b"", b"")
@@ -319,6 +323,31 @@ def test_a_time_passes_only_when_the_relay_says_it_stops_it(page, world, monkeyp
             assert "its end could not be checked" in message and "it is off again" in message
     page(scene)
     assert world.on is passes
+
+
+def test_an_old_status_confirms_no_end(page, world, monkeypatch):
+    """Nodes were let in a moment ago: the relay runs on, and its status file is from before."""
+    away.vps("vps-1")
+    monkeypatch.setattr(relay_switch, "END_WAIT_S", 0)
+    world.status, world.on, world.stale = {"until": 1_900_000_000, "nodes": False}, True, True
+
+    async def scene(client):
+        refused = await act(client, {"act": "on", "seconds": 10800})
+        assert refused.status == 409 and "it runs as before" in (await refused.json())["message"]
+    page(scene)
+    assert relay_switch.start("vps-1", 2_000_000_000) is None, "`mulebox away on --for` says that it did not say"
+
+
+def test_a_start_that_cannot_be_undone_says_that_the_relay_may_run(world, monkeypatch):
+    usual = ssh.run_remote
+
+    def run_remote(target, argv, stdin=None, **more):
+        if any(f" {word} " in " ".join(argv) for word in ("start", "stop")):
+            raise ssh.SSHUnavailable("no route to vps-1")
+        return usual(target, argv, stdin, **more)
+    monkeypatch.setattr(ssh, "run_remote", run_remote)
+    with pytest.raises(MuleboxError, match="no route.*could not be put back as it was and may run with no end"):
+        relay_switch.start("vps-1", 2_000_000_000, must_end=True)
 
 
 def test_a_running_relay_that_did_not_say_gets_its_end_back(world, monkeypatch):

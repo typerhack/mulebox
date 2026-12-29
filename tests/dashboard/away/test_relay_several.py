@@ -15,7 +15,7 @@ TRAVEL, OTHER = "00112233445566ff", "ff66554433221100"
 
 @pytest.fixture
 def two(world, monkeypatch):  # noqa: F811
-    world.up, world.did = {"vps-2"}, []
+    world.up, world.did, ends = {"vps-2"}, [], {}
 
     def run_remote(target, argv, stdin=None, **_):
         line = " ".join(argv)
@@ -24,7 +24,10 @@ def two(world, monkeypatch):  # noqa: F811
             world.up.add(target)
         if " stop " in line:
             world.up.discard(target)
-        said = b'active\n{"until": null, "nodes": false}' if target in world.up else b"inactive\n"
+        if line.endswith("until"):
+            ends[target] = int(stdin) if stdin.strip().isdigit() else None
+        said = b"active\n" + json.dumps({"until": ends.get(target), "nodes": False}).encode()
+        said = said if target in world.up else b"inactive\n"
         return ssh.RemoteResult(0, said if "is-active" in line else b"", b"")
 
     monkeypatch.setattr(ssh, "run_remote", run_remote)
