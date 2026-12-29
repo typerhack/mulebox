@@ -25,4 +25,4 @@ def test_version_flag_prints_name_and_version(capsys):
 
 def test_no_command_prints_help(capsys):
     assert cli.main([]) == 0
-    assert "usage: mulebox" in capsys.readouterr().out
+    assert "mulebox check [job]" in capsys.readouterr().out

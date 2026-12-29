@@ -1,7 +1,8 @@
 # Commands
 
-Every command has its own help: `mulebox --help` lists them, `mulebox <command> --help` explains
-one. `<node>` is a node's ssh name, `<id>` a job's id, which every job gets and every
+`mulebox --help` shows the commands of most days, by what you want to do; `mulebox help all` every one, with
+those typed on a node or the VPS apart; `mulebox help <word>` one command, one part (`steer`, `away`) or whatever
+has that word; `mulebox <command> --help` its options. `<node>` is a node's ssh name, `<id>` a job's id, which every job gets and every
 command prints. The ones you and your agents use:
 
 ## Run jobs

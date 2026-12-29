@@ -45,6 +45,7 @@ def world(tmp_path, monkeypatch):
     monkeypatch.setenv("MULEBOX_LINK_BIN", str(TARGET / "mulebox-link"))
     monkeypatch.setenv("MULEBOX_GATEWAY_BIN", str(TARGET / "mulebox-gateway"))
     monkeypatch.setenv("MULEBOX_GATEWAY_STORE", str(tmp_path / "gateway"))
+    monkeypatch.setenv("MULEBOX_ROUTE", "ssh")  # at home, where pairing is done
     monkeypatch.setattr(gateway_admin, "projects_of", lambda device, cfg: ["example-app"])
     seen = {"secret": None, "said": []}
 

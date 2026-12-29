@@ -9,11 +9,12 @@ import argparse
 import sys
 from collections.abc import Sequence
 
+from mulebox import help_text
 from mulebox.version import get_version
 
 
 def _packages() -> tuple:
-    """Everything that adds commands, in the order `mulebox --help` lists them."""
+    """Everything that adds commands. What `mulebox --help` shows of them: help_text.py."""
     from mulebox.client import (
         asks_commands, away_commands, commands, contract_commands, device_commands, doctor_commands,
         feedback_commands, fetch_commands, gate_commands, guide, history_commands, hold, init_commands,
@@ -46,15 +47,13 @@ def _is_node_request(argv: Sequence[str]) -> bool:
 
 
 def build_parser(packages: tuple = ()) -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(
-        prog="mulebox",
-        description="Run your agents' builds and tests on nodes through one queue.",
-        epilog="Agents: `mulebox contract` has this project's jobs and the rules, `mulebox guide` "
-               "everything else by topic.",
-    )
+    parser = help_text.Parser(prog="mulebox")
     parser.add_argument("--version", action="version", version=f"mulebox {get_version()}")
-    sub = parser.add_subparsers(dest="command", metavar="<command>")
+    sub = parser.add_subparsers(dest="command", metavar="<command>",
+                                parser_class=argparse.ArgumentParser)
     sub.add_parser("version", help="print the mulebox version")
+    helps = sub.add_parser("help", help="the commands by what you want to do, or about one word")
+    helps.add_argument("word", nargs="?", help="a command, a group such as `steer`, any word, or `all`")
     for package in packages or _packages():
         package.register(sub)
     return parser
@@ -67,7 +66,15 @@ def main(argv: Sequence[str] | None = None) -> int:
         from mulebox.coordinator import commands as coordinator_commands
         packages = (coordinator_commands,)
     parser = build_parser(packages)
+    wrong = help_text.unknown(list(argv), parser)
+    if wrong:
+        print(wrong, file=sys.stderr)
+        return 2
     args = parser.parse_args(argv)
+    if args.command == "help":
+        text, code = help_text.about(args.word, parser) if args.word else (help_text.short(), 0)
+        print(text, file=sys.stderr if code else sys.stdout)
+        return code
     if args.command == "version":
         print(get_version())
         return 0
