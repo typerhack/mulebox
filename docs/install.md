@@ -985,10 +985,17 @@ mulebox remote projects        # the projects this device may use from away: tic
   a job of a project not on the list is refused before anything is uploaded
   (`remote.code_needed`): the same command with `--code <code>` adds it, once, and it never
   asks again. Every change is in the gateway's audit log.
+- **The Remote access page from away**: `mulebox dashboard open` on a dev machine away from home has a Remote access page
+  of that machine's own: its projects and compose permissions, trust, limits, sessions and its last 100 lines of the audit log. With one code each it
+  adds a project, allows a project's compose jobs, or revokes another dev machine; with none it takes them back,
+  revokes this machine or shuts the lock (both cut it off until you are home). The rest stays at home: pairing, 2FA,
+  higher limits, opening the lock, the relay, nodes in other places and other machines' projects. The gateway on the node
+  answers and checks all of it itself, so the node's gateway must be new enough; an older one is said so on the page.
 
 - **Another dev machine** pairs the same way; it asks a code from the same app, as pairing a
   device raises exposure. A code works once, for its 30 seconds (and one step either side, for
-  clocks a few seconds apart). Five wrong codes lock codes out for 15 minutes; every wrong code
+  clocks a few seconds apart). Five wrong codes lock codes out for 15 minutes; codes from away are
+  counted for each device apart, twice as long at each lock-out in a row, up to a day, and never lock out home. Every wrong code
   and lock-out is in the audit log.
 - **Trust lengths**: a device stays trusted while it is used, until 30 days unused or 90 days
   after pairing, whichever comes first. Then pair it again at home, which gives it a new key.
@@ -1177,8 +1184,8 @@ mulebox remote-gateway limits              # per device: sessions, uploads at on
 Turning away mode on, and raising any limit, asks a code from your authenticator app (or takes
 `--code <code>`), as anything running as the node's user, a job included, may send the gateway's
 requests through the sudo rule above: without your code, only what lowers exposure goes through
-(`away off`, `away status`, lower limits, revoking a device). Wrong codes count with pairing's:
-five lock codes for 15 minutes. These switch the gateway's lock only. Every request from away is written to
+(`away off`, `away status`, lower limits, revoking a device). Wrong codes at home count with pairing's:
+five lock codes for 15 minutes; those from away count for the device that sent them. These switch the gateway's lock only. Every request from away is written to
 `/var/lib/mulebox-gateway/requests.jsonl`: when, the device, the message, the project, the
 snapshot's digest and the outcome, never its content. Revoking a device (`mulebox remote revoke
 <name>`) closes its open sessions within a second and takes its relay token off the relay.
@@ -1203,9 +1210,9 @@ that ignore those variables (Java's, for one) do not get out, and the job's log 
 proxy refused. It takes a Linux node with Docker on mulebox 1.78.0 or later. A job that cannot run
 that way is refused before anything is uploaded: an Apple job (`remote.apple_refused`, a Mac has
 no container), and a compose job unless you allowed that project's compose jobs for that device
-(`remote.compose_refused`). `mulebox remote projects --compose-on <project>` allows it, with one
+(`remote.compose_refused`). `mulebox remote projects --compose-on <project>` allows it at home, with one
 code from your app (`--compose-off` takes it back, with none); the project must be on the device's
-list too (`--add <project>` first, its own code: the two are refused together). Such a job runs walled too, on a
+list too (`--add <project>` first, its own code: the two are refused together); from away the Remote access page of `mulebox dashboard open` does the same. Such a job runs walled too, on a
 node with mulebox 1.94.0 or later: its services on internal networks of the job's with no address
 of the node, their way out the same proxy, the services reaching each other directly. Its images
 come only from registries at public addresses (`remote.registry_private`), and one on the host's

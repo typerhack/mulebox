@@ -6,7 +6,7 @@ import json
 
 from mulebox.common import compose, isolation
 from mulebox.common.protocol import encode
-from mulebox.coordinator import away_jobs, needs, principal, rpc
+from mulebox.coordinator import api, away_jobs, needs, principal, rpc
 from mulebox.coordinator import store as st
 
 from .helpers import request, submit_body
@@ -99,6 +99,15 @@ def test_a_compose_job_from_away_is_refused_with_all_its_user_needs(store, stagi
     assert ask["dashboard"]["at_node"] == "http://127.0.0.1:8091/#/remote"
     with store.read() as conn:
         assert conn.execute("SELECT COUNT(*) FROM jobs").fetchone()[0] == 0
+
+
+def test_where_the_gateway_takes_it_from_away_the_refusal_says_that_first(store, staging):
+    caller = principal.device("alice-laptop", frozenset({"example-app"}), 5, remote_page=True)
+    reply = call(store, staging, caller, HERE, env={compose.COMPOSE_FILES_KEY: "compose.yml"})
+    fix, ask = reply["body"]["fix"], reply["body"]["ask"]
+    assert "From here: `mulebox dashboard open`" in fix and "only at home:" not in fix
+    assert "--compose-on example-app" in fix and ask["from_away"] == "mulebox dashboard open"
+    assert api._allowed_away(caller, None)["away"]["remote_page"] is True
 
 
 def test_a_project_off_the_list_is_refused_with_the_way_from_here(store, staging):

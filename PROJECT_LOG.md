@@ -9,6 +9,12 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.215.0 - 2026-12-29 - minor
+- The Remote access page in the dashboard a paired dev machine opens away from home: its own projects and permissions, limits and audit log.
+  With a one-time code it allows compose, adds a project or revokes another dev machine; without one it takes its own back or shuts the lock. The
+  gateway answers these itself (`remote_read`, `remote_change`, `remote-page-v1`) and the relay passes them sealed. Wrong codes from away
+  count per device, each lock-out twice as long, and never lock out home. Devices are a list with one open beside it, at home too (M36)
+
 ## 1.213.0 - 2026-12-29 - minor
 - `mulebox --help` shows the commands of most days by what a person wants to do, on one screen, in place of one flat list of over 60 with
   mulebox's internal ones among them. `mulebox help all` has every one, those typed on a node or the VPS apart; `mulebox help <word>` one

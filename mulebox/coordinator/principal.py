@@ -56,6 +56,11 @@ DEVICE_MESSAGES = frozenset({
     MessageType.QUEUE_WATCH,  # a desktop's icon (queue_watch.py)
     MessageType.BOARD,  # its own dashboard page (board_api.py)
 })
+# What the gateway answers a device itself (allow.rs, GATEWAY_MESSAGES; design.md, M36): remote access
+# read and changed from away. No role may send them here: one that comes was passed on by mistake.
+GATEWAY_MESSAGES = frozenset({MessageType.REMOTE_READ, MessageType.REMOTE_CHANGE})
+# The gateway says so in its header where it answers them (remote_page.rs, FEATURE).
+REMOTE_PAGE = "remote-page-v1"
 # Reads a device from away gets once they are filtered to its projects; until then the LAN's only.
 _LATER_FOR_DEVICES = frozenset({MessageType.STATS, MessageType.USAGE, MessageType.STORAGE})
 # Upgrades are the owner's at home: a lan device key never asks one, though its list starts from
@@ -121,6 +126,7 @@ class Principal:
     max_queued: int | None = None  # ... and how many of its jobs may wait in line
     compose: frozenset[str] = frozenset()  # ... and whose compose jobs it may send (M27.8)
     key: str | None = None  # a device's key or certificate fingerprint, where it is known
+    remote_page: bool = False  # a device whose gateway changes its permissions from away too (M36)
 
     def __str__(self) -> str:
         return self.role if self.name is None else f"{self.role} {self.name}"
@@ -141,8 +147,9 @@ def lan_device(name: str, key: str | None = None) -> Principal:
 
 
 def device(name: str, projects: frozenset[str], max_queued: int,
-           compose: frozenset[str] = frozenset(), key: str | None = None) -> Principal:
-    return Principal(DEVICE_ROLE, name, projects, max_queued, compose, key)
+           compose: frozenset[str] = frozenset(), key: str | None = None,
+           remote_page: bool = False) -> Principal:
+    return Principal(DEVICE_ROLE, name, projects, max_queued, compose, key, remote_page)
 
 
 def far_worker(name: str, projects: frozenset[str], key: str | None = None) -> Principal:
@@ -229,7 +236,7 @@ def _from_away(store: Store, principal: Principal, msg: Message, at_node: str | 
             raise BadRequest(f"{principal} may not send jobs of project {body.get('project')!r}",
                              error_code="remote.project_not_allowed", fix=fix, ask=ask)
         if (cannot := away_jobs.refusal(body, body.get("project") in principal.compose, name,
-                                        at_node)) is not None:
+                                        at_node, principal.remote_page)) is not None:
             raise cannot
         with store.read() as conn:
             waiting = conn.execute("SELECT COUNT(*) FROM jobs WHERE client = ? AND state IN "

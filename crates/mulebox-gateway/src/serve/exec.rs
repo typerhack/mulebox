@@ -3,7 +3,8 @@
 //! the device's counts (registry.rs: uploads and live views at once, an upload's bytes), then the
 //! request passed to the remote entry (entry.rs), its input under backpressure. A submit of a
 //! project not on the device's list is refused, or with one code added to it (projects.rs); an
-//! upgrade to a release is confirmed with its code first (upgrade.rs).
+//! upgrade to a release is confirmed with its code first (upgrade.rs). What the gateway answers
+//! itself is given back to the session, and never reaches the entry (own.rs).
 
 use std::sync::Arc;
 
@@ -35,6 +36,8 @@ pub enum Taken {
     /// The entry has no room yet: the same frame, to give again.
     Full(Frame),
     Refused(Exit),
+    /// A message the gateway answers itself (allow.rs, `GATEWAY_MESSAGES`), its whole line.
+    Own(Value),
 }
 
 pub struct Exec {
@@ -54,6 +57,7 @@ pub struct Exec {
     projects: Option<Vec<String>>,
     /// An upgrade to a release, to confirm before it goes on (upgrade.rs).
     upgrade: Option<super::upgrade::Asked>,
+    own: Option<Value>,
 }
 
 /// A refusal with its code, as `mulebox rpc` would end one: exit 4.
@@ -93,6 +97,7 @@ impl Exec {
             add: None,
             projects: None,
             upgrade: None,
+            own: None,
             open,
         };
         if allow::UPLOADS.contains(&exec.open.op.as_str()) {
@@ -208,12 +213,15 @@ impl Exec {
                 return Taken::Yes;
             };
             let (line, rest) = (sniff[..cut].to_vec(), sniff[cut..].to_vec());
-            let first = match self.first_line(&line, ctx) {
+            let first = match self.first_line(&line, &rest, ctx) {
                 Ok(Some(clean)) => [clean, rest].concat(),
                 Ok(None) => self.sniff.take().unwrap_or_default(),
                 Err(exit) => return Taken::Refused(exit),
             };
             self.sniff = None;
+            if let Some(asked) = self.own.take() {
+                return Taken::Own(asked);
+            }
             if let Err(exit) = self.add_project(ctx).await {
                 return Taken::Refused(exit);
             }
@@ -261,7 +269,12 @@ impl Exec {
 
     /// The message an `rpc` request sends, checked by its type; the line to pass on in its place
     /// when it carried a code, which never reaches the node.
-    fn first_line(&mut self, line: &[u8], ctx: &Ctx<'_>) -> Result<Option<Vec<u8>>, Exit> {
+    fn first_line(
+        &mut self,
+        line: &[u8],
+        rest: &[u8],
+        ctx: &Ctx<'_>,
+    ) -> Result<Option<Vec<u8>>, Exit> {
         let mut parsed: Value = serde_json::from_slice(line).map_err(|_| {
             refusal(
                 "remote.request_invalid",
@@ -269,6 +282,13 @@ impl Exec {
             )
         })?;
         let kind = parsed["type"].as_str().unwrap_or_default().to_owned();
+        if allow::answered_here(ctx.device.role, &kind) {
+            self.message = Some(kind);
+            super::own::whole(line, rest)?;
+            self.project = parsed["body"]["project"].as_str().map(str::to_owned);
+            self.own = Some(parsed);
+            return Ok(None);
+        }
         if !allow::message_allowed(ctx.device.role, &kind) {
             return Err(refusal(
                 "remote.not_allowed",

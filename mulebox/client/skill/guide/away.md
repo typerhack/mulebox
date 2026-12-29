@@ -11,7 +11,8 @@ the words to give your user. Ask for all of it at once, then send.
 - Works: running, following, cancelling, fetching (its own jobs' files only), reading the queue.
 - Needs the user's word once, with a code from their authenticator app:
   - a project not on this machine's list: from here too, `mulebox check --code <code>`;
-  - a project's compose jobs: only at home (`remote.compose_refused`).
+  - a project's compose jobs (`remote.compose_refused`): the fix names the page your user opens, from
+    here too when the node can take it from away.
 - Never works from here: Apple jobs, images from a registry on the LAN, git over ssh, anything on the
   home network, steering the line, `hold`, settings, `stats`, `usage`, `storage` and the owner's
   commands.
@@ -20,11 +21,13 @@ the words to give your user. Ask for all of it at once, then send.
 
 1. Give them the `fix:` line as it is: what is off, who turns it on, where, from which place. With
    `--json`, `error.who` is `the user` and `error.ask` has the project, the device, the command at
-   home, the one from away if there is one, and the dashboard's page and control.
+   home, the way from away in `from_away` if there is one, and the dashboard's page and control.
 2. Say what waits for it. Send the job again once they did it, never in a loop.
-3. They are not at home and it works only there: the job waits. Never build or test here instead.
+3. They are not at home and `from_away` is null: the job waits. Never build or test here instead.
 
-The dashboard opened away from home is this machine's own page and has no settings.
+The dashboard opened away from home (`mulebox dashboard open`) is this machine's own page. Its Remote
+access page allows this machine a project or compose jobs, with your user's code. You never open it to do so
+yourself, and never ask for a code to type there.
 
 ## Run it again, once or twice
 

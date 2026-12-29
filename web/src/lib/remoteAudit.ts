@@ -68,6 +68,9 @@ function pairingWhat(e: AuditEntry, now: number): string {
     case "projects_set": return `Set the projects ${device} may use from away: ${listOf(e.detail, "projects:")}`;
     case "project_added": return `Added ${listOf(e.detail, "added from away:")} to the projects of ${device}`;
     case "compose_set": return `Set the compose projects of ${device}: ${listOf(e.detail, "compose from away:")}`;
+    case "compose_added": return `Allowed compose jobs of ${mono(e.detail)} for ${device}, with a code`;
+    case "compose_taken": return `Took compose jobs of ${mono(e.detail)} back from ${device}`;
+    case "project_taken": return `Took ${mono(e.detail)} off the projects of ${device}`;
     case "root_made": return "Made the gateway's root certificate";
     case "node_cert_renewed": return `Renewed the certificate of ${device}`;
     case "nodes_on": return "Let in nodes in other places";
@@ -94,6 +97,7 @@ const MESSAGE_WORDS: Record<string, string> = {
   group: "Read a group of jobs", heartbeat: "Checked in on a job", queue: "Read the queue", history: "Read the history",
   projects: "Read the projects", machines: "Read the machines", asks: "Read the settings history",
   board: "Looked at the dashboard", queue_watch: "Followed the queue from the desktop's icon",
+  remote_read: "Opened its Remote access page", remote_change: "Changed its remote access",
   upgrade: "Asked for or followed an upgrade of a node",
   // A node in another place, about its own jobs.
   claim: "Asked for a job to run", job_update: "Said how a job is going", log_chunk: "Sent part of a job's log",

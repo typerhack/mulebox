@@ -427,3 +427,56 @@ async fn an_upgrade_from_away_is_checked_then_takes_one_code_which_never_reaches
         "{exit:?}"
     );
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn remote_access_is_read_and_changed_here_and_nothing_reaches_the_node() {
+    let world = World::start("own", true).await;
+    let mut session = world.session().await;
+    let read = rpc_line("remote_read", &json!({"dev_machine": {"client": "alice"}}));
+    let (out, exit) = call(&mut session, "rpc", &[], &read).await;
+    assert_eq!(exit.code, 0, "{exit:?}");
+    let said: Value = serde_json::from_slice(&out).unwrap();
+    assert_eq!(
+        (&said["type"], &said["request_id"], &said["v"]),
+        (&json!("remote_read_ok"), &json!("req-1"), &json!(1))
+    );
+    assert_eq!(said["body"]["device"]["name"], "alice-laptop");
+    assert_eq!(said["body"]["sessions"].as_array().unwrap().len(), 1);
+    assert!(said["body"]["relays"][0]["connected_since"].is_i64());
+
+    let code = common::app_code(&world.store(), now() + 30);
+    let compose = json!({"change": "compose_on", "project": "example-app", "code": code});
+    let change = rpc_line("remote_change", &compose);
+    let mut padded = compose.clone();
+    padded["dev_machine"] = json!({"client": "x".repeat(9000)});
+    let mut twice = change.clone();
+    twice.extend_from_slice(&change);
+    for refused in [rpc_line("remote_change", &padded), twice] {
+        let (out, exit) = call(&mut session, "rpc", &[], &refused).await;
+        assert_eq!(exit.error.as_deref(), Some("remote.request_invalid"));
+        assert_eq!(out, b"");
+    }
+    let (out, exit) = call(&mut session, "rpc", &[], &change).await;
+    assert_eq!(exit.code, 0, "the code was not used up: {exit:?}");
+    let said: Value = serde_json::from_slice(&out).unwrap();
+    assert_eq!(
+        said["body"],
+        json!({"change": "compose_on", "changed": true, "ends": false})
+    );
+    assert_eq!(
+        world.seen.lock().unwrap().headers.len(),
+        0,
+        "none passed on"
+    );
+    let logs = std::fs::read_to_string(world.store.dir.join("requests.jsonl")).unwrap();
+    assert!(logs.contains("remote_change") && !logs.contains(&code));
+
+    // Its answer comes before the session it ends.
+    let lock = rpc_line("remote_change", &json!({"change": "lock"}));
+    let (out, exit) = call(&mut session, "rpc", &[], &lock).await;
+    assert_eq!(exit.code, 0, "{exit:?}");
+    let said: Value = serde_json::from_slice(&out).unwrap();
+    assert_eq!(said["body"]["ends"], true);
+    assert_eq!(world.status()["away"], false);
+    assert_eq!(world.status()["features"], json!(["remote-page-v1"]));
+}

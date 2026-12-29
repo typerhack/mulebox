@@ -5692,7 +5692,7 @@ relay is there to avoid. The relay or a VPN is the way.
 
 ### The relay, controlled from anywhere (M36)
 
-Design note, 2026-12-29. Not built. It covers M36.2, M36.4 and M36.5; M36.1 (`sudo mulebox`, `relay on --for`) comes first.
+Design note, 2026-12-29. Steps 1 and 2 of stage 1 are built (The Remote access page, from away); the rest is not. It covers M36.2, M36.4 and M36.5; M36.1 (`sudo mulebox`, `relay on --for`) comes first.
 
 **The rule (the owner, 2026-12-29).** The relay only passes sealed messages between a dev machine and the node. It holds no key to them, and
 never makes, reads or changes a command. Everything is controlled from a dev machine, on a page it serves to itself at 127.0.0.1.
@@ -5833,13 +5833,21 @@ against the program, which sees the code typed at home as well. Decided 2026-12-
 
 #### The Remote access page, from away
 
-Away from home this page is left out in three places: the web app shows "opens only at home" for any view not in `AWAY_VIEWS`
+Before this, the page was left out in three places: the web app shows "opens only at home" for any view not in `AWAY_VIEWS`
 (web/src/lib/away.ts), the dev machine's server has no `/api/remote` (dashboard/away/server.py), and the gateway lets a device
 send no such message (allow.rs). All three get it, each with its own list.
 
 **Two messages, `remote_read` and `remote_change`**, which the gateway answers itself and never passes on, so the node's own user sees no code.
 The device is the session's, from its certificate; a message cannot name whose permissions change. `remote_change` holds one change and at most
 one code, and takes only the changes below. The coordinator's list does not have them, and refuses them if they come.
+
+As built (crates/mulebox-gateway/src/remote_page.rs, own_row.rs, serve/own.rs): `remote_read` has no field. `remote_change` names its `change` with exactly the
+fields of it: `compose_on` and `project_add` (`project`, `code`), `revoke` (`device`, `code`), `compose_off` and `project_off` (`project`), `revoke_self`, `lock`. A
+field too many or missing, a second message or more than 8 KiB is refused before a code is looked at, and a permission that is there already spends none.
+The answer to a read has `may`, the changes open now (none that takes a code while 2FA is not set up), and `codes_locked_until`. The gateway says that it can by `remote-page-v1` in
+`features` of `away_status`, and in the header it gives the node's entry for each request, by which a refusal names the way from away
+(`away_allow.py`); an older gateway names neither and refuses the message by name. Each read is a line in the requests log, so the page reads when it opens and after a change,
+and does not poll. Shutting the lock from away is in the audit log, not in the settings history, which the coordinator keeps.
 
 | Read, no code | Left out |
 | --- | --- |
@@ -5853,7 +5861,7 @@ one code, and takes only the changes below. The coordinator's list does not have
 | Change | Code |
 | --- | --- |
 | Allow compose for a project on its list; add a project, by name, as `mulebox check --code` does | yes, one each |
-| Upgrade the node to a release (exists, M27.20) | yes |
+| Upgrade the node to a release (exists, M27.20; `mulebox remote upgrade`, not on the page) | yes |
 | Revoke another dev machine | yes, though it opens nothing: see below |
 | Take compose back, take a project off, both for this machine | no |
 | Decline or take back its own question | no |

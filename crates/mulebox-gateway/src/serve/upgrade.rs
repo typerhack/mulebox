@@ -4,7 +4,7 @@
 //! owner's 2FA code, or `follow`, with a job id: nothing else. For `release` the gateway first asks
 //! the coordinator whether it may be asked at all (`release_check`: the node can, and the version
 //! is newer), so no code is spent on a node that cannot; then it checks the code itself
-//! (exposure.rs, counted with every other code) and writes what it confirmed in its audit log, the
+//! (exposure.rs, a wrong one counted for that device alone) and writes what it confirmed in its audit log, the
 //! device, the node and the version; only then does the request go on, without the code. The
 //! coordinator stamps the row with the device's key, and only that key follows it.
 
@@ -14,6 +14,7 @@ use serde_json::{Map, Value, json};
 use super::entry;
 use super::exec::{Ctx, refusal};
 use super::state::Snapshot;
+use crate::allow::DEV_MACHINE;
 use crate::audit::{self, Record};
 use crate::exposure;
 use crate::store::Store;
@@ -26,8 +27,6 @@ pub struct Asked {
     /// The request's line with `release_check` in place of its body, for the coordinator.
     pub check: Value,
 }
-
-const DEV_MACHINE: &str = "dev_machine";
 
 fn invalid(why: &str) -> Exit {
     refusal(
@@ -186,15 +185,9 @@ pub async fn confirm(asked: Asked, ctx: &Ctx<'_>) -> Result<(), Exit> {
         let store = Store::open(&dir)?;
         // Under the store's lock, as a revoke is: none comes between this and the record.
         Snapshot::load(&dir, now, &settings).admits(&device)?;
-        let by = format!("{} from away", device.name);
-        exposure::require_code(
-            &store,
-            asked.code.as_deref(),
-            "upgrading the node from away",
-            &by,
-            now,
-            &settings,
-        )?;
+        let by = exposure::from_away(&device.name);
+        let what = "upgrading the node from away";
+        exposure::require_code_from(&store, &device, asked.code.as_deref(), what, now, &settings)?;
         let detail = format!("upgrade {} to {}", asked.node, asked.version);
         let mut record = Record::new(now, "upgrade_asked");
         record.device = Some(&device.name);

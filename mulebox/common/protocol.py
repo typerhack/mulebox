@@ -104,6 +104,10 @@ class MessageType(StrEnum):
     QUEUE_WATCH = "queue_watch"
     BOARD = "board"
     BOARD_OK = "board_ok"
+    REMOTE_READ = "remote_read"  # these four: the gateway's own, never the coordinator's (M36)
+    REMOTE_READ_OK = "remote_read_ok"
+    REMOTE_CHANGE = "remote_change"
+    REMOTE_CHANGE_OK = "remote_change_ok"
     PROJECTS = "projects"
     PROJECTS_OK = "projects_ok"
     MACHINES = "machines"
@@ -252,6 +256,10 @@ REQUIRED_FIELDS: dict[MessageType, frozenset[str]] = {
     # history (coordinator/board_api.py).
     MessageType.BOARD: frozenset({"action"}),
     MessageType.BOARD_OK: frozenset({"action"}),
+    MessageType.REMOTE_READ: frozenset(),
+    MessageType.REMOTE_READ_OK: frozenset({"features", "device", "may"}),
+    MessageType.REMOTE_CHANGE: frozenset({"change"}),
+    MessageType.REMOTE_CHANGE_OK: frozenset({"change", "changed", "ends"}),
     MessageType.PROJECTS: frozenset(),
     MessageType.PROJECTS_OK: frozenset({"projects"}),
     # client -> coordinator: what the machines offer, for `mulebox doctor`.

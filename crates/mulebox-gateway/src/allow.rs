@@ -59,6 +59,14 @@ pub const MESSAGES: [&str; 17] = [
     "upgrade", // `release` with a code and `follow` alone (serve/upgrade.rs, M27.20)
 ];
 
+/// The messages the gateway answers itself (`remote_page.rs`, M36): a device's own remote access, read
+/// and changed from away. Never passed on, so the node's user sees no code, and on none of the
+/// coordinator's lists, which refuse them if they come.
+pub const GATEWAY_MESSAGES: [&str; 2] = ["remote_read", "remote_change"];
+
+/// What every request of a dev machine says of its mulebox, beside its message's own fields.
+pub const DEV_MACHINE: &str = "dev_machine";
+
 /// What a device may ask of `board`, each a read of its projects (the coordinator checks it again).
 pub const BOARD_ACTIONS: [&str; 4] = ["live", "log", "job", "history"];
 
@@ -90,6 +98,12 @@ pub fn op_allowed(role: Role, op: &str, args: &[String]) -> bool {
         Role::Node => &NODE_OPS,
     };
     ops.iter().any(|(name, n)| *name == op && *n == args.len()) && args.iter().all(plain)
+}
+
+/// Whether the gateway answers `kind` itself for a key of `role`: a dev machine's alone.
+#[must_use]
+pub fn answered_here(role: Role, kind: &str) -> bool {
+    role == Role::Device && GATEWAY_MESSAGES.contains(&kind)
 }
 
 #[must_use]

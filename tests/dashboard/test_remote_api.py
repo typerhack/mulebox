@@ -190,7 +190,21 @@ def test_the_page_lists_the_node_s_projects_a_device_may_be_given(gateway, call,
     async def go(client):
         return await (await client.get("/api/remote")).json()
     known = call(go)["known"]
-    assert [k["name"] for k in known] == ["example-app"]
+    assert [k["name"] for k in known] == ["example-app"] and not known[0]["away"]
+
+
+def test_a_known_project_says_when_each_device_last_sent_a_job_of_it(gateway, call, store, staging):
+    from tests.coordinator.helpers import queued
+    from mulebox.coordinator import transfers
+
+    for device, at in (("alice-laptop", NOW - 900), ("alice-laptop", NOW - 60), ("alice-desktop", NOW - 300)):
+        job_id = queued(store, staging, at)
+        with store.write() as conn:
+            transfers.mark_sent(conn, job_id, device)
+
+    async def go(client):
+        return await (await client.get("/api/remote")).json()
+    assert call(go)["known"][0]["away"] == {"alice-laptop": NOW - 60, "alice-desktop": NOW - 300}
 
 
 def test_a_limit_or_project_change_passes_the_code_and_the_gateway_decides(gateway, lan):

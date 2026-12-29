@@ -3,7 +3,8 @@
 //! user through sudo, and jobs run as the node's user too, so that rule alone must not let a job
 //! open the node to the relay: only what lowers exposure (away off, revoke, lower limits, reads)
 //! passes without a code. Wrong codes count under `home`, with pairing's, so one lock-out covers
-//! both.
+//! both. A code sent from away counts for the device that sent it (`require_code_from`), over all its
+//! messages together, and never locks out `home` or another device.
 //!
 //! The coordinator asks the owner's word the same way for what an agent may not do alone, such as
 //! a third boost in a row of one project's jobs (M16.13): `confirm` takes one code for it and
@@ -15,6 +16,7 @@
 use serde_json::{Value, json};
 
 use crate::audit::{self, Record};
+use crate::devices::Device;
 use crate::pairing::{self, HOME};
 use crate::store::Store;
 use crate::two_factor::{self, TwoFactor};
@@ -33,15 +35,42 @@ pub fn require_code(
     now: Now,
     s: &Settings,
 ) -> Result<(), Error> {
-    code_as(store, HOME, code, what, by, now, s)
+    code_as(store, HOME, None, code, what, by, now, s)
+}
+
+/// Takes `code`, sent by `device` from away, for `what`, or refuses as [`require_code`] does.
+///
+/// # Errors
+/// Those of [`require_code`].
+pub fn require_code_from(
+    store: &Store,
+    device: &Device,
+    code: Option<&str>,
+    what: &str,
+    now: Now,
+    s: &Settings,
+) -> Result<(), Error> {
+    let (asker, by) = (
+        two_factor::away_asker(&device.fingerprint),
+        from_away(&device.name),
+    );
+    code_as(store, &asker, Some(&device.name), code, what, &by, now, s)
+}
+
+/// Who asked, in the audit log, for what the device `name` did from away.
+#[must_use]
+pub fn from_away(name: &str) -> String {
+    format!("{name} from away")
 }
 
 /// The prefix of who asks a confirmation, for the count of wrong codes: never `home`.
 pub const STEER: &str = "steer";
 
+#[allow(clippy::too_many_arguments)]
 fn code_as(
     store: &Store,
     asker: &str,
+    device: Option<&str>,
     code: Option<&str>,
     what: &str,
     by: &str,
@@ -63,7 +92,7 @@ fn code_as(
     };
     let outcome = factor.check(asker, code, now, s);
     store.write_json(two_factor::FILE, &factor)?;
-    pairing::code_outcome(store, &outcome, None, by, now, s)
+    pairing::code_outcome(store, &outcome, device, by, now)
 }
 
 /// The longest `what` a confirmation records; longer is cut.
@@ -104,7 +133,7 @@ pub fn confirm(
     } else {
         format!("{STEER} {asker}")
     };
-    code_as(store, &asker, code, &what, by, now, s)?;
+    code_as(store, &asker, None, code, &what, by, now, s)?;
     let mut record = Record::new(now, "confirmed");
     record.by = Some(by);
     record.detail = Some(&what);

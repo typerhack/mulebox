@@ -11,6 +11,7 @@ use mulebox_remote::frames::{self, Bye, Frame, Kind, Open};
 use mulebox_remote::outer::Outer;
 use mulebox_remote::stream::FrameStream;
 use mulebox_remote::wsio::WsIo;
+use serde_json::Value;
 use tokio::io::AsyncWriteExt as _;
 use tokio::sync::{mpsc, watch};
 use tokio_rustls::server::TlsStream;
@@ -19,6 +20,7 @@ use super::Shared;
 use super::entry::{Back, Out};
 use super::exec::{Ctx, Exec, Taken};
 use super::log::{self, Line};
+use super::own;
 use super::registry::Held;
 use super::state::Snapshot;
 use crate::devices::Device;
@@ -333,6 +335,7 @@ impl Session {
                         return Ok(Next::Room);
                     }
                     Taken::Refused(exit) => self.finish(exec, exit).await?,
+                    Taken::Own(asked) => self.answer(exec, &asked).await?,
                 }
             }
             _ => {
@@ -417,6 +420,31 @@ impl Session {
         };
         self.log(line, outcome, &exit);
         self.send(&Frame::json(Kind::Exit, &exit)).await
+    }
+
+    /// A message the gateway answers itself (own.rs). Not cut short by a revoke meanwhile, which it
+    /// finds under the store's lock: what it did change is always told. After a change that ends
+    /// this session, its answer goes out first, as a goodbye does.
+    async fn answer(&mut self, exec: Exec, asked: &Value) -> Result<(), End> {
+        let (line, ends) = match own::answer(&self.shared, &self.device, asked).await {
+            Ok(answered) => answered,
+            Err(exit) => return self.finish(exec, exit).await,
+        };
+        let exit = frames::Exit::default();
+        self.record(&exec, "done", Some(&exit), None);
+        let said = (line.chunks(frames::MAX_FRAME))
+            .map(|part| Frame::new(Kind::Data, part.to_vec()))
+            .chain([Frame::json(Kind::Exit, &exit)]);
+        for frame in said {
+            if ends {
+                let sent = tokio::time::timeout(GOODBYE, self.stream.send(&frame)).await;
+                sent.map_err(|_| End::Quiet("its last answer was not taken".to_owned()))?
+                    .map_err(|e| End::Quiet(format!("the connection broke: {e}")))?;
+            } else {
+                self.send(&frame).await?;
+            }
+        }
+        Ok(())
     }
 
     async fn deliver(&mut self, out: Out) -> Result<(), End> {

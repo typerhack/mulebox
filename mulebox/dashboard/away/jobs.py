@@ -119,10 +119,16 @@ async def _log_text(request: web.Request) -> web.StreamResponse:
     return response
 
 
-async def _cancel(request: web.Request) -> web.Response:
+def from_the_page(request: web.Request) -> None:
+    """Refuse a change that is not from this page: its key in a header, which no other site can set, and
+    this exact origin."""
     given = request.headers.get(TOKEN_HEADER, "")
     if request.headers.get("Origin") != f"http://{request.host}" or not request.app[DOOR].opens(given):
         raise web.HTTPForbidden(text="this page's key is missing or wrong\n")
+
+
+async def _cancel(request: web.Request) -> web.Response:
+    from_the_page(request)
     job_id = checked_id(request.match_info["job_id"])
     said = await _asked(request.app[FACTS].cancel(job_id))
     request.app[FACTS].forget(job_id)

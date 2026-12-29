@@ -325,7 +325,8 @@ def _allowed_away(caller: Principal, dashboard: dict[str, Any] | None) -> dict[s
         return {}
     screen = dashboard_address.at_node(dashboard)
     return {"away": {"device": caller.name, "projects": sorted(caller.projects or ()),
-                     "compose": sorted(caller.compose), **({"at_node": screen} if screen else {})}}
+                     "compose": sorted(caller.compose), **({"at_node": screen} if screen else {}),
+                     **({"remote_page": True} if caller.remote_page else {})}}
 
 
 def drain(req: Request) -> Message:

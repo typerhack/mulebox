@@ -1,6 +1,7 @@
 // Whether this page is served by the dev machine itself, away from home (M27.22; mulebox/dashboard/away/):
 // that server writes `data-away` on <html>, with the node and this dev machine's name there. The page
-// then shows the queue, the machines and the history, follows a job, and cancels the jobs this machine sent.
+// then shows the queue, the machines and the history, follows a job, cancels the jobs this machine sent,
+// and has a Remote access page of this machine's own (M36).
 // Everything else is the owner's at home, and is not drawn rather than drawn and refused.
 
 export interface Away { node: string; device: string | null }
@@ -40,4 +41,4 @@ export function keyed(url: string): string {
 
 takeKey();
 
-export const AWAY_VIEWS = new Set(["queue", "machines", "history", "job"]);
+export const AWAY_VIEWS = new Set(["queue", "machines", "history", "job", "remote"]);

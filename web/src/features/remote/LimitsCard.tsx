@@ -16,13 +16,21 @@ import { Stepper } from "../../ui/Stepper";
 import { CodeField, Refused, codeReady } from "./CodeField";
 import { Command } from "./Command";
 
-function ReadOnly({ limits }: { limits: Limits }) {
+export function LimitLines({ limits }: { limits: Limits }) {
   return (
     <>
       {LIMIT_SPECS.map(({ key, label }) => (
         <p key={key} className="rs-line"><span className="text-ink-2">{label.replace(", in GB", "")}</span>
           <span className="num font-medium">{key === "upload_bytes" ? bytes(limits.upload_bytes) : limits[key]}</span></p>
       ))}
+    </>
+  );
+}
+
+function ReadOnly({ limits }: { limits: Limits }) {
+  return (
+    <>
+      <LimitLines limits={limits} />
       <div className="grid gap-1 text-sm text-ink-2">
         <p>Changed on the node; a higher number asks a code, a lower one none:</p>
         <Command text="mulebox remote-gateway limits --uploads 2" />

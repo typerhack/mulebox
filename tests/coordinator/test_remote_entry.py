@@ -11,7 +11,7 @@ import pytest
 
 from mulebox.common import remote_frames as rf
 from mulebox.common.protocol import REQUIRED_FIELDS, Message, MessageType, encode
-from mulebox.coordinator import principal, remote_entry, remote_views
+from mulebox.coordinator import api, principal, remote_entry, remote_views
 from mulebox.coordinator.errors import BadRequest
 
 from .helpers import queued, request, snapshot, submit, submit_body
@@ -65,7 +65,8 @@ def test_a_device_has_no_more_jobs_waiting_than_its_limit(store, staging):
 
 
 @pytest.mark.parametrize("type_", ["stats", "usage", "storage", "drain", "machine",
-                                   "node_settings", "job_control", "claim", "reach"])
+                                   "node_settings", "job_control", "claim", "reach",
+                                   "remote_read", "remote_change"])
 def test_what_is_not_for_away_is_refused(store, type_):
     with pytest.raises(BadRequest) as refused:
         kind = MessageType(type_)
@@ -100,6 +101,13 @@ def test_the_gateways_messages_are_the_principals(tmp_path):
              / "allow.rs").read_text()
     listed = allow.split("pub const MESSAGES")[1].split("];")[0]
     assert set(re.findall(r'"([a-z_]+)"', listed)) == {str(t) for t in principal.DEVICE_MESSAGES}
+    own = allow.split("pub const GATEWAY_MESSAGES")[1].split("];")[0]
+    assert set(re.findall(r'"([a-z_]+)"', own)) == {str(t) for t in principal.GATEWAY_MESSAGES}
+    roles = principal.WORKER_MESSAGES, *principal._ROLE_MESSAGES.values()
+    assert not any(principal.GATEWAY_MESSAGES & listed for listed in roles)
+    page = (Path(__file__).resolve().parents[2] / "crates" / "mulebox-gateway" / "src"
+            / "remote_page.rs").read_text()
+    assert f'FEATURE: &str = "{principal.REMOTE_PAGE}"' in page
     ops = allow.split("pub const OPS")[1].split("];")[0]
     assert {op: int(n) for op, n in re.findall(r'\("([a-z-]+)", (\d)\)', ops)} == remote_entry.OPS
 
@@ -170,6 +178,23 @@ def test_the_entry_takes_an_upload_for_the_devices_own_job(node, store, staging)
 def test_the_entry_refuses_a_header_it_does_not_take(node, op, args, said, code):
     _, _, end = ask(node, op, args, b"", **said)
     assert end == {"code": 4, "error": code, "message": end["message"]}
+
+
+def test_the_gateways_own_messages_are_refused_when_one_is_passed_on(node, store):
+    """They never come: the node's user would read the owner's code."""
+    for kind, body in (("remote_read", {}), ("remote_change", {"change": "lock"})):
+        _, _, end = ask(node, "rpc", [], encode(request(kind, **body)))
+        assert (end["code"], end["error"]) == (4, "remote.not_allowed")
+        said = api.handle(store, None, request(kind, **body), 1000.0)  # the owner's own ssh, too
+        assert said.body["code"] == "bad_request"
+
+
+def test_a_gateway_says_in_its_header_that_permissions_change_from_away():
+    head = {"v": 1, "op": "rpc", "args": [], "device": "alice-laptop", "projects": [], "queued_jobs": 1}
+    for can, page in ((["remote-page-v1", "x"], True), (["x"], False), (None, False)):
+        said = json.dumps({**head, "features": can}).encode()
+        assert remote_entry.header(said)[2].remote_page is page
+    assert not remote_entry.header(json.dumps(head).encode())[2].remote_page
 
 
 def test_the_entry_is_found_only_where_remote_access_is_set_up(tmp_path, monkeypatch):

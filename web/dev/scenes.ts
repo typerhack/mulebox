@@ -49,6 +49,8 @@
 //   remote, remote-off, remote-unreachable, remote-none: the Remote access page (M27.10,
 //          dev/remote.ts): away on with transfers and an idle session, away off, the relay
 //          unreachable, no gateway.
+//   away, away-locked, away-old: the page a dev machine opens away from home (dev/away.ts), its
+//          Remote access page with every change open, with codes locked, with an older gateway.
 //   where (with MULEBOX_MOCK_MACHINES=4): where jobs go: nodes in other places, why each job went to
 //          its node, and agents' picks, one for the owner to answer (dev/placement.ts, M27.11).
 //   mirrors-empty: the default queue with Docker mirrors never changed, Docker Hub alone (M16.17,

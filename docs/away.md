@@ -45,7 +45,10 @@ What holds from away:
 - **The dashboard, on your own machine.** `mulebox dashboard open`, or "Open the dashboard" in the icon's menu, opens
   the live dashboard away from home too. Your dev machine serves the page to itself, on an address only it can reach, and the
   node's facts come through the relay encrypted; the VPS never has the page. It shows the queue, live logs, the machines
-  with their graphs, and the history, all of this machine's projects alone, and cancels the jobs you sent from this machine. Settings,
+  with their graphs, and the history, all of this machine's projects alone, and cancels the jobs you sent from this machine. Its Remote access page
+  shows what this machine may do from away and, with one 2FA code each, allows it a project or a project's compose jobs, or revokes another
+  dev machine you lost; taking a permission back, revoking this machine and shutting the lock ask no code. The node checks
+  each code itself. Settings,
   storage, statistics and steering the line stay at home. The relay's mark in the page's header says that you are away, and why
   when the node does not answer. The page's server ends by itself 15 minutes after the last page closed.
 - **Upgrading the node.** `mulebox remote upgrade <version> --code -` has the node upgrade itself
@@ -58,12 +61,12 @@ What holds from away:
   `--follow <job>` comes back to an upgrade later. At home, `mulebox setup` upgrades as before
   ([install.md](install.md#upgrading-the-node-from-away)).
 - **Projects you picked.** A device uses from away only the projects on its list (`mulebox remote
-  projects`); adding one asks your 2FA code once, taking one off asks none.
+  projects`, or the Remote access page, from away too); adding one asks your 2FA code once, taking one off asks none.
 - **Walled jobs.** A job sent from away always runs in a container of its own, walled off from your
   home network: its only way out is a proxy of mulebox's that reaches public addresses, never your
   LAN, router or the node's own services. A compose job runs from away walled the same way,
   services included, for projects on its list that you allow (`mulebox remote projects
-  --compose-on`, with a code); a service that builds its image is built in a builder of the job's
+  --compose-on` at home, or the Remote access page from anywhere, with a code); a service that builds its image is built in a builder of the job's
   own, behind the same wall ([install.md](install.md#builds-from-away)); Apple jobs stay at home.
 - **Why Apple jobs stay at home.** The wall exists because a stolen dev machine, or a copied key,
   could send a job from anywhere. On Linux, Docker gives that wall. A Mac cannot do the same for an

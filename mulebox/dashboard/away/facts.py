@@ -54,6 +54,14 @@ class Facts:
         """As `mulebox cancel` from here: the node takes it only for a job this dev machine sent."""
         return await self._ask(MessageType.CANCEL, job_id=job_id)
 
+    async def remote_access(self) -> dict[str, Any]:
+        """This dev machine's own remote access, as the gateway on the node says it."""
+        return await self._ask(MessageType.REMOTE_READ)
+
+    async def change_remote(self, change: dict[str, str]) -> dict[str, Any]:
+        """One change of it (remote.py), which the gateway checks and answers itself."""
+        return await self._ask(MessageType.REMOTE_CHANGE, **change)
+
     async def log(self, job_id: str, offset: int) -> AsyncIterator[dict[str, Any]]:
         """The job's log from `offset`, a chunk as each is written, to its end (`eof`); a chunk with
         no `data` says the node still answers. The node ends a stream every few minutes; the next
