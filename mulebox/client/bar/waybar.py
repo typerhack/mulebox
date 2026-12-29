@@ -62,15 +62,20 @@ def _was(said: dict[str, Any], now: float) -> list[str]:
             *_table(_results(said, now, clock))]
 
 
+def _standing_first(said: dict[str, Any]) -> list[dict[str, Any]]:
+    """What needs you, a node that is off before the failures: its row has the command that turns it on."""
+    return sorted(said["needs_you"], key=lambda need: not need.get("off"))
+
+
 def _tooltip(said: dict[str, Any], tries: Tries, now: float) -> str:
     title = words.state_text(said, now)
     if said["state"] == UNREACHABLE:
         tried = "tried at home and through the relay" if tries.paired else "tried at home, over ssh"
-        why = words.need_texts(said["needs_you"][:1], said, now)[1:] if said["look"] else [said["why"]]
+        why = words.need_texts(_standing_first(said)[:1], said, now)[1:] if said["look"] else [said["why"]]
         parts = [[f"mulebox: {title}", *filter(None, why), tried, _updated(said, tries, now)]]
         return "\n\n".join("\n".join(part) for part in [*parts, *([_was(said, now)] if said["at"] else [])])
     moment, jobs = said["at"] if said["old"] else now, said["running"][:3]
-    parts = [[f"mulebox: {title[0].lower()}{title[1:]}"], words.need_texts(said["needs_you"][:3], said, now),
+    parts = [[f"mulebox: {title[0].lower()}{title[1:]}"], words.need_texts(_standing_first(said)[:3], said, now),
              _table([("running", name, words.running(j, moment), j["node"] or "")
                      for j, name in zip(jobs, words.running_names(jobs, now))])]
     if said["counts"]["waiting"]:

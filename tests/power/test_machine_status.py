@@ -106,7 +106,8 @@ SOON = time.strftime("%H:%M", time.localtime(AN_HOUR))
     ({"away_until": AN_HOUR}, f"on until {SOON}"),  # an older node: the end alone
     ({"away_open": True, "away_until": AN_HOUR}, f"on until {SOON}"),
     ({"away_open": True, "away_until": None}, "on until it is turned off"),
-    ({"away_open": False, "away_until": None}, "off"), ({"away_until": None}, "off"), ({}, "not known")])
+    ({"away_open": False, "away_until": None}, "off"), ({"away_until": None}, "off"), ({}, "not known")],
+    ids=["older-node", "until", "no-end", "shut", "shut-older", "silent"])  # a name with the minute in it differs
 def test_the_relay_and_away_mode_are_said_once_set_up(home, typed, answers, monkeypatch, bar, said):
     home.dev()
     monkeypatch.setattr("mulebox.client.remote_state.read", lambda: {"device": "alice-mac"})

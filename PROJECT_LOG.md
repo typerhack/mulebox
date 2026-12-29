@@ -9,6 +9,10 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.221.1 - 2026-12-29 - patch
+- From Astra's review: a device away from home is no longer told who paused a project and why, as it is not for a node; Waybar's tooltip has the
+  command that turns a node on before any failure. A test no longer has the minute in its name, which could stop a full check
+
 ## 1.221.0 - 2026-12-29 - minor
 - The icon in the desktop's bar shows a paused node (two bars) and one turned off (a power sign), apart from idle and from no connection, on
   Mac, Linux and Waybar. The menu says who, why and since when on two lines, what a node that is turning off waits for, and how to turn it on;

@@ -138,7 +138,7 @@ def body(conn: sqlite3.Connection, now: float, *, caller: Principal, client: str
              "mine": is_mine(caller, client, job, senders[job["job_id"]])} for job, place in listed]
     rows += [{**job_dict(job), "mine": True} for job in _my_finished(conn, caller, client)]
     paused = project_pause.paused(conn, now)
-    notes = pause_notes.every(conn, "project")
+    notes = {} if caller.role == DEVICE_ROLE else pause_notes.every(conn, "project")
     said = {"now": now, "version": get_version(), "workers": _workers(conn, now, caller),
             "asks": _asks(conn, now, caller), "logo": logo.letter(conn),
             "show_count": shown.count(conn),

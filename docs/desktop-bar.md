@@ -163,7 +163,7 @@ dashboard when there is none; a right click marks them all seen. If Waybar canno
 | `● 2 +3` | `running` | 2 running, 3 waiting |
 | `! 1  ● 1` | `needs` | 1 thing needs you, 1 job running |
 | `‖  ● 1` | `needs`, `paused` | paused, nothing new starts; 1 job still runs |
-| `○ off` | `needs`, `off` | mulebox is off there; the command that turns it on is in the tooltip |
+| `○ off` | `needs`, `off` | mulebox is off there; the command that turns it on is in the tooltip. From away also `unreachable`, `off`, `old` |
 | `× 14:02` | `unreachable`, `old` | no connection since 14:02 |
 | `● 1 +1 ⇄` | `running`, `away` | through the relay |
 

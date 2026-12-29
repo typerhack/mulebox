@@ -222,6 +222,10 @@ def test_mulebox_off_and_on_are_told_within_two_seconds_and_no_device_away_hears
     assert said[1] == {"state": "off", **{k: mark[k] for k in ("since", "by", "why", "node")}}
     assert bodies[0]["bar"]["workers"][0]["off"] is True
     off_mark.write({**mark, "state": "off"})
+    api.handle(store, staging, request("project_pause", action="pause", projects=["example-app"], by=mark["by"],
+                                       why="moving house"), 999.0)
     away = ask(store, staging, AWAY)
+    assert [p["note"] for p in away["bar"]["projects_paused"]] == [None] and "moving house" not in json.dumps(away)
+    assert "moving house" in json.dumps(ask(store, staging, LAPTOP)["bar"]["projects_paused"])
     assert away["off"] == {"state": "off", "since": 990.0, "node": "build-1"} and "alice" not in json.dumps(away["off"])
     assert away["bar"]["workers"][0]["off"] is True and "drain_note" not in away["bar"]["workers"][0]

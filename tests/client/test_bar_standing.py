@@ -145,6 +145,15 @@ def test_waybar(found, tries, shown, classes):
     assert (said["text"], said["class"], said["alt"]) == (shown, classes, classes[0])
 
 
+def test_waybars_tooltip_has_the_way_back_before_failures_not_seen_yet():
+    for tries in (FRESH, GONE):
+        said = status.build(told(off=MARK), set(), tries, "build-1")
+        failed = {"kind": "failed", "what": "job", "id": "j-9", "node": None, "project": "example-app", "by": None,
+                  "why": None, "at": NOW, "name": "check"}
+        said["needs_you"] = [dict(failed) for _ in range(3)] + said["needs_you"]
+        assert waybar._standing_first(said)[0]["off"] == "off", tries
+
+
 def test_waybars_tooltip_has_the_way_back():
     for tries in (FRESH, GONE):
         tip = waybar.of(status.build(told(off=MARK), set(), tries, "build-1"), tries, NOW)["tooltip"]
