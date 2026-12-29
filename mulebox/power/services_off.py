@@ -14,7 +14,7 @@ from typing import Any
 from mulebox.common.command import CommandError
 from mulebox.common.errors import MuleboxError
 from mulebox.power.steps import PowerError, Steps
-from mulebox.runners import jit_host, layout
+from mulebox.runners import jit_host, layout, place_idle
 from mulebox.services.base import MISSING, RUNNING, SERVICES, SETTLE_S, settled_state
 from mulebox.worker.paths import NodePaths
 
@@ -45,6 +45,10 @@ class NodeServices:
     def stop(self, steps: Steps) -> None:
         """Everything that is on now, whether or not it was when `off` began."""
         self._service_off(steps, "worker")
+        for folder in self.runners():  # a stopped worker leaves one that has a run to the next worker
+            if place_idle.isolated(folder) and place_idle.up(folder):
+                steps.do(f"runner {folder.name}", lambda f=folder: place_idle.remove(f),
+                         f"stopped runner {folder.name}")
         runners = [f.name for f in [*self.runners(), *jit_host.folders(self.paths)]]
         self.stop_runners(steps, runners)
         self._rounds(steps, runners)

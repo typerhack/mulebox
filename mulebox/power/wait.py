@@ -13,13 +13,14 @@ from typing import TYPE_CHECKING
 from mulebox.common import off_mark
 from mulebox.power import queue_link
 from mulebox.power.steps import PowerError, Say, Steps
-from mulebox.runners import jit_files, jit_host, layout, reservation_file, supervise
+from mulebox.runners import jit_files, jit_host, layout, place_idle, reservation_file, supervise
 from mulebox.worker import agent_off
 
 if TYPE_CHECKING:
     from mulebox.power.machine import Machine
 
 ASK_EVERY_S = 2.0
+STAND_S = 45.0  # how long the worker may take to end the isolated runners that stand by
 WORKER_SAYS_S = 30.0  # how long a worker may take to say what it runs
 
 
@@ -32,11 +33,16 @@ def busy_runners(m: Machine) -> dict[str, Path] | None:
         return None
     tended, paths = m.services.worker_runs(), m.services.paths
 
-    def busy(folder: Path) -> bool:
+    def busy(folder: Path) -> bool | None:
+        if place_idle.isolated(folder):
+            return place_idle.on_a_run(folder)
         if supervise.runner_alive_ps(folder, lambda: lines) or supervise.runner_alive(folder):
             return True
         return tended and layout.is_busy(folder)  # with no worker, a crash may have left the file
-    found = {f.name: f for f in m.services.runners() if busy(f)}
+    said = {f: busy(f) for f in m.services.runners()}
+    if None in said.values():
+        return None
+    found = {f.name: f for f, runs in said.items() if runs}
     for folder in jit_host.folders(paths):
         if not (folder / jit_files.DONE).exists() and (tended or busy(folder)):
             found[folder.name] = folder
@@ -68,6 +74,14 @@ def running(m: Machine, mark: off_mark.Mark) -> dict[str, str] | None:
     return found
 
 
+def standing_by(m: Machine) -> bool:
+    """Whether an isolated runner without a run is still up. The worker ends those once it sees the mark
+    (runners/place_keeper.py), so that none takes a run between the wait and the stop."""
+    assert m.services is not None
+    return m.services.worker_runs() and any(
+        place_idle.isolated(f) and place_idle.up(f) for f in m.services.runners())
+
+
 def rest_idle(m: Machine, mark: off_mark.Mark, say: Say) -> None:
     """Stop the runners that listen and have no run; `resting` in the mark, for an `off` undone."""
     assert m.services is not None
@@ -82,6 +96,7 @@ def rest_idle(m: Machine, mark: off_mark.Mark, say: Say) -> None:
 
 def let_end(m: Machine, mark: off_mark.Mark, say: Say, now: bool) -> None:
     until, told = m.clock() + WORKER_SAYS_S, None
+    stand_until: float | None = None
     while True:
         if not now:
             rest_idle(m, mark, say)
@@ -109,5 +124,9 @@ def let_end(m: Machine, mark: off_mark.Mark, say: Say, now: bool) -> None:
                 + (f"; {len(found)} left" if found else ""))
         told = found
         if not found:
-            return
+            stand_until = stand_until or m.clock() + STAND_S
+            if m.clock() >= stand_until or not standing_by(m):
+                return  # one that is still up is ended with the worker (services_off.py)
+        else:
+            stand_until = None
         m.sleep(ASK_EVERY_S)

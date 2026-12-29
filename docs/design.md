@@ -6382,8 +6382,9 @@ how it stands: `mulebox off [node]`, `mulebox on [node]`, `mulebox status`. In `
   says that the node takes no job. An upgrade that installs now refuses `off`, also with `--now`: the queue
   names one that has its turn, and an installer at work is looked for among the processes before the mark
   and again after it, so either `off` sees the installer or the installer sees the mark.
-- **GitHub runs** are waited for by what runs here, never by the queue alone: a runner's process or
-  container, its reservation, a just-in-time runner until it is through. What cannot be looked at counts as
+- **GitHub runs** are waited for by what runs here, never by the queue alone: a runner's process, GitHub's
+  `Runner.Worker` inside an isolated runner's container (which is up while it only stands by, too; the worker ends those
+  as soon as it sees the mark), its reservation, a just-in-time runner until it is through. What cannot be looked at counts as
   not known, and only `--now` goes on. A runner that listens and has no run is stopped at once, as it could
   take one during the wait. A run that a runner of this node took just before gets its slot past the line
   (`off.leaving`), else both would wait for ever.

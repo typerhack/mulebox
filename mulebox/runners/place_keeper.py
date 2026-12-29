@@ -4,6 +4,7 @@
 by `mulebox runner add --isolated`, or found at the worker's start) and stops the thread of a
 folder that is gone or no longer isolated. `shutdown` stops them all and waits a little: each
 removes its container and releases its slot, as a worker that stops ends its jobs.
+While `mulebox off` waits (common/off_mark.py) those without a run are stopped and none is started.
 `mirrors` (mirror_keeper.py), given by the worker, makes the places' checkout copies.
 """
 
@@ -15,8 +16,9 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
+from mulebox.common import off_mark
 from mulebox.common.log import get_logger
-from mulebox.runners import guard, layout
+from mulebox.runners import guard, layout, place_idle
 from mulebox.runners.place import Place
 from mulebox.worker.link import CoordinatorLink
 from mulebox.worker.paths import NodePaths
@@ -55,10 +57,14 @@ class PlaceKeeper:
         wanted = {f.name: f for f in place_folders(self.paths)}
         for name in [n for n in self.running if n not in wanted]:
             self._stop(name)
+        off = off_mark.read() is not None  # `mulebox off` waits: those that stand by end, a run goes on
+        for name in [n for n in self.running if off and place_idle.on_a_run(wanted[n]) is False]:
+            self._stop(name)
         self.stopping = {n: t for n, t in self.stopping.items() if t.is_alive()}
         for name, folder in wanted.items():
             thread = self.running.get(name)
-            if (thread is None or not thread[0].is_alive()) and name not in self.stopping:
+            if (thread is None or not thread[0].is_alive()) and name not in self.stopping \
+                    and (not off or place_idle.up(folder)):  # GitHub gave it a run as it was to end
                 self._start(name, folder)
         if self.mirrors is not None:
             try:

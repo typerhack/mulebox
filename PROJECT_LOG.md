@@ -9,6 +9,10 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.220.6 - 2026-12-29 - patch
+- Fixed, from the first `mulebox off` on a real node: it waited for ever for isolated GitHub runners that only stood by, as their containers always
+  run. It looks for a real run inside them, the worker ends the others, and `--now` leaves no such container behind
+
 ## 1.220.5 - 2026-12-29 - patch
 - Docs, website and pictures brought up to date with everything since 1.211.5: away.md as one path from setting up to being away, how to upgrade a
   setup, relay.md in order, the error screens, `mulebox off`, `on` and `status`, three new views in the website's tour, 8 new pictures; the skill's
