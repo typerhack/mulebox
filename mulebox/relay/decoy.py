@@ -5,12 +5,15 @@ looks like is for whoever breaks in: a token of a device, kept for a rainy day.
 
 Each home has a token of its own, as the relay takes a hash from one home only. Install makes the
 first with no home; `relay home add` gives it to the home it adds, its hash in one line with the
-home's token. A token stays as long as the file does: across installs, uninstall without `--purge`
-and a new token for its home.
+home's token. A token stays as long as its home does: across installs, uninstall without `--purge`
+and a new token for the home. Removed, a home takes its decoy with it: its gateway may still list
+that hash, and the relay would refuse it from the next home.
 
 The token is made as the file is written, and is in no plan, no line said and no command: only its
-hash leaves the file. The relay's folder is its user's, not root's, so what is no plain file there
-is never followed."""
+hash leaves the file. The relay's folder is its user's, not root's, so everything there is taken for
+that user's work: only a plain file of root's own is read, through one descriptor that follows no
+link, and what was not read so is never put back. The folder itself stands in one of root's, so
+nobody can put another in its place."""
 
 from __future__ import annotations
 
@@ -29,10 +32,11 @@ from mulebox.relay.system import System
 
 FILE = "device-backup.json"
 MODE = 0o600
+OWNER = 0  # root's own
 MOST = 65_536  # bytes: more is none of ours
 TOKEN = re.compile(r"mbd1_[0-9a-f]{64}")
-WHY = ("a token no device has, made as it is written and read by root alone: whoever uses it was on this "
-       "VPS, and the dashboard says so")
+WHY = ("a token no device has, made as it is written and read by root alone: it lies nowhere but on this "
+       "VPS, and the dashboard says when somebody uses it")
 
 
 def step(plan: Plan, system: System, name: str, docker_path: str | None, image: str) -> None:
@@ -58,7 +62,8 @@ def make(step: Step, system: System) -> object:
         # the first run: that run comes before the first file.
         apply.command(system, docker.tool_argv(*step.argv, "home", "list", "--json"))
     here = _place(system, step.argv[0] if step.argv else None)
-    before = apply.snapshot(here)
+    had = _plain(here)
+    before = apply.Before(here, had is not None, body=had or b"", mode=MODE)
     if not _read(here):
         _write(here, f"wss://{step.text}", [{"token": _token()}])
     return before
@@ -86,12 +91,12 @@ def hashes(system: System, homes: list[str]) -> dict[str, str]:
 
 
 def forget(system: System, home: str) -> None:
-    """The home is gone: its token waits for the next one."""
+    """The home is gone, and its token with it. The next one gets a new one."""
     here = _here(system)
     rows = _read(here) if here else []
     if any(r.get("home") == home for r in rows):
-        _write(here, _relay(here), [{"token": r["token"]} if r.get("home") == home else r
-                                    for r in rows])
+        kept = [r for r in rows if r.get("home") != home]
+        _write(here, _relay(here), kept or [{"token": _token()}])
 
 
 def _token() -> str:
@@ -115,22 +120,30 @@ def _here(system: System) -> Path | None:
         return None
 
 
-def _load(here: Path) -> dict:
-    """The file, when it is a plain one that root alone reads; else nothing, so that it is made again."""
+def _plain(here: Path) -> bytes | None:
+    """What is in it, when it is a plain file of root's that nobody else reads; else None, so that it
+    is made again."""
     try:
         fd = os.open(here, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
     except PermissionError:
         raise
     except OSError:
-        return {}
-    with os.fdopen(fd, "rb") as file:
+        return None
+    try:
         found = os.fstat(fd)
-        if not stat.S_ISREG(found.st_mode) or found.st_mode & 0o077:
-            return {}
-        try:
-            value = json.loads(file.read(MOST))
-        except ValueError:
-            return {}
+        if not stat.S_ISREG(found.st_mode) or found.st_mode & 0o077 or found.st_uid != OWNER:
+            return None
+        with os.fdopen(os.dup(fd), "rb") as file:
+            return file.read(MOST)
+    finally:
+        os.close(fd)
+
+
+def _load(here: Path) -> dict:
+    try:
+        value = json.loads(_plain(here) or b"{}")
+    except ValueError:
+        return {}
     return value if isinstance(value, dict) else {}
 
 

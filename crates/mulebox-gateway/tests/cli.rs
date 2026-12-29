@@ -185,6 +185,15 @@ fn the_decoys_hash_comes_beside_the_token_or_later_and_neither_is_printed() {
     let out = gateway(&set, &format!("{token}_{hash}\n"));
     let shown = format!("{out:?}");
     assert!(shown.contains("decoy") && !shown.contains(&token) && !shown.contains(&hash));
+
+    // The next token given alone takes the alarm away, which it says.
+    let relay = mulebox_gateway::relays::load(&temp.dir, 0)
+        .unwrap()
+        .remove(0);
+    mulebox_gateway::decoy::note(&temp.dir, &relay).unwrap(); // as the service does
+    let out = gateway(&set, &format!("mbh1_{}\n", "ef".repeat(32)));
+    assert_eq!(out.status.code(), Some(0));
+    assert!(String::from_utf8_lossy(&out.stderr).contains("no longer watched"));
 }
 
 #[test]

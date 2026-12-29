@@ -49,6 +49,7 @@ pub fn write(shared: &Shared, running: bool) {
     let relays: Vec<Value> = (snap.relays.iter())
         .map(|r| {
             let mut row = line(&r.id);
+            row["decoy_refused"] = shared.decoys.left_out(&snap, &r.id).into();
             row["id"] = r.id.as_str().into();
             row
         })

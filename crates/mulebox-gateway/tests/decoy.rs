@@ -84,18 +84,22 @@ fn a_relay_without_one_goes_on_and_says_nothing() {
 }
 
 #[test]
-fn a_first_decoy_takes_no_code_and_another_in_its_place_does() {
+fn every_decoy_takes_a_code_the_first_and_the_same_one_too() {
     let t = node(HOME_TOKEN);
     let (one, two) = (hash_of("a"), hash_of("b"));
     let give = |hash: &str| json!({"command": "relay_decoy", "relay": FIRST, "decoy": hash});
-    assert_eq!(ask(&t, &give(&format!(" {one}\n")))["ok"], true);
-    assert_eq!(ask(&t, &give(&one))["ok"], true, "the same again is none");
-    assert_eq!(ask(&t, &give(&two))["error"], "remote.code_needed");
-    let mut line = give(&two);
-    line["code"] = json!(app_code(&t.open(), T0));
-    assert_eq!(ask(&t, &line)["ok"], true);
-    let kept = relays::load(&t.dir, T0).unwrap()[0].config.decoy.clone();
-    assert_eq!(kept, Some(two));
+    let kept = || relays::load(&t.dir, T0).unwrap()[0].config.decoy.clone();
+    // A job on the node, or anybody on the LAN, could set a false one.
+    assert_eq!(ask(&t, &give(&one))["error"], "remote.code_needed");
+    assert_eq!(kept(), None);
+    for (n, hash) in [&one, &one, &two].into_iter().enumerate() {
+        assert_eq!(ask(&t, &give(hash))["error"], "remote.code_needed");
+        let at = T0 + 30 * i64::try_from(n).unwrap();
+        let mut line = give(&format!(" {hash}\n"));
+        line["code"] = json!(app_code(&t.open(), at));
+        let said = request::answer(&t.open(), &line.to_string(), at, &protected());
+        assert_eq!((&said["ok"], kept().as_ref()), (&json!(true), Some(hash)));
+    }
     // What is no hash is not said back: it may be a token pasted in the wrong field.
     let device = token::generate(Kind::Device);
     for wrong in [HOME_TOKEN, device.as_str(), "", "xyz", &both(&one)] {
@@ -151,6 +155,11 @@ fn seen_puts_it_away_until_the_next_use_and_no_further() {
     };
     assert_eq!(seen(3)["count"], 2, "two came after what the page showed");
     assert_eq!(seen(u64::MAX), Value::Null);
+    // Whoever marked them, the row goes on telling.
+    assert_eq!(
+        (&row(&t, 0)["total"], &row(&t, 0)["last"]),
+        (&json!(5), &json!(T0))
+    );
     uses(&t, FIRST, &hash, 6);
     assert_eq!(
         row(&t, 0)["used"]["count"],
@@ -162,4 +171,55 @@ fn seen_puts_it_away_until_the_next_use_and_no_further() {
     assert_eq!(row(&t, 0)["used"], Value::Null);
     t.open().write(decoy::USED, "{").unwrap();
     assert_eq!(row(&t, 0)["used"], Value::Null);
+}
+
+#[test]
+fn no_use_passes_for_seen_when_the_count_went_back() {
+    let hash = hash_of("a");
+    let t = node(&both(&hash));
+    uses(&t, FIRST, &hash, 12);
+    ask(&t, &json!({"command": "decoy_seen", "through": 12}));
+    // An older count put back, or none, as after another decoy was used and this one set again.
+    uses(&t, FIRST, &hash, 5);
+    let next = |t: &TempStore| decoy::used(&t.dir, FIRST, &hash).unwrap().count + 1;
+    assert_eq!(next(&t), 13);
+    t.open().remove(decoy::USED).unwrap();
+    assert_eq!(
+        (row(&t, 0)["used"].clone(), &row(&t, 0)["total"]),
+        (Value::Null, &json!(12))
+    );
+    assert_eq!(next(&t), 13);
+    uses(&t, FIRST, &hash, 13);
+    assert_eq!(row(&t, 0)["used"]["count"], 1);
+}
+
+#[test]
+fn a_hash_that_goes_without_a_word_is_told() {
+    let hash = hash_of("a");
+    let t = node(&both(&hash));
+    let relay = || relays::load(&t.dir, T0).unwrap().remove(0);
+    decoy::note(&t.dir, &relay()).unwrap(); // as the service does
+    assert_eq!(row(&t, 0)["lost"], Value::Null);
+
+    // An older gateway, put back for a while, writes the file without what it does not know.
+    let text = t.open().read(relay_link::FILE).unwrap().unwrap();
+    let mut older: Value = serde_json::from_str(&text).unwrap();
+    older.as_object_mut().unwrap().remove("decoy");
+    t.open().write_json(relay_link::FILE, &older).unwrap();
+    assert_eq!(row(&t, 0), json!({"lost": true}));
+
+    let set = |url: &str, line: &str| relay_link::set(&t.open(), url, line, "test", T0).unwrap();
+    set("wss://m.example.com", &both(&hash));
+    assert_eq!(row(&t, 0)["lost"], Value::Null);
+    set("wss://m.example.com", &format!("mbh1_{}", hash_of("new")));
+    assert_eq!(row(&t, 0), json!({"lost": true}));
+    decoy::note(&t.dir, &relay()).unwrap(); // one without a decoy leaves it
+    assert_eq!(row(&t, 0), json!({"lost": true}));
+
+    set("wss://m2.example.com", HOME_TOKEN);
+    assert_eq!(row(&t, 0), Value::Null, "another relay");
+    set("wss://m.example.com", HOME_TOKEN);
+    relays::remove(&t.open(), FIRST, "test", T0).unwrap();
+    set("wss://m.example.com", HOME_TOKEN);
+    assert_eq!(row(&t, 0), Value::Null, "removed by the owner");
 }

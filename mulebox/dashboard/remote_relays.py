@@ -11,6 +11,7 @@ from mulebox.common import relay_files
 
 FEATURE = relay_files.FEATURE
 LINE = ("connected", "connected_since", "last_error", "last_error_kind", "relay_until", "relay_says")
+DECOY = ("listed", "refused", "lost", "total", "last")
 
 
 def rows(away: dict[str, Any]) -> list[dict[str, Any]]:
@@ -34,13 +35,26 @@ def decoys_used(away: dict[str, Any]) -> list[dict[str, Any]]:
     return found
 
 
+def decoys_off(away: dict[str, Any]) -> list[dict[str, Any]]:
+    """The relays whose VPS is not watched though the owner had it so, and why: the hash is gone without a word
+    (`lost`), or a connected relay would not take it (`refused`)."""
+    found = []
+    for row in rows(away):
+        decoy = row.get("decoy") or {}
+        why = "lost" if decoy.get("lost") else "refused" if decoy.get("refused") and row["service"].get("connected") \
+            else None
+        if why:
+            found.append({"relay": row.get("id"), "name": row.get("name"), "host": row.get("host"), "why": why})
+    return found
+
+
 def _decoy(row: dict[str, Any]) -> dict[str, Any]:
-    """For the relay's row on the page: whether it has one and its relay took it. Nothing from a gateway
-    that knows no decoys."""
+    """For the relay's row on the page: whether it has one (or had, `lost`) and its relay took it, and its uses
+    in all, whoever marked them seen. Nothing from a gateway that knows no decoys."""
     if "decoy" not in row:
         return {}
     decoy = row["decoy"]
-    return {"decoy": None if decoy is None else {"listed": decoy.get("listed")}}
+    return {"decoy": None if decoy is None else {key: decoy.get(key) for key in DECOY if key in decoy}}
 
 
 def shown(away: dict[str, Any]) -> list[dict[str, Any]] | None:

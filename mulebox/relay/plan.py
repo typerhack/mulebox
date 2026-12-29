@@ -64,14 +64,17 @@ class Plan:
     refusals: list[dict[str, str]] = field(default_factory=list)
     warnings: list[str] = field(default_factory=list)
     owner_does: str = ""             # what mulebox leaves to the owner (other.py)
+    # What a `maybe` step would put there, as the digest leaves the step itself out: the sudo rule's
+    # text, the certificate's name. The same with root and without, whatever is there now.
+    covers: list[str] = field(default_factory=list)
 
     def refuse(self, code: str, message: str, fix: str = "") -> None:
         self.refusals.append({"code": code, "message": message, "fix": fix})
 
     @property
     def digest(self) -> str:
-        body = json.dumps([s.public() for s in self.steps if not s.maybe],
-                          sort_keys=True).encode()
+        steps = [s.public() for s in self.steps if not s.maybe]
+        body = json.dumps([steps, self.covers] if self.covers else steps, sort_keys=True).encode()
         return hashlib.sha256(body).hexdigest()[:16]
 
     def public(self) -> dict[str, Any]:

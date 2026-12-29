@@ -1,7 +1,8 @@
 // Several relays in the dev server's remote-access scenes (M36.4), as the gateway would keep them:
 //   remote-several: three on the node: main on for a time, studio always connected, spare off and a backup.
 //   remote-several-lost: the same with studio stopped on its VPS while it is on.
-//   remote-decoy: the decoys on the VPSes of main and studio were used, once and many times; spare has none (decoysUsed).
+//   remote-decoy: the decoys on the VPSes of main and studio were used, once and many times; spare had one and lost it (decoysUsed, decoysOff).
+//   remote-decoy-off: main does not take its decoy, and spare lost its own.
 //   remote-plain: the page came over plain HTTP, so no home token is typed on it.
 // `away-several` is a dev machine's own page with two of them (relaySwitch.ts, away.ts).
 
@@ -9,8 +10,8 @@ type Body = Record<string, any>;  // eslint-disable-line @typescript-eslint/no-e
 const now = () => Date.now() / 1000;
 const HOUR = 3600, DAY = 86400;
 const WHICH = process.env.MULEBOX_MOCK_SCENE ?? "";
-const DECOY = WHICH === "remote-decoy";
-export const SEVERAL = WHICH.includes("several") || DECOY;
+const DECOY = WHICH === "remote-decoy", OFF = WHICH === "remote-decoy-off";
+export const SEVERAL = WHICH.includes("several") || DECOY || OFF;
 const line = (up: boolean, more: Body = {}) => ({ connected: up, connected_since: up ? now() - 3 * HOUR : null, last_error: null, last_error_kind: null, relay_until: null, ...more });
 const off = () => ({ on: false, until: null, always: false, since: null, set_by: null });
 
@@ -21,11 +22,17 @@ export const relays: Body[] = SEVERAL ? [
     service: LOST ? line(false, { last_error: "the relay is off, or no longer knows this node", last_error_kind: "remote.relay_off" }) : line(true) },
   { id: "b82d0c6e19f4a735", name: "relay.example.org", named: false, host: "relay.example.org", away: off(), service: line(true) },
 ] : [];
-relays.forEach((one, n) => { one.decoy = DECOY && n < 2 ? { listed: true } : null; });
 let used: Body[] = DECOY ? [
   { relay: "first", name: "main", host: "m.example.com", count: 1, through: 1, first: now() - 300, last: now() - 300, from: "192.0.2.44" },
   { relay: "3f1c9a5b7d2e4860", name: "studio", host: "relay.example.net", count: 148, through: 148, first: now() - DAY, last: now() - 2 * HOUR, from: "2001:db8:4f3a:19c2:7d11:80ff:fe21:67ab" }] : [];
 export const decoysUsed = () => used;
+relays.forEach((one, n) => {
+  const uses = used.find((row) => row.relay === one.id);
+  one.decoy = (DECOY || OFF) && n === 2 ? { lost: true } : OFF && n === 0 ? { listed: false, refused: true, total: 0 }
+    : DECOY ? { listed: true, total: uses?.count, last: uses?.last } : null;
+});
+export const decoysOff = () => relays.filter((one) => one.decoy?.lost || one.decoy?.refused)
+  .map((one) => ({ relay: one.id, name: one.name, host: one.host, why: one.decoy.lost ? "lost" : "refused" }));
 const USES: Record<string, string[]> = SEVERAL
   ? { "alice-laptop": ["first", "3f1c9a5b7d2e4860"], "alice-desktop": ["first"], "alice-mini": ["3f1c9a5b7d2e4860", "b82d0c6e19f4a735"], "office-1": ["first", "b82d0c6e19f4a735"], "office-2": ["3f1c9a5b7d2e4860"] } : {};
 
@@ -60,8 +67,8 @@ export function relayPost(path: string, said: Body, needsCode: (code: unknown) =
     return null;
   }
   if (path.endsWith("/decoy") && found) {
-    const refused = found.decoy ? needsCode(said.code) : null;
-    if (!refused) found.decoy = { listed: true };
+    const refused = needsCode(said.code);
+    if (!refused) found.decoy = { listed: true, total: 0 };
     return refused;
   }
   if (path.endsWith("/relay-name") && found) {

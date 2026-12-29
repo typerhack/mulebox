@@ -1,7 +1,8 @@
 """The decoy on a relay's VPS (design.md, A decoy on the VPS; crates/mulebox-gateway/src/decoy.rs), changed
-from the dashboard: its hash, for a relay added before there was one, and its uses seen.
+from the dashboard: its hash, for a relay added before there was one, which the gateway takes with the owner's code
+alone, and its uses seen.
 
-    POST /api/remote/decoy       {"relay", "hash", "code" to replace another}
+    POST /api/remote/decoy       {"relay", "hash", "code"}
     POST /api/remote/decoy-seen  {"relay", "through": the uses that were seen}
 
 What is shown of it comes with the relays (remote_relays.py). A hash is no secret; a token typed in its place is refused here and said nowhere."""
@@ -16,7 +17,7 @@ from aiohttp import web
 from mulebox.dashboard import keys, remote_change, remote_on, remote_route
 
 HASH = re.compile(r"[0-9a-f]{64}")
-_GIVE = 'send {"relay": its id, "hash": 64 hex digits, "code": "123456" to replace another}\n'
+_GIVE = 'send {"relay": its id, "hash": 64 hex digits, "code": "123456"}\n'
 _SEEN = 'send {"relay": its id, "through": a number}\n'
 
 

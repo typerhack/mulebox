@@ -19,7 +19,9 @@ use serde_json::{Value, json};
 use tokio::sync::oneshot;
 
 fn give(world: &World, id: &str, decoy: &str) {
-    let line = json!({"command": "relay_decoy", "relay": id, "decoy": token::hash(decoy)});
+    let code = common::app_code(&world.store(), now() + 30);
+    let line =
+        json!({"command": "relay_decoy", "relay": id, "decoy": token::hash(decoy), "code": code});
     let said = request::answer(
         &world.store(),
         &line.to_string(),
@@ -108,6 +110,8 @@ async fn it_never_gets_a_session_and_many_tries_are_one_notice() {
         &common::protected(),
     );
     assert_eq!(used(&said), Value::Null);
+    assert_eq!(row(&said)["decoy"]["total"], 12);
+    assert!(world.store.dir.join("decoy-watched.json").exists());
     answer(world.relay, &decoy).await;
     until(|| world.status(), |s| used(s)["count"] == 1).await;
 
@@ -220,6 +224,11 @@ async fn two_homes_given_the_same_one_both_stay_connected() {
     .await;
     tokio::time::sleep(Duration::from_secs(2)).await;
     assert!(up(&row(&second)) && up(&row(&first)));
+    let refused = |t: &TempStore| row(t)["decoy"]["refused"].clone();
+    assert_eq!(
+        (refused(&first), refused(&second)),
+        (json!(false), json!(true))
+    );
 }
 
 #[tokio::test(flavor = "multi_thread")]

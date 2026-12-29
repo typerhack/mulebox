@@ -24,7 +24,7 @@ import { twoFactorBody, twoFactorPost } from "./twoFactor.ts";
 import { barIconBody, barIconPost } from "./barIcon.ts";
 import { logoPicked, logoPost } from "./logo.ts";
 import { passwordAsk, passwordBody, passwordPost } from "./password.ts";
-import { decoysUsed } from "./relays.ts";
+import { decoysOff, decoysUsed } from "./relays.ts";
 import { permissionLive, permissionPost, permissionRead } from "./permission.ts";
 import { answerPick, orderAsks, placementBody, placementChange } from "./placement.ts";
 import { answerSettings, withSettings } from "./settings.ts";
@@ -73,7 +73,7 @@ function panel() {
                        text: `Dev machine laptop.local runs mulebox 0.0.1, the node ${VERSION}.`, fix: "Upgrade mulebox on it: `pipx upgrade mulebox` (or `uv tool upgrade mulebox` if uv installed it)." },
                      ...machines.filter((m) => m.version !== VERSION).map((m) => ({ kind: "worker", level: "danger", name: m.name,
                        text: `Worker ${m.name} runs mulebox ${m.version}, the coordinator ${VERSION}.`, fix: `Run \`mulebox setup ${m.name}\`.` }))],
-           ...asksLive(), ...permissionLive(), decoys_used: decoysUsed(), order_asks: orderAsks(machines.map((m) => m.name)), password_ask: passwordAsk(), logo: logoPicked(), data_off: dataOff(), route: remoteRoute() };
+           ...asksLive(), ...permissionLive(), decoys_used: decoysUsed(), decoys_off: decoysOff(), order_asks: orderAsks(machines.map((m) => m.name)), password_ask: passwordAsk(), logo: logoPicked(), data_off: dataOff(), route: remoteRoute() };
 }
 const publish = () => viewers.forEach((res) => { send(res, "queue", snapshot()); send(res, "machines", panel()); });
 if (process.env.MULEBOX_MOCK_SCENE === "looks") setInterval(() => { looksTick(queue.running); publish(); }, 2000);

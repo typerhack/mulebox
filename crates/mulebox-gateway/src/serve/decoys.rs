@@ -2,7 +2,7 @@
 //!
 //! A relay may announce as many uses as it likes, true or not. Each is one more in a number: the file is
 //! written once in [`EVERY`] at most, however fast they come, and the audit log and the journal get a line at once, then ever more
-//! rarely while it goes on, from a minute to an hour apart.
+//! rarely, from a minute to an hour apart, until nothing came for an hour ([`Pace`]).
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::net::IpAddr;
@@ -22,6 +22,34 @@ const EVERY: Duration = Duration::from_secs(5);
 const LINE_EVERY: Duration = Duration::from_mins(1);
 const LINE_MOST: Duration = Duration::from_hours(1);
 
+/// When the next line is due: at once, then each gap twice the one before. Only an hour with no use at all begins
+/// anew, or a relay that stops now and then would fill the logs.
+#[derive(Default)]
+struct Pace {
+    heard: Option<Instant>,
+    line: Option<Instant>,
+    gap: Duration,
+}
+
+impl Pace {
+    fn heard(&mut self, now: Instant) {
+        let quiet = self.heard.is_none_or(|at| now - at >= LINE_MOST);
+        if quiet {
+            (self.line, self.gap) = (None, Duration::ZERO);
+        }
+        self.heard = Some(now);
+    }
+
+    fn due(&mut self, now: Instant) -> bool {
+        if self.line.is_some_and(|at| now - at < self.gap) {
+            return false;
+        }
+        self.gap = (self.gap * 2).clamp(LINE_EVERY, LINE_MOST);
+        self.line = Some(now);
+        true
+    }
+}
+
 #[derive(Default)]
 struct One {
     used: Used,
@@ -30,8 +58,7 @@ struct One {
     /// How many are written.
     kept: u64,
     kept_at: Option<Instant>,
-    line_at: Option<Instant>,
-    line_gap: Duration,
+    pace: Pace,
 }
 
 fn due(one: &One) -> bool {
@@ -59,6 +86,12 @@ impl Decoys {
         let decoy = self.token(snap, id, &tokens);
         tokens.extend(decoy.clone());
         (tokens, decoy)
+    }
+
+    /// Whether the relay `id` has a decoy that it is not told ([`Decoys::closed`]).
+    pub fn left_out(&self, snap: &Snapshot, id: &str) -> bool {
+        let has = snap.relay(id).is_some_and(|r| r.config.decoy.is_some());
+        has && self.token(snap, id, &snap.tokens(id)).is_none()
     }
 
     /// None the relay refused before, nor one whose hash is a device's, which comes first.
@@ -108,6 +141,7 @@ impl Shared {
         }
         one.used.count = one.used.count.saturating_add(1);
         one.used.last = now;
+        one.pace.heard(Instant::now());
         // An address or nothing: the relay's words are not put before the owner.
         one.used.from = from.parse::<IpAddr>().ok().map(|ip| ip.to_string());
         one.fresh.get_or_insert(now);
@@ -121,6 +155,9 @@ impl Shared {
     pub fn keep_decoys(&self, last: bool) {
         let snap = self.snapshot.borrow().clone();
         let mut inner = self.decoys.lock();
+        for relay in &snap.relays {
+            let _ = decoy::note(&self.dir, relay); // tried again in a moment
+        }
         // A store that does not read now removes nothing.
         inner.uses.retain(|id, one| {
             let relay = snap.relay(id).and_then(|r| r.config.decoy.as_ref());
@@ -148,16 +185,9 @@ impl Shared {
 
     /// The line in the audit log and the journal, when one is due.
     fn line(&self, id: &str, one: &mut One) -> Result<(), Error> {
-        let since = one.line_at.map(|at| at.elapsed());
-        if since.is_some_and(|since| since < one.line_gap) {
+        if !one.pace.due(Instant::now()) {
             return Ok(());
         }
-        one.line_gap = if since.is_some_and(|since| since < one.line_gap * 2) {
-            (one.line_gap * 2).min(LINE_MOST)
-        } else {
-            LINE_EVERY
-        };
-        one.line_at = Some(Instant::now());
         let from = one.used.from.as_deref().unwrap_or("an unknown address");
         let detail = format!("{} in all, the last from {from}", one.used.count);
         let mut record = Record::new(one.used.last, "decoy_used");
@@ -169,5 +199,42 @@ impl Shared {
             name.as_deref().unwrap_or("a relay")
         ));
         audit::append(&self.dir, &record)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{Duration, Instant, Pace};
+
+    /// The lines that uses `every` so often give over a day.
+    fn lines(every: Duration) -> usize {
+        let (begin, mut pace) = (Instant::now(), Pace::default());
+        let uses = (0..).map(|n| every * n);
+        uses.take_while(|at| *at < Duration::from_hours(24))
+            .filter(|at| {
+                pace.heard(begin + *at);
+                pace.due(begin + *at)
+            })
+            .count()
+    }
+
+    #[test]
+    fn no_rhythm_of_uses_gives_more_than_about_a_line_an_hour() {
+        for minutes in [1, 3, 9, 30, 59, 61] {
+            let lines = lines(Duration::from_mins(minutes));
+            assert!((12..=30).contains(&lines), "{minutes} min: {lines}");
+        }
+    }
+
+    #[test]
+    fn after_a_quiet_hour_it_begins_anew() {
+        let (at, mut pace) = (Instant::now(), Pace::default());
+        let mut said = |minutes| {
+            let now = at + Duration::from_mins(minutes);
+            pace.heard(now);
+            pace.due(now)
+        };
+        let all = [0, 1, 2, 3, 63, 64].map(&mut said);
+        assert_eq!(all, [true, true, false, true, true, true]);
     }
 }

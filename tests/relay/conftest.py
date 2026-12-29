@@ -4,6 +4,7 @@ self-signed certificate for the relay's name."""
 
 from __future__ import annotations
 
+import os
 import shutil
 import subprocess
 from dataclasses import dataclass, field
@@ -159,6 +160,12 @@ def no_network(monkeypatch):
         raise AssertionError(f"a test fetched {url}")
 
     monkeypatch.setattr("mulebox.relay.cloudflare.fetch", refuse)
+
+
+@pytest.fixture(autouse=True)
+def roots_files_are_ours(monkeypatch):
+    """The tests are not root: a file they make stands for root's (tests/relay/test_decoy.py has the real rule)."""
+    monkeypatch.setattr("mulebox.relay.decoy.OWNER", os.getuid())
 
 
 @pytest.fixture

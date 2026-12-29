@@ -53,6 +53,29 @@ def test_a_gateway_or_relay_without_one_says_nothing(gateway, call, store, stagi
     assert [row["decoy"] for row in call(go)] == [{"listed": True}, None]
 
 
+def test_the_row_has_every_use_and_an_alarm_that_went_is_told(gateway, call, store, staging):  # noqa: F811
+    async def go(client):
+        return (await (await client.get("/api/remote")).json())["relays"]
+    away = gateway[0]["away_status"] = with_decoys(None, None)
+    kept = {"listed": True, "refused": False, "total": 12, "last": NOW - 60}
+    away["relays"][0]["decoy"] = {**kept, "used": None, "hash": "never shown"}  # all of them marked seen
+    away["relays"][1]["decoy"] = {"lost": True}
+    assert [row["decoy"] for row in call(go)] == [kept, {"lost": True}]
+
+    clock = [NOW]
+    data = DashboardData(store, staging, route=remote_route.RouteCache(clock=lambda: clock[0]))
+    lost = {"relay": TRAVEL, "name": TRAVEL[:4], "host": f"{TRAVEL[:4]}.example.com", "why": "lost"}
+    panel = data.machines(NOW)
+    assert (panel["decoys_used"], panel["decoys_off"]) == ([], [lost])
+    away["relays"][0]["decoy"]["refused"] = True
+    for connected in (True, False):
+        away["relays"][0]["service"]["connected"] = connected
+        clock[0] += 11
+        found = data.machines(NOW)
+        assert [n["why"] for n in found["decoys_off"]] == (["refused", "lost"] if connected else ["lost"])
+        assert (machines.fingerprint(found) != machines.fingerprint(panel)) is connected
+
+
 def test_the_hash_and_seen_go_to_the_gateway(gateway, lan):  # noqa: F811
     replies, asked = gateway
     replies["relay_decoy"] = replies["decoy_seen"] = {"ok": True}

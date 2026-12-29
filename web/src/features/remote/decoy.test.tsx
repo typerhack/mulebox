@@ -8,7 +8,7 @@ import { tokenStore } from "../../lib/api";
 import type { DecoyUsed, Relay } from "../../lib/relays";
 import type { RemoteBody } from "../../lib/remote";
 import { TipProvider } from "../../ui/Tip";
-import { decoyNotices } from "./decoyNotices";
+import { decoyNotices, decoyOffNotices } from "./decoyNotices";
 import { RelayRow } from "./RelayRow";
 
 const NOW = Date.now() / 1000, HASH = "ab".repeat(32);
@@ -42,12 +42,21 @@ describe("the notice", () => {
   });
 });
 
+describe("an alarm that went out", () => {
+  it("is to know, one a relay, and says what to do", () => {
+    const [lost, refused] = decoyOffNotices([{ relay: "first", name: "travel", why: "lost" }, { relay: "0011223344556677", name: "studio", why: "refused" }]);
+    expect([lost.group, lost.level, lost.hideable, refused.group]).toEqual(["know", "warning", true, "know"]);
+    render(<>{lost.content}{refused.content}</>);
+    expect(document.body.textContent).toMatch(/travel is no longer watched.*three dots, Watch for a break-in.*studio does not take the alarm.*install again on the VPS/);
+  });
+});
+
 describe("the hash, in the relay's menu", () => {
   const relay = (decoy?: Relay["decoy"]): Relay => ({ id: "first", name: "travel", named: true, host: "m.example.com", away: { on: false }, users: [], ...(decoy === undefined ? {} : { decoy }) });
   const row = (one: Relay) => render(<TipProvider><RelayRow body={{ installed: true } as RemoteBody} relay={one} node="build-1" now={NOW} can alone busy={false} /></TipProvider>);
   const menu = () => act(async () => { fireEvent.keyDown(screen.getByRole("button", { name: "More for travel" }), { key: "Enter" }); });
 
-  it("is taken with no code, and a code only to replace another", async () => {
+  it("is taken with a code alone, the first too", async () => {
     row(relay(null));
     await menu();
     await press("menuitem", /^Watch for a break-in/);
@@ -55,13 +64,28 @@ describe("the hash, in the relay's menu", () => {
     type(/^Hash of the decoy/, `mbh1_${HASH}`);
     expect(go().disabled).toBe(true);
     type(/^Hash of the decoy/, ` ${HASH} `);
-    refuse = { error: "remote.code_needed", message: "needs a code" };
+    expect(go().disabled).toBe(true);
+    type(/^Six digit code/, "654321");
+    refuse = { error: "remote.code_wrong", message: "that code is not right" };
     await press("button", "Watch for a break-in");
+    expect(document.body.textContent).toContain("that code is not right");
     refuse = null;
     type(/^Six digit code/, "123456");
-    await press("button", "Replace it");
-    expect(sent).toEqual([["decoy", { relay: "first", hash: HASH }], ["decoy", { relay: "first", hash: HASH, code: "123456" }]]);
+    await press("button", "Watch for a break-in");
+    expect(sent.map(([, body]) => body)).toEqual(["654321", "123456"].map((code) => ({ relay: "first", hash: HASH, code })));
     expect(screen.queryByLabelText(/^Hash of the decoy/)).toBeNull();
+  });
+
+  it("leaves every use on the row, whoever marked it seen", () => {
+    expect(row(relay({ listed: true, total: 12, last: NOW - 60 })).container.textContent).toMatch(/Decoy used 12 times, last (today|yesterday)/i);
+  });
+
+  it("says that an alarm went, or that the relay does not take it", async () => {
+    for (const [decoy, words] of [[{ lost: true }, /no longer watched/], [{ listed: false, refused: true }, /does not take it/]] as const) {
+      row(relay(decoy)); await menu();
+      expect(screen.getByRole("menuitem", { name: /^Watch for/ }).textContent).toMatch(words);
+      cleanup();
+    }
   });
 
   it("is not offered with an older gateway, nor alarms where none is set", async () => {

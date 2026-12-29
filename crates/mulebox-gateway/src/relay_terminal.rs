@@ -10,6 +10,8 @@ use mulebox_gateway::{Error, always, decoy, now, relay_link, relays};
 
 const BY: &str = "the gateway's user on the node";
 const TOLD: &str = "if the decoy token on its VPS is ever used, the dashboard tells you";
+const LOST: &str = "this relay had an alarm for a break-in (a decoy on its VPS) and is no longer watched: the line \
+                    given had no hash of one. Give it with `relay decoy`, from `mulebox relay install` on the VPS";
 
 /// Runs the words after `relay`; None when they are not a command.
 pub fn run(dir: &Path, words: &[&str]) -> Option<ExitCode> {
@@ -53,6 +55,10 @@ pub fn run(dir: &Path, words: &[&str]) -> Option<ExitCode> {
             }
             if decoy::split(token.trim()).1.is_some() {
                 println!("{TOLD}");
+            }
+            let all = relays::load(dir, now()).unwrap_or_default();
+            if (all.iter()).any(|r| r.config.url == url && decoy::lost(dir, r)) {
+                eprintln!("{LOST}");
             }
             ExitCode::SUCCESS
         }

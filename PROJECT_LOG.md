@@ -9,6 +9,12 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.220.1 - 2026-12-29 - patch
+- Fixed, from a security review of the VPS alarm (no way in found): setting it takes the owner's code, the first time too; root follows no link in the
+  relay's folder; the page keeps showing that the token was used after Seen, and says when a relay lost its alarm
+- Fixed: `relay install --expect` refused the owner's own plan when it was made without root. The digest covers the sudo rule's text and the
+  certificate's name in each case
+
 ## 1.220.0 - 2026-12-29 - minor
 - An alarm for a relay's VPS: `relay install` leaves a token there that no machine has; when somebody shows it, the gateway turns them away and the
   dashboard says under To answer that the VPS was broken into, when, from where and what to do. `relay home add` prints one line with all a node

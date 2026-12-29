@@ -2,12 +2,12 @@
 // the node's dashboard until seen, and back when it is used again. It stops nothing by itself, as whoever
 // holds the VPS could otherwise shut the owner out.
 
-import { Siren } from "lucide-react";
+import { Siren, TriangleAlert } from "lucide-react";
 import { useState } from "react";
 
 import { tokenStore } from "../../lib/api";
 import { dayTime } from "../../lib/format";
-import type { DecoyUsed } from "../../lib/relays";
+import type { DecoyOff, DecoyUsed } from "../../lib/relays";
 import { useStore } from "../../lib/store";
 import { decoySeen } from "../../state/remote";
 import { Button, LinkButton } from "../../ui/Button";
@@ -46,3 +46,15 @@ function Used({ used }: { used: DecoyUsed }) {
 
 export const decoyNotices = (all: DecoyUsed[]): Notice[] => all.map((used) => ({
   id: `decoy:${used.relay}`, group: "answer", level: "danger", Icon: Siren, content: <Used used={used} /> }));
+
+const OFF: Record<DecoyOff["why"], [(name: string) => string, string]> = {
+  lost: [(name) => `${name} is no longer watched for a break-in.`,
+    "It had an alarm, a decoy token on its VPS, and the token's hash is gone from the node: a home token was given alone, or an older mulebox wrote the relay's settings. Give the hash again: the relay's three dots, Watch for a break-in."],
+  refused: [(name) => `${name} does not take the alarm for a break-in.`,
+    "Nobody is told if its VPS is broken into. Another node there may have given the same hash. Run the relay's install again on the VPS and give the hash it names for this node: the relay's three dots, Watch for a break-in."],
+};
+
+// An alarm that went out by itself, under To know.
+export const decoyOffNotices = (all: DecoyOff[]): Notice[] => all.map(({ relay, name, why }) => ({
+  id: `decoy-off:${relay}:${why}`, group: "know", level: "warning", hideable: true, Icon: TriangleAlert,
+  content: <NoticeBody head={OFF[why][0](name)} rest={OFF[why][1]}><LinkButton href="#/remote">Open Remote access</LinkButton></NoticeBody> }));

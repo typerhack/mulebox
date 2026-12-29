@@ -1047,16 +1047,25 @@ Fix (the owner): upgrade the node (`mulebox setup <host>`).
 
 ### The dashboard says "Somebody used the decoy token from ...'s VPS"
 
-**Why.** `relay install` puts a token on the VPS that no machine of yours has, in a file only root reads. Somebody showed it to the relay, so they
-were root on that VPS, or hold a copy or backup of its disk. It let nobody in, and mulebox stopped nothing.
+**Why.** `relay install` puts a token on the VPS that no machine of yours has, in a file only root reads. Somebody showed it to the relay, so they most likely
+were root on that VPS, or hold a copy or backup of its disk; or the relay itself was changed and makes it up. It let nobody in, and mulebox stopped nothing.
 
 **Confirm.** Did you try the token yourself, or restore or scan that VPS's disk? Else take the VPS as broken into. Remote access, Audit log
 has a line for it (at most one a minute, fewer when it goes on); `journalctl -u mulebox-gateway` on the node has the same.
 
 **Fix (the owner).** Turn that relay off, set the VPS up anew, then remove the relay and add it with its new line: [relay.md, A
-decoy](relay.md#a-decoy). **Seen** puts the notice away until the token is used again.
+decoy](relay.md#a-decoy). **Seen** puts the notice away until the token is used again; the relay's row keeps the number.
 
-### Watch for a break-in says "Set, but not in use"
+### A relay "is no longer watched for a break-in"
+
+**Why.** It had a decoy, and the node has its hash no more: `relay set` was given a home token without the part after the second `_`, or an older
+mulebox, put back for a while, wrote the relay's settings.
+
+**Confirm.** Remote access, Audit log: the relay set again after the hash was taken; or an upgrade of the gateway that was put back.
+
+**Fix (the owner).** Run `relay install` again on the VPS, which names the hash, and give it: the relay's three dots, Watch for a break-in.
+
+### A relay "does not take the alarm for a break-in", or Watch for a break-in says "Set, but not in use"
 
 **Why.** The node is not connected to that relay, or the relay closed the line when it heard the decoy: another home on the same relay gave the same
 hash, or the node lists over 256 tokens. The node then goes on without the decoy, so remote access works.

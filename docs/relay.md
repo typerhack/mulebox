@@ -276,13 +276,15 @@ only and gives no right in mulebox.
 ## A decoy
 
 `relay install` puts one more file on the VPS, `/var/lib/mulebox-relay/device-backup.json` (in Docker, in the volume `mulebox-relay`), which only
-root can read. It holds a token like a dev machine's, which **no machine of yours has** and which opens nothing. If anybody uses it, they
-took it from that VPS, and your node's dashboard says so under Notices, To answer: when, how often and from which address.
+root can read. It holds a token like a dev machine's, which **no machine of yours has** and which opens nothing. If anybody uses it, your
+node's dashboard says so under Notices, To answer: when, how often and from which address. Most likely they read it on that VPS; else they have a
+copy or backup of its disk, or the relay itself was changed and makes it up. The relay's row keeps the number of uses, also after **Seen**.
 
 A new relay needs nothing for it: the line `relay home add` gives has both. For a relay installed before this:
 
 1. On the VPS, [upgrade the relay](#upgrading-the-relay-the-user). Install ends with `the hash for home: ...`, and says it again each time it runs.
-2. On the node's dashboard, Remote access, the relay's three dots, **Watch for a break-in**: paste the hash. It is no secret. Or at the node's
+2. On the node's dashboard, Remote access, the relay's three dots, **Watch for a break-in**: paste the hash and type your code. The hash is
+   no secret; the code is there so that nobody else sets a false one. Or, with no code, at the node's
    terminal, where it is asked: `sudo -u mulebox-gateway /usr/local/bin/mulebox-gateway --store /var/lib/mulebox-gateway relay decoy` (`--name
    studio` for a relay that is not the first).
 
@@ -296,13 +298,17 @@ A new relay needs nothing for it: the line `relay home add` gives has both. For 
 Your jobs and files were not open to the intruder: the relay sees only sealed bytes. They could see when your machines connect and from
 where, and stop the relay.
 
+**When To know says that a relay is no longer watched**, its hash is gone: a home token was given alone, or an older mulebox wrote the relay's
+settings. When it says that a relay **does not take the alarm**, another node there gave the same hash. Both ways: run install again on the VPS and
+give the hash it names for your home, as in 1 and 2.
+
 **What silence does not prove.** No notice does not mean that nobody was in. The decoy works only while the relay runs and your node is connected to
 it. mulebox is open source, so a careful intruder knows this file and leaves it alone, or changes the relay so that it tells nothing. It is one more
 alarm, not a guard: keep the VPS up to date all the same.
 
 It never stops or locks anything by itself, as whoever holds the VPS could then shut you out with it. Trying the token yourself, or a
-backup tool that does, raises the notice as well: **Seen** puts it away until it is used again. The file stays as long as the homes do; `uninstall
---purge` removes it with them.
+backup tool that does, raises the notice as well: **Seen** puts it away until it is used again. Each home has a token of its own, which goes with
+`relay home remove`; `uninstall --purge` removes the file.
 
 ## 8. What the agent reports
 

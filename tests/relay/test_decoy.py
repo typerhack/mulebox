@@ -70,8 +70,13 @@ def test_one_line_holds_the_homes_token_and_its_own_hash(place):
     other = homes.add(vps, "home-b").rsplit("_", 1)[1]
     assert other != digest(first) and [digest(t) for t in tokens(file)] == [digest(first), other]
     homes.remove(vps, "home")
-    assert homes.add(vps, "home-c") == line, "it waited for the next home"
-    assert decoy.hashes(vps, ["home-c", "home-b"]) == {"home-c": digest(first), "home-b": other}
+    third = homes.add(vps, "home-c").rsplit("_", 1)[1]
+    assert third not in (digest(first), other), "the relay may still be told the old one"
+    assert decoy.hashes(vps, ["home-c", "home-b"]) == {"home-c": third, "home-b": other}
+    homes.remove(vps, "home-b")
+    homes.remove(vps, "home-c")
+    (last,) = tokens(file)
+    assert homes.add(vps, "home").endswith("_" + digest(last)) and digest(last) not in (digest(first), other, third)
 
 
 def test_it_stays_until_purge(place):
@@ -128,6 +133,56 @@ def test_without_root_the_plan_says_it_may_be_made(vps, pem, monkeypatch):
         assert "only if there is none" in step.why and step.maybe
     finally:
         state.chmod(0o700)
+
+
+def test_only_roots_own_file_is_taken(vps, pem, monkeypatch):
+    given = {"name": NAME, "cert": pem[0], "key": pem[1]}
+    run(vps, **given)
+    monkeypatch.setattr(decoy, "OWNER", os.getuid() + 1)  # the relay's user wrote one with our mode
+    assert decoy.hashes(vps, ["home"]) == {}
+    assert [s.kind for s in plan(vps, **given).steps] == ["decoy"]
+
+
+def test_root_is_not_led_out_of_the_relays_folder(vps, pem, monkeypatch):
+    """The relay's user swaps what root wrote for a link, at the worst time."""
+    given = {"name": NAME, "cert": pem[0], "key": pem[1]}
+    run(vps, **given)
+    file, other = vps.layout.at(f"{paths.STATE}/{decoy.FILE}"), vps.layout.root / "shadow"
+    file.unlink()
+    other.write_text("secret")
+    other.chmod(0o640)
+    synced = os.fsync
+
+    def swap(fd):
+        synced(fd)
+        for temp in file.parent.glob(f".{decoy.FILE}.*"):
+            temp.unlink()
+            temp.symlink_to(other)
+    monkeypatch.setattr(os, "fsync", swap)
+    run(vps, **given)
+    assert (stat.S_IMODE(other.stat().st_mode), other.read_text()) == (0o640, "secret")
+    monkeypatch.setattr(os, "fsync", synced)
+    assert file.is_symlink() and decoy.hashes(vps, ["home"]) == {}, "never followed after either"
+
+
+def test_what_was_not_read_as_roots_own_is_not_put_back(vps, pem):
+    given = {"name": NAME, "cert": pem[0], "key": pem[1]}
+    run(vps, **given)
+    file, other = vps.layout.at(f"{paths.STATE}/{decoy.FILE}"), vps.layout.root / "shadow"
+    other.write_text("secret")
+    vps.answers["nginx -t"] = [Done(0), Done(1, err="bad"), Done(0)]
+    for link in (True, False):
+        file.unlink()
+        if link:
+            file.symlink_to(other)
+        else:
+            file.write_text("theirs")
+            file.chmod(0o644)
+        with pytest.raises(RelayError):
+            run(vps, port=9000 + link, **given | {"cdn": "cloudflare"})
+        assert not file.is_symlink() and not file.exists()
+        file.write_text("x")
+        vps.answers["nginx -t"] = [Done(0), Done(1, err="bad"), Done(0)]
 
 
 @pytest.mark.parametrize("bad", ["link", "open", "text", "empty"])

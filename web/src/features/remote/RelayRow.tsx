@@ -5,6 +5,7 @@
 import { CircleCheck, CircleDashed, Clock, Cloud, Infinity as Always, KeyRound, Laptop, LifeBuoy, LoaderCircle, MoreVertical, Pencil, RouteOff, Server, Siren, Timer, Trash2, Unplug, Users, type LucideIcon } from "lucide-react";
 import { useId, useState } from "react";
 
+import { dayTime, plural } from "../../lib/format";
 import type { Pick } from "../../lib/howLong";
 import { rowSays, stopsSooner, type RowLook } from "../../lib/relayRow";
 import { backupUsers, bodyOf, ownUsers, type RelayRow as Relay } from "../../lib/relays";
@@ -82,7 +83,9 @@ function Rename({ relay, onDone }: { relay: Relay; onDone: () => void }) {
 }
 
 const watched = ({ decoy }: Relay) => (!decoy ? "A decoy token on its VPS tells you when somebody uses it."
-  : decoy.listed === false ? "Set, but not in use: the relay is off, or would not take it." : "On: you are told when the decoy token on its VPS is used.");
+  : decoy.lost ? "It had an alarm and is no longer watched: give the hash again."
+  : decoy.refused ? "Set, but not in use: the relay does not take it."
+  : decoy.listed === false ? "Set, but not in use: the relay is off." : "On: you are told when the decoy token on its VPS is used.");
 
 interface Props { body: RemoteBody; relay: Relay; node: string; now: number; can: boolean; alone: boolean; busy: boolean; onUses?: () => void }
 
@@ -126,7 +129,8 @@ export function RelayRow({ body: whole, relay, node, now, can, alone, busy: else
       <div className="rly-top">
         <Cloud aria-hidden className="size-icon" />
         <span className="grid min-w-0"><b id={id} className={cx("font-semibold wrap-anywhere", !relay.named && "font-mono")}>{relay.name}</b>
-          {named && relay.host && relay.host !== relay.name && <span className="font-mono text-sm text-ink-2 wrap-anywhere">{relay.host}</span>}</span>
+          {named && relay.host && relay.host !== relay.name && <span className="font-mono text-sm text-ink-2 wrap-anywhere">{relay.host}</span>}
+          {Boolean(relay.decoy?.total) && <span className="text-sm text-ink-2">Decoy used {relay.decoy!.total === 1 ? "once" : plural(relay.decoy!.total!, "time")}{relay.decoy!.last ? `, last ${dayTime(relay.decoy!.last, now)}` : ""}</span>}</span>
         <p className="rly-say" role="status"><Icon aria-hidden className={cx("status-icon mt-hair size-icon-s flex-none", tone)} />
           <span><b className="font-semibold">{says.word}</b> <span className="num text-ink-2">{says.more}</span></span></p>
         <Uses relay={relay} node={node} alone={alone} />

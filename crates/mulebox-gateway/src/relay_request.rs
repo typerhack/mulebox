@@ -138,7 +138,7 @@ pub fn run(
             let relay = asked(store, parse::<Named>(line)?.relay.as_deref(), now)?;
             // Told without what was sent, which may be a token.
             let ask = serde_json::from_str(line)
-                .map_err(|_| invalid("a decoy takes its hash, and a code to replace another"))?;
+                .map_err(|_| invalid("a decoy takes its hash and a code"))?;
             decoy::give(store, &relay, &ask, by, now, s)?;
             away::status(store, now, s)?
         }

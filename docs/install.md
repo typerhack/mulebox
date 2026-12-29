@@ -1184,7 +1184,8 @@ sudo systemctl daemon-reload && sudo systemctl enable --now mulebox-gateway
 - `relay set` is the first relay. `relay add --name studio --url wss://relay.example.net` adds another beside it, from the same prompt for its own
   token, and the dashboard says who uses which ([More than one relay](away.md#more-than-one-relay)).
 - `relay decoy` (`--name studio` for another than the first) takes the hash of the [decoy](relay.md#a-decoy) on the VPS of a relay set before there was
-  one. The line of `relay home add` brings it with the home token.
+  one. The line of `relay home add` brings it with the home token. It asks no code, as the gateway's user holds the store itself; the
+  dashboard always does. `relay set` with a home token alone says so when it takes an alarm away.
 - `relay set` asks for the home token at the terminal, with nothing shown as you type (or reads
   it from stdin); it is never on a command line, in a log or in an answer, and lives only in the
   gateway's store (`relay.json`, mode 0600). Set the first relay **before pairing**: a device gets its

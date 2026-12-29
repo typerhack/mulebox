@@ -24,7 +24,7 @@ Program = Callable[[], bytes]
 
 
 @dataclass
-class _Before:
+class Before:
     path: Path
     exists: bool
     link: str | None = None
@@ -120,9 +120,9 @@ def write(here: Path, body: bytes | str, mode: int) -> None:
     try:
         with os.fdopen(fd, "wb") as out:
             out.write(body)
+            os.fchmod(out.fileno(), mode)  # by path it could be led elsewhere, in a folder not root's
             out.flush()
             os.fsync(out.fileno())
-        os.chmod(temp, mode)
         os.replace(temp, here)
     except BaseException:
         Path(temp).unlink(missing_ok=True)
@@ -134,15 +134,15 @@ def _own(system: System, here: Path, owner: str, group: str) -> None:
         shutil.chown(here, owner or "root", group or owner or "root")
 
 
-def snapshot(here: Path) -> _Before:
+def snapshot(here: Path) -> Before:
     if here.is_symlink():
-        return _Before(here, True, link=os.readlink(here))
+        return Before(here, True, link=os.readlink(here))
     if here.is_file():
-        return _Before(here, True, body=here.read_bytes(), mode=here.stat().st_mode & 0o777)
-    return _Before(here, False)
+        return Before(here, True, body=here.read_bytes(), mode=here.stat().st_mode & 0o777)
+    return Before(here, False)
 
 
-def _restore(before: _Before) -> None:
+def _restore(before: Before) -> None:
     here = before.path
     if here.is_symlink() or here.is_file():
         here.unlink()
@@ -156,7 +156,7 @@ def _roll_back(done, system: System, web_check, web_reload) -> str:
     failed = []
     for step, before in reversed(done):
         try:
-            if isinstance(before, _Before):
+            if isinstance(before, Before):
                 _restore(before)
             elif step.kind == "folder" and before[0]:
                 here = system.layout.at(step.path)

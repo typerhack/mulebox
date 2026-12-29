@@ -334,7 +334,12 @@ pub fn remove(store: &Store, id: &str, by: &str, now: Now) -> Result<(), Error> 
 pub fn drop_files(store: &Store, id: &str) -> Result<(), Error> {
     lock::clear(store, id)?;
     store.remove(&file(id, relay_link::FILE))?;
-    for name in [crate::serve::hello::WORKED, decoy::USED, decoy::SEEN] {
+    for name in [
+        crate::serve::hello::WORKED,
+        decoy::USED,
+        decoy::SEEN,
+        decoy::WATCHED,
+    ] {
         store.remove(&file(id, name))?;
     }
     if id != FIRST {
