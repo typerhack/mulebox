@@ -5690,6 +5690,314 @@ prints what that server must pass on (relay/other.py), and `relay check` finds w
 closed to a domain of the owner's own: a page that steers a node, open on the internet behind a password, is what the
 relay is there to avoid. The relay or a VPN is the way.
 
+### The relay, controlled from anywhere (M36)
+
+Design note, 2026-12-29. Not built. It covers M36.2, M36.4 and M36.5; M36.1 (`sudo mulebox`, `relay on --for`) comes first.
+
+**The rule (the owner, 2026-12-29).** The relay only passes sealed messages between a dev machine and the node. It holds no key to them, and
+never makes, reads or changes a command. Everything is controlled from a dev machine, on a page it serves to itself at 127.0.0.1.
+
+**Considered and dropped (the owner, 2026-12-29)**: a page on the VPS, for a phone, to start and stop the relay (M36.3) and to change node
+settings with a passkey (M36.8). It would put a sign-in on the internet, on the machine trusted least, for what a dev machine does already; and
+as a phone does not show what a passkey signs, a broken-into VPS could have another change confirmed than the one it shows.
+
+**What that costs.** With no dev machine at hand, the owner can stop the relay only by ssh to the VPS (`sudo mulebox relay off`), from any
+device that holds a key to it. What limits that is time: a relay started for 8 hours stops by itself, also with the node's lock always
+open. "Until I turn it off" has no such limit. So a time is what the page offers first, and beside the other choice it says: "Only a dev machine or ssh
+to the VPS can stop it."
+
+**For the owner.** Decided items with a real problem, each with a recommendation; nothing below is changed silently.
+1. **Always connected gives up the gateway's lock.** Until now that lock was the one that counts, and it ended by itself. With it
+   always open, what keeps others out is each device's certificate, its projects and the walls around its jobs. Stopping the relay
+   acts on the VPS, the part trusted least: a broken-into VPS can say "off" and stay on. Recommended: accept it, as such a VPS still
+   holds no certificate. The page and the docs say what Stop is: it shuts the relay, it does not lock the node.
+2. **Starting the relay asks no code, so a stolen dev machine can undo a Stop.** Its ssh key to the VPS and the sudo rule are enough, and while the
+   relay is off the node is out of reach, so nobody can check a code. Until now the gateway's lock stood behind that; always connected takes
+   it away. Recommended: accept it, as the way to shut such a machine out is to revoke it, or to take its key off the VPS, and the docs say
+   so. Whoever wants the code behind every start keeps away mode with a time in place of always connected.
+3. **A new relay from the dashboard needs its home token typed there**, against today's rule that only the gateway's user gives it.
+   The token lets its holder take the home's place at the relay, so cut the node off, and read nothing. Recommended: allow it with
+   the 2FA code, never shown again; the terminal stays the other way.
+4. **A dev machine's trust still ends**: 90 days after pairing, 30 unused, and pairing is at home only. "Always" is the node's side.
+   Recommended: keep it, and say it 14 days before, on the machine and under To know.
+
+#### What each part can do
+
+| Part | Can | Cannot |
+| --- | --- | --- |
+| The node's dashboard, at home (M36.2) | open and shut the gateway's lock for a time or always, with the code to open; say whether the relay answers and until when it runs | start or stop the relay: the node has no way into the VPS and gets none |
+| The dev machine's own page, 127.0.0.1 | from away: this machine's permissions, with a code for more; at home also the gateway's lock; anywhere: start and stop the relay, over the user's ssh | from away: pair, open the lock, change another device's permissions |
+| The VPS | pass sealed bytes | sign anyone in; see a job, project or device's key; make or change a command |
+| `mulebox away`, a dev machine at home | both locks, as today | from away: only the relay, over ssh to the VPS |
+
+Rows added to Who could attack, and what they get:
+
+| Attacker | Gets | Closed by |
+| --- | --- | --- |
+| Someone who finds the relay's name | the web server's plain 404, for every address, as today | nothing there says mulebox, or takes a sign-in |
+| A broken-into VPS | the relay switched, a page of its own making, who connects and when | nothing on it opens the node; mulebox has no page there, and the docs say so |
+| A stolen dev machine, always connected | its device rights at any hour | revoke; its key off the VPS; trust running out |
+| A second relay's owner or intruder | what the first one's gets, for those who use it | a token per device and relay, so no relay can pose as a device at another |
+
+#### Always connected, and on from the dashboard (M36.2)
+
+- **One lock, one value**: off, on until a time, or always. `always.json` (`since`, `by`) stands beside `away.json`, and writing one
+  removes the other, so the last word wins and `away on --for 8h` ends always connected in 8 hours, which the command says. A file of
+  its own, not a far-off `until`: the 7 days stay the most a time may be, and an older gateway put back by a failed upgrade knows no
+  such file and stays shut.
+- **Requests**: `always_on` takes the 2FA code as `away_on` does; `away_off` ends both with none. The audit log gets `always_on`, the
+  settings history the setting `away` with the value `always`. `away_status` answers `away: true`, `until: null`, `always: true`. An
+  older dev machine then leaves the relay running, as it should, but prints the present time as the end, until it is upgraded.
+- **The default**: `relay set` on a store that has no relay turns it on, as the gateway's own user runs it at a terminal
+  (`--for-a-time` leaves it off). A gateway that has a relay keeps what it had; the page offers always connected once, with one code.
+- **After a restart** nothing is needed: the service reads the file and dials.
+- **When the relay is off** the gateway goes on trying: 1, 2, 4 s up to a minute, with jitter as today, so the node is back within
+  about a minute of Start. The journal gets a line when the reason changes, not at each try. Closed with 4001 (another gateway with the
+  same token took its place), it waits the full minute, or two such would throw each other out every second.
+- **Said rightly**: a stopped relay and an unknown token both answer 404, on purpose, so the gateway cannot tell them apart. It
+  says "the relay is off, or no longer knows this node", and "off" first when this token has worked before.
+- **Wrong codes from away** count for the device that sent them, not under `home`, where they would lock the owner out. As a stolen
+  machine now has all day to guess, each lock-out in a row lasts twice as long, 15 minutes up to a day, until a right code.
+- **The dashboard's steps.** 1. Pick the relay and how long. 2. `relay_probe`: the gateway dials with its token, hears the hello, closes,
+  and lists no device, so nobody gets in; not while it is connected, as it would replace that line. This is the one time the gateway
+  dials while shut, only when asked, and only to a relay set before. 3. The code. 4. Up to 20 s for the line. If the
+  probe fails, no code is spent and the page says: "The relay is off, and the node cannot start it: `mulebox dashboard open --relay`
+  on a dev machine can", with one other choice, "Turn on anyway: the node connects once the relay runs". If step 4 fails, the lock goes back to
+  what it was, and the page names the step.
+- **How long the relay runs** is the relay's to know. Its hello says it (Versions, below), so the page can write "the relay stops at 13:00,
+  before your 21:30". `mulebox away on --always` on a dev machine sets both sides.
+- **The LAN first** is unchanged (client/route.py): each command tries the node's ssh and only then a relay.
+
+**The relay's own end time** is apart from the node's lock. There is one, `until`, whoever sets it, and the last word wins:
+
+| Said by | Until | Back when the VPS restarts |
+| --- | --- | --- |
+| Start for a time, 5 minutes to 7 days: the page, `away on --for`, `relay on --for` | that time | as it was with the `nodes` mark, else no |
+| Start until turned off: the page, `away on --always`, `relay on` | none (`no end`, a new word on the `until` command) | yes; after `relay on` alone no, as today |
+| Stop: the page, `away off` (at home it leaves the relay on for nodes in other places, as today), `relay off` | - | no |
+| `remote nodes on` | left | yes; while its mark is there no time stops the relay, as today, and the page says so |
+
+#### Several relays (M36.4)
+
+- **The store.** The first relay keeps its files where they are: `relay.json`, `away.json`, `always.json`. Each further one has a folder,
+  `relays/<id>/`, with the same three files, read by the same code; `relay.json` gets a `name`. An older gateway put back sees the first
+  relay alone and works on. The nodes' switch stays one; it holds the relays that far nodes use.
+- **One line each**: control.rs runs once per relay, with its own backoff and error. Limits stay per device, over all relays together. A session
+  ends when the lock of the relay it came by does.
+- **Who uses which**: `relays` on a device or node, `[first, backup]`, set by the owner; none means the first relay. A relay is told only the
+  tokens of those who use it. Adding a relay, or giving a device a relay whose lock is open, takes the code; taking away takes none.
+- **Tokens**: one per device and relay (`relay_hashes`, beside today's `relay_hash`). An older gateway that writes the table drops them, and
+  they are asked for again.
+- **How a paired device learns of one**: a message `relays`, which the gateway answers itself over the inner TLS, for the device of the session
+  alone: names, addresses, order, and a new token for each relay the device says it has none for. The client asks once a day and after
+  `relay.refused`. At home the same goes over the owner's ssh with the pairing's lines. If the first relay is gone before
+  a device heard of the second, it learns it at home.
+- **The client**: `relays.json` in `~/.mulebox/remote/`, with `relay.json` kept as the first for an older mulebox-link. The LAN is tried first and
+  alone, so a node that answers at home costs nothing more. Then the picked relay; the backup at once on a 404 or 503, or after 3 s without an
+  answer. The one that worked is used for 10 minutes, then the picked one is tried again beside it. A 429 or a refusal by the gateway
+  never goes to the backup: another road would not change it. A request that may have reached the node is not sent again by the other relay.
+- **Other people's muleboxes** stay out. Nothing here stands in their way: a relay knows homes and tokens, never owners, and ids are random.
+
+#### A permission asked for where the person is (M36.5)
+
+- **What happens.** The coordinator refuses the compose job as now and keeps the question; the reply carries `ask: <id>` beside
+  `remote.compose_refused`. The client writes the fix from it: `mulebox dashboard open --ask <id>`, which works at home and away, and at
+  home the plain link too, `http://<node>:<port>/#/ask/<id>`. Away there is no plain link: the page a dev machine serves needs a pass good for a
+  minute, which the command makes. An older client prints today's fix.
+- **The page** `#/ask/<id>` is that one question: "alice-laptop wants to run compose jobs of example-app from away", what it allows, a code field,
+  Allow and Decline. The same row stands under To answer. At home Allow goes through `/api/remote/projects`, from away through
+  `remote_change` (below); either way the gateway takes the code.
+- **How it is kept**: `coordinator/permission_asks.py`, a small table of its own. setting_asks.py does not fit: it is a node's setting, with values, one
+  answer for many, and "Allow, and record it", which must never apply here. An ask holds the kind, the device's fingerprint and name from its
+  certificate, the project, when first and last asked, how often, and its answer. Nothing the device wrote is in it, so it cannot
+  put words before the owner.
+- **No flood**: one row for each device, project and kind; asking again only moves its time. The project must be on the device's list already, so
+  the list is the limit. It ends 7 days after it was last asked. Declined, the same is refused for 7 days, and the agent is told so.
+- **The link has no power**: the id only says which question to show. It needs the dashboard as always, and Allow needs the code. An answered or
+  ended one says that. Whether it is allowed is read from the gateway's table, so a yes given elsewhere closes it.
+
+**Giving it from away.** Today a project can be added from away with one code, a compose permission cannot.
+
+| | Adding a project, today | A compose permission |
+| --- | --- | --- |
+| A stolen dev machine, no code | nothing | nothing |
+| Stolen with the phone | jobs of its own making, walled, in one container; that project's logs and files | the same, with services and builds: the node's Docker engine runs them behind compose_walled.py's rules |
+| A program on the dev machine that sees one code typed | can spend it first, on a project of its choice | can spend it first, on compose for a project of its choice |
+| If a wall has a mistake | one container's | the engine's, which is root on the node |
+
+So the code is as strong or as weak as today; what it opens is more. "At home only" helps against a stolen machine with the phone, and little
+against the program, which sees the code typed at home as well. Decided 2026-12-29 (the owner): **yes**, in this form:
+- `remote_change` (below), answered by the gateway itself: for the device's own row only, a project already on its list, one permission a
+  code. Not in `submit`, and never two permissions by one code;
+- the audit log says "from away"; the node's dashboard shows it under To know until the owner has seen it, with Take back, which asks no code.
+
+#### The Remote access page, from away
+
+Away from home this page is left out in three places: the web app shows "opens only at home" for any view not in `AWAY_VIEWS`
+(web/src/lib/away.ts), the dev machine's server has no `/api/remote` (dashboard/away/server.py), and the gateway lets a device
+send no such message (allow.rs). All three get it, each with its own list.
+
+**Two messages, `remote_read` and `remote_change`**, which the gateway answers itself and never passes on, so the node's own user sees no code.
+The device is the session's, from its certificate; a message cannot name whose permissions change. `remote_change` holds one change and at most
+one code, and takes only the changes below. The coordinator's list does not have them, and refuses them if they come.
+
+| Read, no code | Left out |
+| --- | --- |
+| this machine's row: projects, compose, paired, last used, when its trust ends | the other machines' projects and keys |
+| the lock and until when; the relays, connected since when | who set them, the settings history |
+| its own sessions and transfers, and its limits | the others' |
+| its own lines of the audit log, the newest 100 | the rest of the log |
+| its own waiting questions (M36.5) | other machines' questions |
+| the other dev machines' names and when each was last used, for the revoke below | nodes in other places |
+
+| Change | Code |
+| --- | --- |
+| Allow compose for a project on its list; add a project, by name, as `mulebox check --code` does | yes, one each |
+| Upgrade the node to a release (exists, M27.20) | yes |
+| Revoke another dev machine | yes, though it opens nothing: see below |
+| Take compose back, take a project off, both for this machine | no |
+| Decline or take back its own question | no |
+| Revoke this machine | no; the page first says that it pairs again only at home |
+| Shut the node's lock | no; the page first says that this cuts it off too, and that only home opens the lock again |
+
+**Only at home**: pairing; setting up or resetting 2FA; passwords; higher limits; opening the lock, for longer or always; a relay and its token;
+nodes in other places; another machine's permissions; the node's settings. The lock stays there as a program on a dev machine that sees one
+code typed could spend it first: from away it would then keep the way in open for good, not get one more project. Little is lost, as with
+always connected there is nothing to prolong.
+
+**A device changes its own row only**, so a stolen one cannot widen another's or read what the others work on. The one exception is Revoke, as a
+machine is lost away from home, and with the lock always open waiting to be home again is too long. It takes the code, although it gives less: a
+thief could otherwise revoke the machine that would revoke theirs.
+
+**A stolen dev machine, unlocked**: sees and sends jobs of its projects, walled, and reads their logs and files, until revoked; starts and stops the
+relay; shuts the lock, which shuts it out as well; takes its own permissions back. It gets no further project, compose, upgrade or
+revoke without a code. With the phone too, it gets those, one a code, and each shows at the node. What to do: revoke it from another machine or at
+home; with neither at hand, stop the relay by ssh and take its key off the VPS.
+
+**Wrong codes** count for the device that sent them (M36.2, above), over all relays and messages together, with today's `project_code` and
+upgrade moved to the same count. A locked-out device can still do all that needs no code, and never locks out `home` or another device.
+
+**On the dev machine**: `GET /api/remote` and `POST /api/remote/change`, guarded as a cancel is (the page's key in a header, the exact origin).
+The page draws a control only for what the answer's `may` names, and keeps no code. Its `action_token` stays empty, so no control of the
+node's own dashboard comes along.
+
+**At the node afterwards**: each change from away is under To know until seen, one row for a machine ("alice-laptop, from away: compose allowed
+for example-app"), with Take back, no code; a revoke says who asked for it and has no Take back, as only pairing brings a device back. The audit log
+keeps "from away" and the device. Revoked devices leave the Devices list for a history under it. A lock-out by wrong codes is a notice of its own.
+
+#### The relay, switched from the dev machine
+
+The dev machine's page also shows and switches the relay itself: on for a time, until turned off, off. It uses what `mulebox away` does today
+(client/away.py): the user's ssh to the VPS and the sudo rule. So it can start a stopped relay, which the node cannot.
+
+- **When the relay is off and the node is out of reach** the page must still open. Today it does, but late and with nothing to do:
+  `dashboard open` first asks the relay, up to 20 s (client/bar/page.py), the page then waits up to 15 s for the node (away/feed.py), and says
+  only that the node does not answer. `--latest-failure` does not open at all. New: `dashboard open` asks the VPS at the same time, and
+  opens at once when it says "off". In place of the empty queue stands: "The relay is off. build-1 cannot be reached from here", **Start
+  the relay**, and for how long, 8 hours picked. After Start it shows the steps: the relay runs; waiting for build-1, about a minute;
+  connected, and the queue comes by itself.
+- **If the node does not come** within 90 s: "The relay runs, but build-1 has not connected. Its own lock may be shut, which only home opens, or
+  it is off or has no internet." The page cannot know which, and says so. Then Stop is offered.
+- **Stop** stops the relay alone and leaves the node's lock as it is, so Start brings all back. It names this machine's jobs and transfers
+  that lose their connection, and says that nodes in other places are cut off too. "Shut the node's lock too" is a choice beside it while the
+  node answers: the lock first, then the relay.
+- **What it shows**: on or off by `systemctl is-active`, the end time from the relay's status file, which every user of the VPS may read. Asked
+  when the page opens, after each act, and once a minute while the node is silent and the page in sight; never while the node answers.
+- **At home** `mulebox dashboard open` opens the node's own dashboard, as today, where more can be done. `mulebox dashboard open --relay`, and
+  "Relay" in the icon's menu, open this machine's page at Remote access in both places. At home it asks the node over the LAN by the owner's
+  ssh (remote_pair.ask), so On there sets both locks as `mulebox away on` does, with the code. The page's server picks its way
+  anew for each connection, where today it is started for the relay alone.
+
+**The ssh key stays with the user's ssh.** mulebox neither reads nor copies it, and starts ssh as every command does (`BatchMode`), so an agent that
+asks for a touch or a confirmation still asks. The page sends `on` with a time or `always`, or `off`, nothing else. The VPS's name comes from
+`away.json`, set only in a terminal (`mulebox away on --vps`): a page that could name it could have ssh dial anywhere. One act runs at a
+time, and each is in the server's log.
+
+| On that machine | Can do with it |
+| --- | --- |
+| A web page from elsewhere | nothing: the Host check, no cookie from another site, the page's key it cannot read, the exact origin on every act, no frames |
+| Another user's program | nothing: the pass and secret are in files of this user's; it can only see that a port is open |
+| A program of this user's | start and stop the relay, but by ssh it could before, with no page. It can also read the page's key, ask what the page asks, and see a code typed there |
+| A browser extension that may read every site | the same as this page, a typed code included |
+
+**Codes.** Opening the lock, at home, and every change marked above need the node's code, and the node checks it. Starting and stopping the relay
+needs none. While the relay is off nobody could check one: the dev machine does not have the secret, and must not. A code field there would
+be a picture of a lock, so there is none, and the page says: "Starting the relay asks no code. It lets in only machines paired with build-1."
+What protects a start is the ssh key, and what is behind it: the certificate, and the lock where it is not always open.
+
+#### When something is wrong: the dashboards' own screens
+
+The error screens the owner approved are used in the dashboards, the node's and the dev machine's, never on the VPS. Each says what happened,
+what still works and the one thing to do. They are one component of the web app with these states:
+
+| Screen | Where | What to do there |
+| --- | --- | --- |
+| This page does not exist (an unknown address in the app, which shows the queue today) | both | to the queue |
+| Something broke (the page's own fault, or a 500) | both | load it again; what to send with a report |
+| The relay is off | dev machine | Start the relay (above) |
+| The node is not reachable: relay on and node silent, or the VPS silent too | dev machine; at home the node's page says "not connected", as today | what to check; it goes on trying by itself |
+| Too many wrong codes, until when | both | wait, or at home; what needs no code still works |
+| Updating | both, while the node upgrades itself | nothing; the page comes back by itself (M32.5) |
+| This page has closed | dev machine | `mulebox dashboard open` |
+
+A lost connection never covers a queue that was already shown: that stays, marked as old, as today. "This page has closed" is made by the server
+itself, with no script, as the app cannot load without the cookie.
+
+**Relay off, or node not reachable?** The relay's 404 cannot tell: a stopped relay, a node not connected and a token not listed all get it. So
+the dev machine's server asks the VPS over ssh whether the relay runs (`away.relay_state`, no sudo). Where the VPS is not known or does
+not answer, the screen says "build-1 cannot be reached through the relay" and both reasons, never a guess.
+
+#### A decoy on the VPS
+
+**The relay's address stays as it is**: the web server's own plain 404 for everything, the relay stopped or a wrong token included, so nobody learns
+that mulebox is there. mulebox puts no page of its own on the VPS, for errors, maintenance or an update.
+
+**A decoy token.** `relay install` makes a device token that no device has, puts it where an intruder looks (`device-backup.json` in
+`/var/lib/mulebox-relay`, root's alone) and prints its hash, which goes to the gateway beside the home token. The gateway lists it to the relay as
+a device of its own. No program of mulebox's reads that file, so whoever shows the token took it from the VPS. The relay announces it as it does any
+device; the gateway turns it away before any TLS and raises a notice, first under To answer: "Someone used a token that lies only on
+m.example.com. Take that VPS as broken into: stop the relay, install the VPS anew, change its tokens." One notice, with a count and the last time
+and address. The relay needs no change.
+- **It gives nothing away.** Without a login on the VPS there is nothing to see: the file is on no address and in no page, only root reads it, and any
+  other token gets the same plain 404. Whoever shows the decoy gets the 503 any device gets that the node turns away, and had root there already.
+- **Its limits**: it works only while the relay runs and the node is connected; mulebox's code is public, so a careful intruder knows it and
+  leaves it alone, or keeps the relay from telling. Silence proves nothing, and the docs say so. It never locks anything by itself, or
+  whoever holds the VPS could shut the owner out with it.
+
+#### Versions
+
+- **The relay's protocol.** `ToHome` refuses unknown fields, so a field added to `hello` would cut off every gateway in use. The end time and a list
+  of `features` therefore come with `mulebox-relay-2`, whose readers pass over what they do not know. A gateway offers `mulebox-relay-2,
+  mulebox-relay-1`; an older relay already picks 1 out of such a list, and an older gateway offers 1. With 1, "until" is "not known".
+- **The relay's words**: an older relay refuses `no end`, and the client says to run `relay install`.
+- **The gateway** names `remote-page-v1`, `always-v1` and `relays-v1` in `away_status`, and to a device in the answers to `remote_read` and `relays`. An
+  older one refuses these messages by name, before any code is read (allow.rs), and the page says what to upgrade. That is why a compose
+  permission is not a field of `submit`: an older gateway strips only `project_code`, and would pass the code on to the node.
+
+#### The order to build in
+
+Each step ships alone, after M36.1, with its docs and its part of the skill.
+
+| Step | Done when | Tests |
+| --- | --- | --- |
+| **Stage 1: the dev machine's dashboard and the permission links** | | |
+| 1. The gateway's `remote_read` and `remote_change`; wrong codes per device | from a phone's hotspot a device reads its own row and allows compose with one code | another device's row; a project off the list; two changes in one; a used code; a lock-out leaves `home` alone and grows; nothing of it reaches the node's user |
+| 2. The dev machine's routes and the page from away | on the real page from away, compose allowed and taken back, and another machine revoked | no key, wrong origin; an older gateway said plainly; no code in a log; what `may` does not name is not drawn |
+| 3. The error screens in both dashboards | each seen on the real pages; with the relay off the dev machine's page says so, not "not reachable" | each state from what the server answers; the 404 with the relay on, off, and the VPS silent; a queue already shown stays; the closed page with no script |
+| 4. The question, its page and link, at home and away (M36.5); the notice at the node | a refused job's command opens the question, one code lets the next run through, and home shows it with Take back | one row for many tries; expiry; decline; an unknown id; no text of the device's |
+| **Stage 2: remote access from the dashboard** | | |
+| 5. Always connected: gateway, `away on --always`, `no end`, the 404 said rightly | after a restart of the node, and of the relay, the line is back within about a minute | the last word wins; an older store reader stays shut; backoff; 4001; each row of the end-time table |
+| 6. The relay switched from the dev machine's page | from away, with the relay off, `dashboard open` opens at once, Start brings the queue, Stop ends it | the VPS silent, no VPS known, no sudo rule, a node that never comes; no key, wrong origin; a host in the body refused; two acts at once |
+| 7. `mulebox-relay-2`, the probe, the node's dashboard (M36.2) | turned on and off on the deployed dashboard; a wrong code and a stopped relay said plainly | old and new relay and gateway in all four pairs; a failed step puts the lock back |
+| 8. Several relays in the gateway and dashboard | two relays connected at once, one stopped and the other's sessions going on | an older gateway on the new store; tokens told only where used; a lock ends its own sessions |
+| 9. Devices learn relays, the client's backup (M36.4) | two dev machines by two relays; the backup takes over | the LAN answering means no relay is dialled; 404, 503, silence, 429; no request sent twice |
+| **Stage 3: the VPS** | | |
+| 10. The decoy token | the token tried from elsewhere gives one notice at home | it never gets a session; many tries, one notice; a gateway with none set; every other address and token still the plain 404, byte for byte |
+
+Step 6 comes right after always connected: before that a started relay finds the node's lock shut, unless a timed away mode still runs, and only
+home opens it, so it would mostly start a relay to which nobody comes. Until then the "relay is off" screen of step 3 names the commands to
+run, and step 6 puts the button there.
+
 ### Left out
 
 Hole punching (it makes a way into the home network and fails on filtered networks); the

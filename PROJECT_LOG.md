@@ -9,6 +9,10 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.212.1 - 2026-12-29 - patch
+- Design note and mockups of M36, the relay controlled from anywhere: everything from the dev machine's own dashboard, the relay only passing
+  sealed messages, a permission asked for by a link, always connected, several relays; roadmap: M36.11, `mulebox off` and `on`
+
 ## 1.212.0 - 2026-12-29 - minor
 - `sudo mulebox` works on the VPS: `relay install` links the owner's mulebox where sudo looks, never over another program, and uninstall takes
   the link away. `mulebox relay on --for 3h`: the relay stops by itself; `relay status` says when (M36.1)

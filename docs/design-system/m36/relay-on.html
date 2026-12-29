@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>mulebox mockup: remote access turned on from the dashboard, always connected, several relays (M36.2, M36.4)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="../tokens.css">
+<link rel="stylesheet" href="../m33/mock.css">
+<link rel="stylesheet" href="relay-on.css">
+</head>
+<body>
+<div class="doc">
+  <div class="doc-top">
+    <div>
+      <h1>Remote access, turned on from the dashboard</h1>
+      <p class="doc-lead">M36.2 and M36.4. Today the Remote access page can only turn remote access off; turning it on is a command on a dev machine at home. This page draws it turned on from the dashboard: which relay, how long, your code, then connect; what is said when a step fails; "always connected"; and the same page with several relays.</p>
+      <p class="doc-lead">Three shapes of the page, A to C. They differ in where the act lives and in how "always connected" is asked, not in colour. Fixed and not open here: turning on asks the code, turning off never does; a failed step leaves nothing on; the top panels stay as they are. Example data; the two switches below change all three screens.</p>
+    </div>
+    <button type="button" class="btn small" id="theme"></button>
+  </div>
+  <ul class="index">
+    <li><a href="#page">1. The page</a><span class="what">A: in the route picture. B: a list of relays, a switch each. C: steps in a window.</span><span class="pick">Fable suggests B</span></li>
+    <li><a href="#wrong">2. Things going wrong</a><span class="what">Wrong code, relay off, token refused, connected and then lost.</span><span class="pick">Fable suggests: in place</span></li>
+    <li><a href="#always">3. Always connected</a><span class="what">A: one of the lengths. B: the rule, a time the exception. C: a switch of its own.</span><span class="pick">Fable suggests A's</span></li>
+    <li><a href="#mark">4. The header's mark</a><span class="what">What it says in each state, with one relay and with several.</span></li>
+    <li><a href="#several">5. Several relays</a><span class="what">The three dots of a relay, and who uses which.</span><span class="pick">Fable suggests B</span></li>
+    <li><a href="#phone">6. On a phone</a><span class="what">The main states at 390 px.</span></li>
+    <li><a href="#open">7. For the owner to decide</a></li>
+  </ul>
+
+  <section class="part" id="page">
+    <h2>1. The page, in three shapes</h2>
+    <p>Each screen is the whole Remote access page. Walk the states in order to see one turn-on from start to end, then the three ways it can fail, then on. With three relays the state is that of <code>main</code>; <code>studio</code> is always connected and <code>spare</code> is an unused backup.</p>
+    <div class="sw" role="group" aria-label="What the three screens below show">
+      <div><span class="b">State</span>
+        <button type="button" data-now="off">Off</button><button type="button" data-now="form">Turning on</button><button type="button" data-now="going">Connecting</button>
+        <button type="button" data-now="code">Wrong code</button><button type="button" data-now="down">Relay off</button><button type="button" data-now="token">Token refused</button>
+        <button type="button" data-now="timed">On for a time</button><button type="button" data-now="always">Always connected</button><button type="button" data-now="lost">Connection lost</button></div>
+      <div><span class="b">Relays</span><button type="button" data-n="1">One</button><button type="button" data-n="3">Three</button></div>
+    </div>
+
+    <section class="opt" id="a">
+      <div class="opt-head"><span class="opt-letter">A</span><h3>In the route picture</h3></div>
+      <p class="opt-idea">Today's picture stays the page: dev machines, the relay, home. The relay's box in the middle is where it is turned on. One form asks all three things at once, with the relay and a length already chosen, so only the code is typed.</p>
+      <dl class="facts">
+        <dt>Turning on</dt><dd>"Turn on" opens the form inside the relay's box. <b>Add a relay is a choice in the same form</b>, with its address and home token under it. Progress replaces the form, step by step.</dd>
+        <dt>Always</dt><dd>The last of the lengths: "Until I turn it off". Choosing it says what it means before the code is typed.</dd>
+        <dt>Several</dt><dd>One box a relay in the middle column, and each machine says which it goes through.</dd>
+        <dt>Good</dt><dd>Nothing new to learn; the picture shows what the switch opens. The lines turn solid when it is on.</dd>
+        <dt>Cost</dt><dd>The picture was drawn for one relay. With three the middle column is tall and the two lines no longer say which machine uses which relay.</dd>
+      </dl>
+      <div class="shots"><figure><div class="shot" data-screen="a"></div></figure></div>
+    </section>
+
+    <section class="opt" id="b">
+      <div class="opt-head"><span class="opt-letter">B</span><h3>A list of relays, a switch each</h3><span class="pick">Fable suggests</span></div>
+      <p class="opt-idea">The page opens with its relays as rows: name, state in words, who uses it, a switch. The switch is the whole control. On opens the row under itself for the code; off is at once. Because one relay is one row, as plain as today's line, and three are three rows with nothing else changed.</p>
+      <dl class="facts">
+        <dt>Turning on</dt><dd><b>The row is the answer to "which relay"</b>, so the form asks only how long and the code. "Add a relay" is a button of the list and opens a new row.</dd>
+        <dt>Always</dt><dd>The rule: it stays on until turned off. A time is the exception, under "Turn off by itself". (Part 3 suggests A's wording inside this shape.)</dd>
+        <dt>Several</dt><dd>The list is already the answer. Each row carries its own time, switch, users and three dots.</dd>
+        <dt>Good</dt><dd>On and off are the same control in the same place. A failure opens the row it is about. Reads well on a phone.</dd>
+        <dt>Cost</dt><dd>The route picture moves down a step, under the list. A switch that asks a code before it holds is a small surprise the first time.</dd>
+      </dl>
+      <div class="shots"><figure><div class="shot" data-screen="b"></div></figure></div>
+    </section>
+
+    <section class="opt" id="c">
+      <div class="opt-head"><span class="opt-letter">C</span><h3>Steps in a window</h3></div>
+      <p class="opt-idea">A card a relay with two controls: "Turn on for a time", and a switch for Always connected. The button opens a window that asks one thing at a time: relay, how long, code. A step that fails is the one the window goes back to.</p>
+      <dl class="facts">
+        <dt>Turning on</dt><dd>Three numbered steps, each with Next. <b>Earlier answers fold into one line with "Change"</b>. Progress is shown in the same window, which closes into a toast.</dd>
+        <dt>Always</dt><dd>Not a length: a standing switch on the card, asking the code once in a small step of its own.</dd>
+        <dt>Several</dt><dd>Cards side by side, three across at this width, stacked on a phone.</dd>
+        <dt>Good</dt><dd>One question on screen at a time. For a time and for good are plainly two different things.</dd>
+        <dt>Cost</dt><dd>Three presses where one would do, as two of the three answers are already filled in. The page is dimmed while the window is open, and on a phone it is a full screen. Two controls on a card can both mean "on".</dd>
+      </dl>
+      <div class="shots"><figure><div class="shot" data-screen="c"></div></figure></div>
+    </section>
+  </section>
+
+  <section class="part" id="wrong">
+    <h2>2. Things going wrong <span class="pick">Fable suggests: in place, as A and B</span></h2>
+    <p>The words are the same in every option; drawn here in B's row. Each says what happened, that nothing was turned on, and what to do. The code field is emptied after a refusal and the other answers are kept. In place rather than in C's window, because the fix is often somewhere else (the VPS, the app on your phone) and the page should still be readable while you go there.</p>
+    <div class="grid">
+      <figure><figcaption><b>Wrong code</b> Under the field it is about. The length that was chosen is kept.</figcaption><div data-still="e-code"></div></figure>
+      <figure><figcaption><b>The relay is off or unreachable</b> The step that failed is marked, the node's own side is closed again, and both ways to start the relay are named.</figcaption><div data-still="e-down"></div></figure>
+      <figure><figcaption><b>The home token refused</b> Only when a relay is being added. The relay is not added, so no half-made row is left in the list.</figcaption><div data-still="e-token"></div></figure>
+      <figure><figcaption><b>Connected, then lost</b> Not an error to answer: the node tries again by itself. It says since when, what does not work meanwhile, and that the time still runs.</figcaption><div data-still="e-lost"></div></figure>
+    </div>
+  </section>
+
+  <section class="part" id="always">
+    <h2>3. Always connected</h2>
+    <p>What it means, in the words every option uses: the node keeps its line to the relay open until you turn it off, a paired dev machine can reach it at any time, and it tries your home network first. The three options ask for it in three ways.</p>
+    <div class="grid three">
+      <figure><figcaption><b>A: one of the lengths</b> <span class="pick">Fable suggests</span> "Until I turn it off" is the last choice of "How long". One question, one answer to "until when", and the header's mark can always say it. Because a time and "always" can then never disagree.</figcaption><div data-still="k-a"></div></figure>
+      <figure><figcaption><b>B: the rule, a time the exception</b> The switch alone means always. "Turn off by itself" starts at Never. The fewest presses, and the least said about what was just opened.</figcaption><div data-still="k-b"></div></figure>
+      <figure><figcaption><b>C: a switch of its own</b> Beside the timed button. Shown here switched on while a timed turn-on runs: the code is asked once, and it then outlasts the time.</figcaption><div data-still="k-c"></div></figure>
+    </div>
+    <dl class="facts">
+      <dt>A new relay</dt><dd>Set up with <code>mulebox remote setup</code>, it starts as always connected, as decided. The page then opens on "Always connected" with its Turn off.</dd>
+      <dt>An existing one</dt><dd>Stays as it is until the owner chooses "Until I turn it off" once, with the code. After that, turning it on again remembers the last choice.</dd>
+    </dl>
+  </section>
+
+  <section class="part" id="mark">
+    <h2>4. The header's mark <span class="pick">One answer</span></h2>
+    <p>The mark keeps its picked shape (M27.10, words in the bar) and its place before the notices mark. On a phone it is the icon alone, as today.</p>
+    <div data-still="marks"></div>
+  </section>
+
+  <section class="part" id="several">
+    <h2>5. Several relays <span class="pick">Fable suggests B</span></h2>
+    <p>Set the switch in part 1 to "Three" to see each option with three relays. Two things are the same in all of them: the rare acts of a relay behind its three dots, and one place that says which machine uses which relay. No relay knows of another; a backup is used only when a machine's own relay does not answer.</p>
+    <div class="grid">
+      <figure><figcaption><b>A relay's three dots</b> Lengthening the time and "Keep always connected" ask the code; the rest do not. Removing asks first.</figcaption><div data-still="m-menu"></div></figure>
+      <figure><figcaption><b>Who uses which</b> Opened from the three dots, and the same list as a column on the Devices tab. A machine's relay is the owner's pick; "None" is a true choice for the backup.</figcaption><div data-still="m-who"></div></figure>
+    </div>
+  </section>
+
+  <section class="part" id="phone">
+    <h2>6. On a phone</h2>
+    <p>B, as suggested, in its main states, then A's form and C's window for comparison. Each frame is a real 390 px page.</p>
+    <div class="phones" style="margin-top: var(--space-5)">
+      <figure class="phone" data-phone="b-off-1" data-h="620"><figcaption><b>B, off</b> One row.</figcaption></figure>
+      <figure class="phone" data-phone="b-form-1" data-h="900"><figcaption><b>B, turning on</b> The row opened.</figcaption></figure>
+      <figure class="phone" data-phone="b-down-1" data-h="900"><figcaption><b>B, the relay is off</b></figcaption></figure>
+      <figure class="phone" data-phone="b-lost-3" data-h="900"><figcaption><b>B, three relays, one lost</b></figcaption></figure>
+      <figure class="phone" data-phone="a-form-1" data-h="900"><figcaption><b>A, turning on</b> The picture stacks; the form is under the dev machines.</figcaption></figure>
+      <figure class="phone" data-phone="c-code-1" data-h="900"><figcaption><b>C, wrong code</b> The window covers the screen.</figcaption></figure>
+    </div>
+  </section>
+
+  <section class="verdict" id="open">
+    <h2>7. For the owner to decide</h2>
+    <p><b>Fable's picks:</b> the page as B, a list of relays with a switch each; "always" asked in A's way, as the last of the lengths; failures said in place; the mark in words in every open state.</p>
+    <ol class="asks">
+      <li><b>Is "until I turn it off" the same thing as "always connected"?</b> Drawn as one in A and B. If they are two (one ends at a restart of the node, the other does not), C's separate switch is the honest shape.</li>
+      <li><b>Which length is chosen when the form opens</b> on a relay that was never always connected: 3 hours (drawn), the last one used, or "until I turn it off"?</li>
+      <li><b>Can the node start a stopped relay on the VPS?</b> Drawn as no: it says the relay is off and names the relay's own page and the command. If it can, that step becomes "Relay started".</li>
+      <li><b>May the mark say "Always connected" in words all day,</b> or should that state be the icon alone, in ink, as it is the normal one?</li>
+      <li><b>Turning off: at once, or one "Turn off?" first</b> as today? Drawn at once, as it only lowers exposure and can be turned on again.</li>
+    </ol>
+  </section>
+  <p class="foot">Mockup only. Commands and error words shown are examples to be matched with docs/design.md before building.</p>
+</div>
+<script src="../m33/mock.js"></script>
+<script src="relay-on.js"></script>
+</body>
+</html>

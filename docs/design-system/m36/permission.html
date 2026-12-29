@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>mulebox mockup: a permission answered from a link, and the devices part anew (M36.5)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="../tokens.css">
+<link rel="stylesheet" href="../m33/mock.css">
+<link rel="stylesheet" href="relay-on.css">
+<link rel="stylesheet" href="permission.css">
+</head>
+<body>
+<div class="doc">
+  <div class="doc-top">
+    <div>
+      <h1>A permission, answered from a link</h1>
+      <p class="doc-lead">M36.5, from the owner's first real use away from home. An agent's compose job was refused, and allowing it took: finding the Remote access page (left out of the dashboard opened from away, said only in a tooltip), a small chevron in the device's row, one project in a list of about 90 by name, a switch, the code. This page draws the short way: the refusal carries a link, the link opens one question, the code answers it.</p>
+      <p class="doc-lead">Decided by the owner: compose may be allowed from away with one code, for the device itself and a project already on its list, on the dashboard a dev machine opens through the relay and in the terminal. So from away is drawn as the main way. Then the devices part of the Remote access page anew, so the same thing is easy to find by hand. Example data: the dev machine is <code>alice-mac</code>, the project <code>example-app</code>, the node <code>build-1</code>.</p>
+    </div>
+    <button type="button" class="btn small" id="theme"></button>
+  </div>
+  <ul class="index">
+    <li><a href="#link">1. The link's page</a><span class="what">A: a page of its own. B: a window over the dashboard. C: the setting itself, opened and marked.</span><span class="pick">Fable suggests A</span></li>
+    <li><a href="#notice">2. In the notices panel</a><span class="what">The ask under To answer, and the notice at home with Take back.</span><span class="pick">Fable suggests: answered in the panel</span></li>
+    <li><a href="#words">3. What the agent says</a><span class="what">mulebox's own lines, and the agent's words to its user.</span></li>
+    <li><a href="#devices">4. The devices part anew</a><span class="what">A: a card a device. B: every project against every device. C: devices in a list, one open beside it.</span><span class="pick">Fable suggests C</span></li>
+    <li><a href="#away">5. Opened from away</a><span class="what">What the page leaves out, and where that is.</span></li>
+    <li><a href="#phone">6. On a phone</a></li>
+    <li><a href="#open">7. For the owner to decide</a></li>
+  </ul>
+
+  <section class="part" id="link">
+    <h2>1. The link's page</h2>
+    <p>The agent's message holds a link. It opens one question, with what it means in a line, the code and one button. The question is the same form in all three; they differ in what is around it. "From away" is the dashboard a dev machine opens for itself through the relay, the main way; "at home" is the node's own dashboard.</p>
+    <div class="sw" role="group" aria-label="What the three screens below show">
+      <div><span class="b">State</span><button type="button" data-now="ask">Asked</button><button type="button" data-now="wrong">Wrong code</button><button type="button" data-now="done">Allowed</button>
+        <button type="button" data-now="already">Already allowed</button><button type="button" data-now="old">The ask is old</button></div>
+      <div><span class="b">Opened</span><button type="button" data-at="relay">From away, through the relay</button><button type="button" data-at="node">At home, on the node's dashboard</button></div>
+    </div>
+
+    <section class="opt" id="a">
+      <div class="opt-head"><span class="opt-letter">A</span><h3>A page of its own</h3><span class="pick">Fable suggests</span></div>
+      <p class="opt-idea">Nothing but the question: no views, no panels, no queue. It reads the same on a phone, at home and from away, and it is the only one of the three that has somewhere to land from away. Because a person who followed a link wants to answer and go back, not to arrive in a dashboard.</p>
+      <dl class="facts">
+        <dt>After</dt><dd>It says that the job started by itself, with "Open the job". Nothing to tell the agent.</dd>
+        <dt>Cost</dt><dd>A new kind of page beside the sign-in page. The way to take the permission back is only named, not on the page.</dd>
+      </dl>
+      <div class="shots"><figure><div class="shot" data-screen="a"></div></figure></div>
+    </section>
+    <section class="opt" id="b">
+      <div class="opt-head"><span class="opt-letter">B</span><h3>A window over the dashboard</h3></div>
+      <p class="opt-idea">The link opens the dashboard where it was last, with the question in a window on top. Closing it leaves you in the dashboard.</p>
+      <dl class="facts">
+        <dt>After</dt><dd>The window says it is allowed; behind it the job's card is already running.</dd>
+        <dt>Cost</dt><dd>The whole dashboard loads first, through the relay on a slow line too, to ask one thing. A dimmed page behind a question about access looks like more is at stake than is.</dd>
+      </dl>
+      <div class="shots"><figure><div class="shot" data-screen="b"></div></figure></div>
+    </section>
+    <section class="opt" id="c">
+      <div class="opt-head"><span class="opt-letter">C</span><h3>The setting itself, opened and marked</h3></div>
+      <p class="opt-idea">The link lands on Remote access, Devices, with the device picked and the question in a box above its projects. You see the switch you are about to change among the others.</p>
+      <dl class="facts">
+        <dt>After</dt><dd>The box says it is allowed and the project's row shows the switch on.</dd>
+        <dt>Cost</dt><dd>The question is one thing among ninety rows. <b>From away, the main way, there is no such page</b>, so the link needs A's page there anyway: two shapes for one question.</dd>
+      </dl>
+      <div class="shots"><figure><div class="shot" data-screen="c"></div></figure></div>
+    </section>
+  </section>
+
+  <section class="part" id="notice">
+    <h2>2. In the notices panel</h2>
+    <p>Whoever opens the dashboard without the link finds the ask under To answer, counted on the bell, at home and from away. It leaves both once answered in either. A permission given from away is then a notice on the node's dashboard, with Take back.</p>
+    <div class="states" style="margin-top: var(--space-5)">
+      <figure class="wide"><figcaption><b>Answered in the panel</b> <span class="pick">Fable suggests</span> The same form, smaller. One press on the bell, the code, Allow. Because every other notice is answered where it stands.</figcaption><div data-still="n-in"></div></figure>
+      <figure class="wide"><figcaption><b>A row that leads to the page</b> The panel stays short; "Answer" opens part 1's page. One more step, and the code is typed in one place only.</figcaption><div data-still="n-go"></div></figure>
+      <figure class="wide"><figcaption><b>At home, after it was allowed from away</b> <span class="pick">One answer</span> Under To know until it is closed, and a line in the Settings history for good. Take back is one press.</figcaption><div data-still="n-took"></div></figure>
+    </div>
+  </section>
+
+  <section class="part" id="words">
+    <h2>3. What the agent says <span class="pick">One answer</span></h2>
+    <p>The agent can only pass on what mulebox gives it, so the refusal itself carries the link, the terminal way and what happens next. The contract tells the agent to say it at once, in these words, and never to ask for the code.</p>
+    <div class="grid">
+      <figure><figcaption><b>What mulebox prints for the agent</b> The link opens the dashboard this dev machine reaches: its own from away, the node's at home.</figcaption><div data-still="t-term"></div></figure>
+      <figure><figcaption><b>What the agent says in the chat</b> Short: what was refused, that only the owner can allow it, the link, the terminal way, what happens after.</figcaption><div data-still="t-chat"></div></figure>
+    </div>
+  </section>
+
+  <section class="part" id="devices">
+    <h2>4. The devices part anew</h2>
+    <p>The same in all three: only devices trusted now are listed (revoked and ended ones are in Device history); a search over the node's 90 projects and a filter; the projects used from away lately come first; "Compose from away" is in sight beside "From away", never behind a chevron.</p>
+    <section class="opt">
+      <div class="opt-head"><span class="opt-letter">A</span><h3>A card a device, its projects as words</h3></div>
+      <p class="opt-idea">What a device may do is read as a sentence of names; a mark on a name says compose. The list of 90 opens from "Change projects", in a window with the search.</p>
+      <dl class="facts"><dt>Good</dt><dd>The shortest answer to "what may this device do". Nothing to scroll.</dd><dt>Cost</dt><dd>Changing anything is a window away, which is close to today's chevron. A device with 40 projects is a wall of names.</dd></dl>
+      <div class="shots"><figure><div data-still="d-a"></div></figure></div>
+    </section>
+    <section class="opt">
+      <div class="opt-head"><span class="opt-letter">B</span><h3>Every project against every device</h3></div>
+      <p class="opt-idea">One table: a row a project, a column a device, two marks in a cell. One search for all devices at once.</p>
+      <dl class="facts"><dt>Good</dt><dd>Answers "who may run example-app" as well as "what may alice-mac do". Good with two or three devices.</dd><dt>Cost</dt><dd>It scrolls sideways from the fourth device on and on any phone. A device's own facts (trust, last seen, revoke) have no room.</dd></dl>
+      <div class="shots"><figure><div data-still="d-b"></div></figure></div>
+    </section>
+    <section class="opt">
+      <div class="opt-head"><span class="opt-letter">C</span><h3>Devices in a list, one open beside it</h3><span class="pick">Fable suggests</span></div>
+      <p class="opt-idea">The devices down the left, each with what it may do in a line. The first is open from the start: its facts, the search and filter, and its projects with both switches in columns. Because nothing has to be opened to see or change a permission, and the list of projects gets the width it needs.</p>
+      <dl class="facts"><dt>Good</dt><dd>One device at a time, in full. "Take back" and a link from a notice both have an exact place to point at.</dd><dt>Cost</dt><dd>Two devices cannot be compared side by side. On a phone the devices become a strip above the list.</dd></dl>
+      <div class="shots"><figure><div data-still="d-c"></div></figure></div>
+    </section>
+    <div class="grid">
+      <figure><figcaption><b>Device history</b> Its own tab beside Devices, as decided. A machine paired several times is one row under its name, with its earlier pairings under it. A good home: it is a record, like the Audit log, and nothing in it can be acted on.</figcaption><div data-still="h-list"></div></figure>
+    </div>
+  </section>
+
+  <section class="part" id="away">
+    <h2>5. Opened from away: what is left out, and where it is <span class="pick">One answer</span></h2>
+    <p>Today the header's "From away" mark says it in a tooltip. Drawn here: the mark opens a panel that names what is left out and gives the address at home; and a link to a page that is left out lands on a plain page that says the same, instead of the queue.</p>
+    <div class="states" style="margin-top: var(--space-5)">
+      <figure class="wide"><figcaption><b>The mark's panel</b> Pressed, not hovered, so it works on a phone.</figcaption><div data-still="w-pop"></div></figure>
+      <figure class="wide"><figcaption><b>A left-out page, reached by a link</b> It says where the page is and that an agent's question does not need it.</figcaption><div data-still="w-page"></div></figure>
+    </div>
+  </section>
+
+  <section class="part" id="phone">
+    <h2>6. On a phone</h2>
+    <div class="phones" style="margin-top: var(--space-5)">
+      <figure class="phone" data-phone="a-ask-relay" data-h="640"><figcaption><b>A, asked</b> Opened from away.</figcaption></figure>
+      <figure class="phone" data-phone="a-wrong-relay" data-h="640"><figcaption><b>A, wrong code</b></figcaption></figure>
+      <figure class="phone" data-phone="a-done-relay" data-h="640"><figcaption><b>A, allowed</b></figcaption></figure>
+      <figure class="phone" data-phone="p-notice" data-h="640"><figcaption><b>Under To answer</b></figcaption></figure>
+      <figure class="phone" data-phone="p-dev" data-h="900"><figcaption><b>Devices, C</b> The devices as a strip, the projects under it.</figcaption></figure>
+      <figure class="phone" data-phone="p-away" data-h="640"><figcaption><b>The From away panel</b></figcaption></figure>
+    </div>
+  </section>
+
+  <section class="verdict" id="open">
+    <h2>7. For the owner to decide</h2>
+    <p><b>Fable's picks:</b> the link opens a page of its own (A); the ask is also answered inside the notices panel; the devices part as C, a list with one device open.</p>
+    <ol class="asks">
+      <li><b>Does the refused job wait for the answer?</b> Drawn as yes, 10 minutes, then it starts by itself. If not, every "Allowed" ends with "Tell your agent to try again".</li>
+      <li><b>A project that is not on the device's list yet:</b> from away the page can only say "Add it at home" with the address, as decided. Should the ask still be made, so that it waits under To answer at home?</li>
+      <li><b>"Not now":</b> does it tell the agent no at once, or leave the ask until it is old?</li>
+      <li><b>How long the notice at home stays:</b> drawn as until closed, with the Settings history keeping it for good.</li>
+    </ol>
+  </section>
+  <p class="foot">Mockup only. The link's form, the command names and the error's words are examples to be matched with docs/design.md before building. The brief's device name was a "laptop"; drawn as <code>alice-mac</code>, a dev machine.</p>
+</div>
+<script src="../m33/mock.js"></script>
+<script src="permission.js"></script>
+</body>
+</html>

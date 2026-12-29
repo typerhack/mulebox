@@ -1,0 +1,156 @@
+/* M36.2 and M36.4 mockup: remote access turned on from the dashboard, always connected, several
+   relays. Every colour, size, space, corner and duration is a token of ../tokens.css or made of
+   tokens here or in ../m33/mock.css, once. The only typed sizes are 1px hairlines and the widths
+   at which the dashboard folds (520, 760, 900). */
+:root {
+  --form-w: calc(var(--col-l) + var(--space-7));          /* 360px: a field, at most */
+  --code-w: calc(var(--space-7) * 3);                     /* 120px: six digits */
+  --relay-col: calc(var(--col-l) + var(--space-7) * 2.5); /* 420px: A's relay, in the middle of the picture */
+  --step-w: calc(var(--pop-width) * 1.4);                 /* 532px: C's window */
+  --spin: calc(var(--dur-base) * 6);                      /* one turn of a waiting mark; none with reduced motion */
+}
+
+/* The page's own switches: which state and how many relays the three screens of part 1 show. */
+.sw { display: grid; gap: var(--space-2); margin-top: var(--space-5); padding: var(--space-3); border: 1px solid var(--border-strong);
+  border-radius: var(--radius-l); background: var(--surface-1); max-width: calc(var(--read) + 36ch); }
+.sw > div { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.sw .b { min-width: 9ch; }
+.sw button { height: var(--ctl); padding: 0 var(--space-3); border: 1px solid var(--border-strong); border-radius: var(--radius-m); font-weight: 500; }
+.sw button:hover { background: var(--surface-3); }
+.sw button[aria-pressed="true"] { background: var(--text-1); border-color: var(--text-1); color: var(--surface-1); font-weight: 600; }
+.opt > .opt-idea { margin-top: var(--space-2); }
+.part h2 .pick, .grid .pick, .index .pick { vertical-align: middle; margin-left: var(--space-1); }
+.stub { padding: var(--space-4); border: 1px dashed var(--border-strong); border-radius: var(--radius-l); color: var(--text-2); font-size: var(--text-sm); text-align: center; }
+.main > .panel > .panel-h:has(.tabs) { padding-top: 0; }
+.panel-h .tabs { flex: 1; }
+
+/* Fields, the code, what is said under them (as m35/password.css, which web/src took over). */
+.fld { display: grid; gap: var(--space-1); max-width: var(--form-w); min-width: 0; }
+.fld.wide { max-width: none; }
+.fld > label, .fld > .lab { font-size: var(--text-sm); font-weight: 500; }
+.fld .field input { font-size: var(--text-base); height: 100%; }
+.fld .field.bad, .code.bad { border-color: var(--status-danger); }
+.code { width: var(--code-w); height: var(--ctl); padding: 0 var(--space-2); text-align: center; letter-spacing: 0.12em; border: 1px solid var(--border-strong);
+  border-radius: var(--radius-m); background: var(--surface-1); font: 600 var(--text-base) var(--font-mono); }
+.code.own { letter-spacing: 0; width: calc(var(--code-w) / 1.5); }
+.code::placeholder { color: var(--text-3); }
+.code:focus-visible, .fld .field:focus-within { border-color: var(--focus); outline: 1px solid var(--focus); outline-offset: 0; }
+.hint { font-size: var(--text-sm); color: var(--text-2); max-width: 68ch; }
+.err { display: flex; align-items: flex-start; gap: var(--space-1); font-size: var(--text-sm); font-weight: 500; max-width: 68ch; }
+.err > svg { margin-top: var(--hair); color: var(--status-danger); }
+.note-line { display: flex; align-items: flex-start; gap: var(--space-2); padding: var(--space-2) var(--space-3); border: 1px solid var(--border);
+  border-radius: var(--radius-m); font-size: var(--text-sm); max-width: 78ch; min-width: 0; }
+.note-line > svg { margin-top: var(--hair); }
+.note-line p { color: var(--text-2); }
+.note-line p .b { color: var(--text-1); }
+.note-line.warn { border-color: var(--status-warning); background: var(--status-warning-soft); }
+.note-line.stop { border-color: var(--status-danger); background: var(--status-failed-soft); }
+.note-line.warn p, .note-line.stop p { color: var(--text-1); }
+.cmd { display: flex; align-items: center; gap: var(--space-2); max-width: var(--form-w); padding: var(--hair) var(--hair) var(--hair) var(--space-3);
+  border: 1px solid var(--border-strong); border-radius: var(--radius-m); background: var(--surface-0); }
+.cmd code { flex: 1; min-width: 0; font-size: var(--text-sm); overflow-wrap: anywhere; }
+
+/* A choice of one, each on a line of its own, with the mark of the segmented choice. */
+.pickr { display: grid; gap: var(--space-1); max-width: var(--form-w); }
+.ch { display: flex; align-items: flex-start; gap: var(--space-2); padding: var(--space-2); border: 1px solid var(--border); border-radius: var(--radius-m); cursor: pointer; }
+.ch::before { content: ""; width: var(--icon-s); height: var(--icon-s); margin-top: var(--hair); padding: var(--hair); border: calc(var(--icon-stroke) * 1px) solid var(--border-strong);
+  border-radius: var(--radius-full); background-clip: content-box; flex: none; }
+.ch.on { border-color: var(--border-strong); background: var(--surface-2); }
+.ch.on::before { border-color: var(--accent); background-color: var(--accent); }
+.ch > span { display: grid; min-width: 0; }
+.ch .mono { font-size: var(--text-sm); overflow-wrap: anywhere; }
+
+/* The state in words, and the steps of connecting. */
+.say { display: flex; align-items: flex-start; gap: var(--space-2); min-width: 0; }
+.say > svg { margin-top: var(--hair); }
+.steps { display: grid; gap: var(--space-2); }
+.steps li { display: flex; align-items: center; gap: var(--space-2); }
+.spin { animation: turn var(--spin) linear infinite; }
+@keyframes turn { to { transform: rotate(1turn); } }
+
+/* A: the route picture, with the relay in its middle; all of turning on happens in that box. */
+.bd { display: grid; grid-template-columns: minmax(0, 1fr) var(--space-6) minmax(0, var(--relay-col)) var(--space-6) minmax(0, 1fr); align-items: start; }
+.bd-col { display: grid; gap: var(--space-2); align-content: start; padding: var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-l); min-width: 0; }
+.bd-col h3, .rbox header b { font-size: var(--text-base); font-weight: 600; }
+.bd-col h3 { display: flex; align-items: center; gap: var(--space-2); }
+.bd-col li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); padding: var(--space-1) 0; font-size: var(--text-sm); }
+.bd-mid { display: grid; gap: var(--space-2); min-width: 0; }
+.bd-ln { height: 0; margin-top: var(--space-6); border-top: var(--hair) dashed var(--border-strong); }
+.bd-ln[data-look="on"] { border-top-style: solid; border-color: var(--text-1); }
+.bd-ln[data-look="warn"] { border-color: var(--status-warning); }
+.rbox, .rcard { display: grid; gap: var(--space-3); align-content: start; padding: var(--space-3); border: 1px solid var(--border-strong); border-radius: var(--radius-l);
+  background: var(--surface-2); min-width: 0; }
+.rbox.open { background: var(--surface-1); border-color: var(--text-1); }
+.rbox header .mono, .rcard header .mono { overflow-wrap: anywhere; }
+@media (max-width: 900px) {
+  .bd { grid-template-columns: minmax(0, 1fr); }
+  .bd-ln { width: 0; height: var(--space-4); margin: 0; justify-self: center; border-top: 0; border-left: var(--hair) dashed var(--border-strong); }
+  .bd-ln[data-look="on"] { border-left-style: solid; }
+}
+
+/* B: relays as a list, a row each, its switch at the end; a row opens under itself. */
+.rl { container-type: inline-size; border-top: 1px solid var(--border); }
+.rl-row { border-bottom: 1px solid var(--border); }
+.rl-row.open { margin: -1px calc(var(--space-2) * -1) 0; padding: 0 var(--space-2); border: 1px solid var(--border-strong); border-radius: var(--radius-l); background: var(--surface-2); }
+.rl-top { display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(0, 1.5fr) minmax(0, 1.5fr) auto; align-items: center; gap: var(--space-1) var(--space-3);
+  padding: var(--space-3) 0; }
+.rl-id { display: grid; min-width: 0; }
+.rl-id .mono { overflow-wrap: anywhere; }
+.rl-use { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-3); min-width: 0; }
+.rl-end { display: inline-flex; align-items: center; gap: var(--space-2); }
+.rl-in { padding: 0 0 var(--space-3); }
+.rl-in > .stack { padding: var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-m); background: var(--surface-1); }
+@container (max-width: 640px) {
+  .rl-top { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .rl-top > .rl-st, .rl-top > .rl-use { grid-column: 2 / -1; }
+  .rl-top > .rl-end { grid-column: 3; grid-row: 1; }
+}
+
+/* C: a card a relay with its two controls, and the steps in a window over the page. */
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--col-l)), 1fr)); gap: var(--space-3); }
+.cards.one { grid-template-columns: minmax(0, calc(var(--col-l) * 2)); }
+.keep { padding-top: var(--space-3); border-top: 1px solid var(--border); flex-wrap: nowrap; }
+.window.slim { width: min(var(--step-w), calc(100% - var(--gutter) * 2)); top: var(--space-7); }
+.wz { display: grid; }
+.wz > li { padding: var(--space-3) 0; border-top: 1px solid var(--border); }
+.wz > li:first-child { border-top: 0; padding-top: 0; }
+.wz-h { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); }
+.wz-n { display: inline-grid; place-items: center; width: var(--space-6); height: var(--space-6); border: 1px solid var(--border-strong); border-radius: var(--radius-full);
+  font-size: var(--text-sm); font-weight: 600; flex: none; }
+.wz .now .wz-n { background: var(--text-1); border-color: var(--text-1); color: var(--surface-1); }
+.wz .later { color: var(--text-3); }
+.wz .later .wz-n { border-color: var(--border); }
+.wz-b { margin-top: var(--space-3); }
+html.frame .window.slim { position: absolute; inset: 0 0 auto; width: auto; min-height: 100vh; transform: none; border: 0; border-radius: 0; box-shadow: none; }
+
+/* Stills side by side: one state each. */
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(var(--col-l) + var(--space-7) * 3)), 1fr)); gap: var(--space-6) var(--space-5);
+  align-items: start; margin-top: var(--space-5); }
+.grid.three { grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--col-l)), 1fr)); }
+.grid > figure { display: grid; gap: var(--space-2); align-content: start; min-width: 0; }
+.grid figcaption { font-size: var(--text-sm); color: var(--text-2); max-width: var(--read); }
+.grid figcaption b { color: var(--text-1); font-weight: 600; font-size: var(--text-base); }
+.marks { display: grid; gap: var(--space-3); margin-top: var(--space-5); max-width: calc(var(--read) + 16ch); }
+.marks > li { display: grid; grid-template-columns: var(--col-m) minmax(0, 1fr); align-items: center; gap: var(--space-1) var(--space-4); }
+.marks .bar-bit { display: flex; align-items: center; justify-content: flex-end; gap: var(--space-2); padding: var(--space-2); border: 1px solid var(--border); border-radius: var(--radius-m); background: var(--surface-0); }
+.marks p { color: var(--text-2); }
+.marks p b { color: var(--text-1); font-weight: 600; }
+.menu.still { position: static; width: max-content; max-width: 100%; }
+.who > li > .grow { flex-basis: var(--col-m); }
+.who .pair { display: inline-flex; align-items: center; gap: var(--space-2); font-size: var(--text-sm); color: var(--text-2); }
+.asks { display: grid; gap: var(--space-2); margin-top: var(--space-3); padding-left: var(--space-5); list-style: decimal; max-width: var(--read); color: var(--text-2); }
+.asks b { color: var(--text-1); font-weight: 600; }
+
+@media (max-width: 520px) {
+  .fld, .cmd, .pickr { max-width: none; }
+  .code { height: var(--ctl-touch); width: 100%; font-size: 1rem; }
+  .code.own { width: var(--code-w); }
+  .fld .field input { font-size: 1rem; }               /* a phone zooms into a field whose text is smaller */
+  .sw button { height: var(--ctl-touch); }
+  .rbox .row > .btn, .rl-in .row > .btn, .rcard .row > .btn, .wz-b .row > .btn { flex: 1 1 auto; justify-content: center; }
+  .marks > li { grid-template-columns: minmax(0, 1fr); }
+  .marks .bar-bit { justify-content: flex-start; }
+  .switch { margin: var(--space-3) 0; }
+}
+/* A desktop screen in a narrow page: the top row keeps its widths, so it is left to the phone frames of part 6. */
+@media (max-width: 760px) { .shot .top-row { display: none; } .shot .ctl { flex-wrap: wrap; margin-left: 0; } }

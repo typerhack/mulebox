@@ -1,0 +1,86 @@
+/* M36.5 mockup: a permission asked by an agent, answered from a link; the devices part of the
+   Remote access page anew. Fields, the code, notes, commands, the page's switches, stills and
+   C's window come from relay-on.css beside this file; only what is new is here. Every value is a
+   token of ../tokens.css or made of tokens. Typed sizes: 1px hairlines and the fold widths. */
+:root {
+  --ask-w: calc(var(--pop-width) * 1.4);                  /* 532px: the question, at most */
+  --dev-list: calc(var(--col-m) + var(--space-7));        /* 280px: C's list of devices */
+}
+
+/* The question, the same in every place it is asked. */
+.ask { display: grid; gap: var(--space-3); align-content: start; min-width: 0; }
+.ask-q { font-size: var(--text-xl); font-weight: 600; letter-spacing: -0.015em; line-height: 1.25; text-wrap: balance; }
+.ask.small .ask-q { font-size: var(--text-base); letter-spacing: 0; }
+.who { display: flex; align-items: flex-start; gap: var(--space-2); font-size: var(--text-sm); color: var(--text-2); }
+.who > svg { margin-top: var(--hair); }
+.who .b { color: var(--text-1); }
+.ask .foot-line { font-size: var(--text-sm); color: var(--text-2); }
+
+/* A: a page of its own, nothing on it but the question. */
+.ask-page { display: grid; grid-template-rows: auto 1fr; gap: var(--space-6); min-height: calc(var(--space-8) * 10); padding: var(--space-4) var(--gutter) var(--space-7); background: var(--surface-0); }
+.ask-page > header { display: flex; align-items: center; gap: var(--space-2); font-weight: 600; }
+.ask-page > header .end { font-weight: 500; }
+.ask-card { justify-self: center; align-self: start; width: min(100%, var(--ask-w)); padding: var(--space-6); border: 1px solid var(--border); border-radius: var(--radius-l); background: var(--surface-1); }
+html.frame .ask-page { min-height: 100vh; }
+.asked { display: grid; gap: var(--space-3); padding: var(--space-3); border: 1px solid var(--text-1); border-radius: var(--radius-l); background: var(--surface-1); }
+
+/* The agent's words and mulebox's own. */
+.chat { display: grid; gap: var(--space-2); padding: var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-l); background: var(--surface-1); max-width: var(--read); }
+.chat p { max-width: 68ch; }
+.chat a { font-weight: 500; overflow-wrap: anywhere; }
+.term { padding: var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-l); background: var(--surface-0); font: var(--text-sm)/1.7 var(--font-mono);
+  white-space: pre-wrap; overflow-wrap: anywhere; }
+.term i { font-style: normal; color: var(--text-2); }
+
+/* Devices: what a project row holds in every option. */
+.tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
+.tools .field { flex: 1 1 var(--col-m); max-width: var(--col-l); }
+.pr-list { border-top: 1px solid var(--border); }
+.pr { display: grid; grid-template-columns: minmax(0, 1fr) 16ch 12ch 19ch; align-items: center; gap: var(--space-1) var(--space-3); padding: var(--space-2) 0; border-bottom: 1px solid var(--border); }
+.pr.head { padding: var(--space-1) 0; font-size: var(--text-sm); color: var(--text-2); }
+.pair { display: inline-flex; align-items: center; gap: var(--space-2); font-size: var(--text-sm); color: var(--text-2); white-space: nowrap; }
+.pr .lab-s { display: none; }
+.dv-facts { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); font-size: var(--text-sm); color: var(--text-2); }
+
+/* A: a card a device, its projects as words. */
+.dv-cards { display: grid; gap: var(--space-3); }
+.dv-card { display: grid; gap: var(--space-2); padding: var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-l); min-width: 0; }
+.chips { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-2); }
+.chip { display: inline-flex; align-items: center; gap: var(--space-1); padding: 0 var(--space-2); border: 1px solid var(--border-strong); border-radius: var(--radius-full); font-size: var(--text-sm); line-height: 1.8; white-space: nowrap; }
+.chip.more { border-style: dashed; color: var(--text-2); }
+
+/* B: every project against every device. */
+.mx-wrap { overflow-x: auto; }
+.mx { width: 100%; border-collapse: collapse; font-size: var(--text-sm); }
+.mx th, .mx td { padding: var(--space-2) var(--space-3); border-bottom: 1px solid var(--border); text-align: left; white-space: nowrap; }
+.mx thead th { font-weight: 600; vertical-align: bottom; }
+.mx thead small { display: block; font-weight: 400; color: var(--text-2); font-size: var(--text-xs); }
+.mx tbody th { font-weight: 600; font-size: var(--text-base); }
+.mx td .pair + .pair { margin-left: var(--space-3); }
+
+/* C: the devices in a list, the picked one's projects beside it. */
+.dv { display: grid; grid-template-columns: var(--dev-list) minmax(0, 1fr); gap: var(--space-4); align-items: start; }
+.dv-list { display: grid; gap: var(--space-1); }
+.dv-item { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 var(--space-2); width: 100%; padding: var(--space-2); border-radius: var(--radius-m); }
+.dv-item:hover { background: var(--surface-3); }
+.dv-item > svg { margin-top: var(--hair); }
+.dv-item small { grid-column: 2; font-size: var(--text-sm); color: var(--text-2); }
+.dv-item[aria-current="true"] { background: var(--surface-2); box-shadow: 0 0 0 1px var(--border-strong); }
+.dv-pane { display: grid; gap: var(--space-3); align-content: start; min-width: 0; }
+.hist > li > .grow { flex-basis: var(--col-l); }
+.away-page { display: grid; gap: var(--space-2); justify-items: start; max-width: var(--read); }
+
+@media (max-width: 760px) {
+  .dv { grid-template-columns: minmax(0, 1fr); }
+  .dv-list { grid-auto-flow: column; grid-auto-columns: minmax(var(--col-m), 1fr); overflow-x: auto; padding: 1px 1px var(--space-2); }
+  .pr { grid-template-columns: minmax(0, 1fr) auto; }
+  .pr.head { display: none; }
+  .pr .lab-s { display: inline; }
+  .pr > .pr-used { justify-self: end; }
+  .pr > .pair { justify-content: space-between; grid-column: 1 / -1; min-height: var(--ctl-touch); }
+}
+@media (max-width: 520px) {
+  .ask-card { padding: var(--space-4); border: 0; background: none; }
+  .ask .row > .btn, .asked .row > .btn { flex: 1 1 auto; justify-content: center; }
+  .tools .field { max-width: none; flex-basis: 100%; }
+}
