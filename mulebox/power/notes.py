@@ -40,7 +40,7 @@ def away() -> dict[str, Any] | None:
 
 def until(at: Any) -> str:
     return time.strftime("until %H:%M", time.localtime(at)) if isinstance(at, (int, float)) else \
-        "until it is closed"
+        "until it is turned off"
 
 
 def after(m: Machine) -> list[str]:

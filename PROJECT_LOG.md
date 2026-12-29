@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.220.4 - 2026-12-29 - patch
+- Fixed: `mulebox status` on a dev machine said "away mode: off" of a node that is always connected, as the node gave only an end time
+
 ## 1.220.3 - 2026-12-29 - patch
 - Tests: the decoy's test sets the relay before it pairs a machine, as a first relay now clears the machines' tokens
 

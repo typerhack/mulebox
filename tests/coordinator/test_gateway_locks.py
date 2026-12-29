@@ -28,5 +28,7 @@ def test_a_gateway_that_knows_one_relay_has_that_one_for_everybody():
 def test_the_bar_of_a_device_ends_with_its_own_relays(monkeypatch):
     monkeypatch.setattr(gateway_admin, "installed", lambda env: True)
     monkeypatch.setattr(gateway_admin, "answer", lambda line, *a, **k: (0, dict(TWO, asked=json.loads(line))))
-    assert bar.away_until(OWNER) == {"away_until": 900}
-    assert bar.away_until(Principal(DEVICE_ROLE, "alice-mac")) == {"away_until": 100}
+    assert bar.away_until(OWNER) == {"away_open": True, "away_until": 900}
+    assert bar.away_until(Principal(DEVICE_ROLE, "alice-mac")) == {"away_open": True, "away_until": 100}
+    monkeypatch.setattr(gateway_admin, "answer", lambda *a, **k: (0, {"ok": True, "away": True, "always": True, "until": None}))
+    assert bar.away_until(OWNER) == {"away_open": True, "away_until": None}

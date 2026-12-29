@@ -99,7 +99,7 @@ def asked(config: Any, connect: Callable[[Any], Any] | None = None) -> dict[str,
     return {"queue": _from_rows(rows, reached="relay" if remote.route.relay else "home",
                                 node=config.coordinator, version=bar.get("version"), nodes=nodes,
                                 off=body.get("off")),
-            **({"away_until": bar["away_until"]} if "away_until" in bar else {})}
+            **{key: bar[key] for key in ("away_until", "away_open") if key in bar}}
 
 
 def _relay(vps: str) -> str:
@@ -128,7 +128,8 @@ def _dev_part(until: float) -> dict[str, Any]:
     remote = None
     if paired:
         ends = found.get("away_until")
-        remote = {"away": None if "away_until" not in found else ends is not None, "until": ends,
+        opened = found.get("away_open", ends is not None)  # an older node gives the end alone
+        remote = {"away": None if "away_until" not in found else opened is True, "until": ends,
                   "relay": (relay(until) if relay else None) or "unknown"}
     return {"queue": found.get("queue"), "unreachable": found.get("unreachable"), "remote": remote}
 
