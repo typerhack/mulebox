@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from mulebox.common import compose, isolation
+from mulebox.common import compose, isolation, off_mark
 from mulebox.common.log import get_logger
 from mulebox.worker import background, rerun
 from mulebox.worker import kept as kept_jobs
@@ -49,6 +49,15 @@ class Keeping:
                     LOG.error("could not remove kept job %s (trying again): %s", gone.job_id,
                               task.error)
                     self.unkeeping.append((None, gone, now + RETRY_S))
+
+    def _kept_shutdown(self, now: float) -> list[background.Task]:
+        """The worker stops for `mulebox off`: nothing kept may stay up. For a restart alone what is
+        kept is left to the next worker's start, which removes it (docker_cleanup.py)."""
+        if off_mark.read() is None:
+            return []
+        for gone in self.kept.every():
+            self._unkeep(gone, now)
+        return [task for task, _, _ in self.unkeeping if task is not None]
 
     def _unkeep(self, gone: Kept, now: float) -> None:
         self.unkeeping.append((background.start_thread(lambda: self._clean_kept(gone)), gone, now))
@@ -99,6 +108,8 @@ class Keeping:
         minutes, asked, job.keep = self.node.storage.keep_failed_min, job.keep, False  # once
         if minutes <= 0 or not asked or job.rerun_key is None or job.kept_env is None:
             return False
+        if off_mark.read() is not None:
+            return False  # `mulebox off` waits: no rerun can come
         kept = Kept(job.job_id, job.home or job.job_id, job.project, job.branch,
                     self.clock() + minutes * 60.0, job.rerun_key, job.kept_env, job.tree,
                     job.meter.memory)

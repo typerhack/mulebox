@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.220.8 - 2026-12-29 - patch
+- Fixed, seen on a real node: `mulebox off` left the containers of a failed job running, as they are kept 15 minutes for a rerun
+
 ## 1.220.7 - 2026-12-29 - patch
 - Fixed, from the first complete `mulebox off` and `on` on a real node: `off` ended with an error when a job's slice had just ended by itself, and an
   icon that could not start kept the node from its jobs after `on`. The icon now starts last, after the node takes jobs, with the program

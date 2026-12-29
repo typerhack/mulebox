@@ -1,7 +1,7 @@
 """A failed compose job kept, and rerun from a stage (agent_kept.py, rerun.py). Setup:
 test_agent_compose.py; the job scripts really run, with a stand-in `docker` on PATH."""
 
-from mulebox.common import compose
+from mulebox.common import compose, off_mark
 from mulebox.common.protocol import MessageType
 
 from .fake_docker import ok
@@ -130,5 +130,25 @@ def test_nothing_is_kept_with_keep_failed_min_zero(agent, fake_link, daemon, pat
                                          .__class__(keep_failed_min=0)})
     first = submit(fake_link, "exit 7")
     add_resources(daemon, first)
+    run_until(agent, results(fake_link, 1))
+    assert not agent.kept.jobs and sorted(daemon.left()) == sorted(FOREIGN)
+
+
+def test_nothing_kept_stays_up_when_mulebox_is_turned_off(agent, fake_link, daemon, paths, stand_in,
+                                                          monkeypatch):
+    first, _ = fail_first(agent, fake_link, daemon, stand_in)
+    agent.shutdown()
+    assert daemon.left() != FOREIGN and first in agent.kept.jobs, "a restart leaves it to the next worker"
+    monkeypatch.setattr(off_mark, "read", lambda *a: {"state": "turning-off", "since": 0.0})
+    agent.shutdown()
+    assert sorted(daemon.left()) == sorted(FOREIGN) and not agent.kept.jobs
+    assert not paths.job_dir("example-app", first).exists()
+
+
+def test_a_job_that_fails_while_off_waits_is_not_kept(agent, fake_link, daemon, stand_in, monkeypatch):
+    first = submit(fake_link, "exit 7", setup="echo setup ran")
+    add_resources(daemon, first)
+    run_until(agent, lambda: agent.active)
+    monkeypatch.setattr(off_mark, "read", lambda *a: {"state": "turning-off", "since": 0.0})
     run_until(agent, results(fake_link, 1))
     assert not agent.kept.jobs and sorted(daemon.left()) == sorted(FOREIGN)

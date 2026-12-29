@@ -340,7 +340,7 @@ class Agent(Ending, Skipping, Ordering, Storing, Checking, Keeping, KeepingFiles
             self._end(job, Outcome.INTERRUPTED, None, now)
         deadline = time.monotonic() + SHUTDOWN_WAIT_S
         fetching = self._data_stop()
-        for task in [*self._ahead_shutdown(), *([fetching] if fetching else [])]:
+        for task in [*self._ahead_shutdown(), *self._kept_shutdown(now), *([fetching] if fetching else [])]:
             task.wait(max(0.0, deadline - time.monotonic()))
         for job in list(self.finishing):
             if job.cleanup is not None:
