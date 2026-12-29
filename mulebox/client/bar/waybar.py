@@ -7,7 +7,7 @@ from __future__ import annotations
 from typing import Any
 from xml.sax.saxutils import escape
 
-from mulebox.client.bar import words
+from mulebox.client.bar import standing, words
 from mulebox.client.bar.status import IDLE, NEEDS_YOU, RUNNING, UNREACHABLE, Tries
 from mulebox.client.bar.text import ago, clock
 
@@ -16,11 +16,14 @@ _CLASS = {IDLE: "idle", RUNNING: "running", NEEDS_YOU: "needs", UNREACHABLE: "un
 
 def _text(said: dict[str, Any], now: float) -> str:
     counts, state = said["counts"], said["state"]
+    if said["look"] == standing.OFF:
+        return "○ off"
     if state == UNREACHABLE:
         return f"× {clock(said['at'], now)}" if said["at"] else "×"
     jobs = f"● {counts['running']}" + (f" +{counts['waiting']}" if counts["waiting"] else "")
     busy = jobs if counts["running"] or counts["waiting"] else ""
-    said_so = [f"! {counts['needs_you']}", busy] if state == NEEDS_YOU else [busy or "○"]
+    mark = "‖" if said["look"] == standing.PAUSED else f"! {counts['needs_you']}"
+    said_so = [mark, busy] if state == NEEDS_YOU else [busy or "○"]
     text = "  ".join(filter(None, said_so))
     return f"{text} ⇄" if said["route"]["via"] == "relay" else text
 
@@ -60,13 +63,14 @@ def _was(said: dict[str, Any], now: float) -> list[str]:
 
 
 def _tooltip(said: dict[str, Any], tries: Tries, now: float) -> str:
-    title = words.state_text(said)
+    title = words.state_text(said, now)
     if said["state"] == UNREACHABLE:
         tried = "tried at home and through the relay" if tries.paired else "tried at home, over ssh"
-        parts = [[f"mulebox: {title}", *filter(None, [said["why"]]), tried, _updated(said, tries, now)]]
+        why = words.need_texts(said["needs_you"][:1], said, now)[1:] if said["look"] else [said["why"]]
+        parts = [[f"mulebox: {title}", *filter(None, why), tried, _updated(said, tries, now)]]
         return "\n\n".join("\n".join(part) for part in [*parts, *([_was(said, now)] if said["at"] else [])])
     moment, jobs = said["at"] if said["old"] else now, said["running"][:3]
-    parts = [[f"mulebox: {title[0].lower()}{title[1:]}"], words.need_texts(said["needs_you"][:3], now),
+    parts = [[f"mulebox: {title[0].lower()}{title[1:]}"], words.need_texts(said["needs_you"][:3], said, now),
              _table([("running", name, words.running(j, moment), j["node"] or "")
                      for j, name in zip(jobs, words.running_names(jobs, now))])]
     if said["counts"]["waiting"]:
@@ -80,7 +84,7 @@ def _tooltip(said: dict[str, Any], tries: Tries, now: float) -> str:
 
 
 def of(said: dict[str, Any], tries: Tries, now: float) -> dict[str, Any]:
-    classes = [_CLASS[said["state"]], *(["away"] if said["route"]["via"] == "relay" else []),
+    classes = [_CLASS[said["state"]], *filter(None, [said["look"]]), *(["away"] if said["route"]["via"] == "relay" else []),
                *(["old"] if said["old"] else [])]
     return {"text": escape(_text(said, now)), "alt": classes[0], "class": classes,
             "tooltip": escape(_tooltip(said, tries, now))}

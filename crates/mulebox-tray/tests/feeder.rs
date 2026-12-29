@@ -181,3 +181,13 @@ async fn a_feed_that_dies_after_its_old_facts_each_time_ends_as_silence() {
         "old facts drew over the unreachable icon: {more:?}"
     );
 }
+
+#[tokio::test]
+async fn a_node_known_to_be_off_is_no_silence_though_nothing_answers() {
+    let line = r#"{"state":"unreachable","look":"off","old":true}"#;
+    let fake = fake("off", &format!("echo '{line}'; exec sleep 60"));
+    let mut feeder = Feeder::new(PACE);
+    assert_eq!(state(feeder.next(&fake.mulebox).await), Some(State::Off));
+    let quiet = tokio::time::timeout(PACE.lost * 2, feeder.next(&fake.mulebox)).await;
+    assert!(quiet.is_err(), "{quiet:?}");
+}

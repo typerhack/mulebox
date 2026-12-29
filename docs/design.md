@@ -6781,6 +6781,23 @@ at 0.6 it is hard to tell from the solid one. The drawings come from web/src/lib
 writes the SVG files of assets/tray/ and client/tray_mac/logos.js, and a test fails when a logo
 changed and they were not made again.
 
+**Paused and off** (the owner, 2026-12-29: "should it show that the node is off or on?", "if it is paused should it not
+show a pause icon?"; client/bar/standing.py). Two bars in the dot's place, and the faint logo with a power switch's sign there. They
+are `look` in the object, beside `state`, which keeps its four words, as a Mac icon from before throws away a line whose state it
+does not know. So an older icon draws the dot (from away the struck logo) with the new rows, and a newer icon shows an older feed as before.
+- *Paused* only when no node is left that could start a job. One node of several, or a project, keeps the dot, as work goes on.
+- *An ask wins over a pause*: an agent stands still until the owner answers, while a pause was meant. The menu has both.
+- *Off wins over all* while the node with the queue is off, as its dashboard, where an ask is answered, is off too.
+- While `mulebox off` waits, or `mulebox on` is at work, it is `paused`: nothing starts, and the row says which it is.
+- *How it is known.* At home the queue is answered over ssh by a process of its own, services or not, and says `off`; the stream
+  looks at the mark each second. From away the entry is one of the services: `remote.entry_down` after the node was heard turning
+  off is `off`; alone it is `unreachable`, and `why` says that it may be off. A device from away hears neither who nor why.
+- *Rows*: the node and how it stands, then who and why, then the way back, each on its own line, so none cuts off another.
+  "Resume" is not offered for a node that is off: it would lift the pause and start nothing.
+  While nothing can start, no waiting job has a start time, whatever the node reckoned.
+- *Drawn and left*: a faint logo with bars (as good as idle at a glance, though jobs may still run), bars at the lower right (they cover
+  most of a logo), the logo as an outline (lost at 16 px on two of them), a hollow dot (says nothing by itself).
+
 **The relay has a mark, not a state** (M31.13, the owner's ask, 2026-12-28; Astra's drawing): a small chevron at the lower left, clear of
 the dot and the arrow, on every state but `unreachable`, solid also on the faint logo. It is `route.via` of the feed, which is the way the
 last answer came, never one being tried: while connecting or changing over the icon stays as it was. There is no look of its own for "the
@@ -7003,7 +7020,7 @@ picked and from an older node; `show_count`, whether the icon has the number of 
 an older node, which means off; in `running`, `may_cancel` (above) and `count`, what the job reported of its
 tests (`{"source": "counter" | "tests", "runner": "playwright", "done": 212, "total": 480}`, `counter` with the runner's
 own total, `tests` with its last pass's), both null from an older node; `id` in `nodes` and in a pause, the whole name where `name` is cut for the
-eye (null when it cannot be a word of a command), which the commands use; `seen_run`, `title` and `label`, with `--menu`. With no facts at all, `counts` are null.
+eye (null when it cannot be a word of a command), which the commands use; `look`, `off` and each node's `off` (Paused and off, above); `seen_run`, `title` and `label`, with `--menu`. With no facts at all, `counts` are null.
 
 **Versions.** An installed icon may still be running when the CLI changes; `schema`
 is for others who read the JSON (a Waybar script, a status line). A new key is added without a

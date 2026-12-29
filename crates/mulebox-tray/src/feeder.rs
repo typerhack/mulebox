@@ -8,7 +8,7 @@ use tokio::io::{AsyncBufReadExt as _, BufReader, Lines};
 use tokio::process::{Child, ChildStdout};
 use tokio::time::{Instant, sleep, sleep_until};
 
-use crate::feed::{Said, State};
+use crate::feed::Said;
 use crate::mulebox::Mulebox;
 
 /// How long a feed asked to stop may take, before it is killed.
@@ -203,7 +203,7 @@ impl Feeder {
                 // What the CLI remembers, printed as it starts: worth showing, but no sign of life.
                 // A feed that dies right after it each time must still end as unreachable.
                 let spoke = self.running.as_ref().is_some_and(|r| r.spoke);
-                if said.old && !spoke && said.state != State::Unreachable {
+                if said.old && !spoke && !said.gone {
                     return (!self.silent).then_some(said);
                 }
                 self.heard = Instant::now();

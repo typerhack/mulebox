@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 32 32">
+<!-- mulebox's logo c, e980b3c5d75aa59c of web/src/lib/logos.ts. Made by tools/tray_icons.py. -->
+<style id="current-color-scheme" type="text/css">.ColorScheme-Text{color:#8a8a8a}</style>
+<path class="ColorScheme-Text" fill="currentColor" fill-rule="evenodd" d="M5.04 28.96Q0.5 24.42 0.5 18Q0.5 11.58 5.04 7.04Q9.58 2.5 16 2.5Q16.76 2.5 17.5 2.56L17.5 7.59Q16.77 7.5 16 7.5Q11.65 7.5 8.57 10.57Q5.5 13.65 5.5 18Q5.5 22.35 8.58 25.42ZM25.68 13.85Q25.73 13.81 25.77 13.77Q25.89 13.64 26 13.5Q26.11 13.64 26.23 13.77Q26.58 14.12 27.04 14.31Q27.5 14.5 28 14.5L31.13 14.5Q31.5 16.17 31.5 18Q31.5 24.42 26.96 28.96L23.42 25.42Q26.5 22.35 26.5 18Q26.5 15.75 25.68 13.85ZM12.5 14L18.5 14Q18.75 14.19 19.04 14.31Q19.5 14.5 20 14.5L20 21.5Q20 21.71 19.85 21.85Q19.71 22 19.5 22L12.5 22Q12.29 22 12.15 21.85Q12 21.71 12 21.5L12 14.5Q12 14.29 12.15 14.15Q12.29 14 12.5 14Z"/>
+<path class="ColorScheme-Text" fill="currentColor" fill-rule="evenodd" d="M20 0L24 0L24 12L20 12ZM28 0L32 0L32 12L28 12Z"/>
+</svg>

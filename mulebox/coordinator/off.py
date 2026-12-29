@@ -74,6 +74,6 @@ def reason() -> str | None:
 
 
 def field() -> dict[str, Any]:
-    """`off` in a queue reply: for `mulebox status`."""
+    """`off` in a queue reply: for `mulebox status` and a desktop's bar."""
     mark = off_mark.read()
-    return {} if mark is None else {"off": {k: mark.get(k) for k in ("state", "since", "by", "why")}}
+    return {} if mark is None else {"off": {k: mark.get(k) for k in ("state", "since", "by", "why", "node")}}

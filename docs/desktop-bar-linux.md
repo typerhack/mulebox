@@ -15,9 +15,9 @@ mulebox tray uninstall            # remove it with every file of it
 ```
 
 The icon is the logo picked in the dashboard's settings, in your desktop's own colour, and says
-one of five things by its shape:
+what it knows by its shape:
 
-![The five states, and the number of running jobs turned on, on a dark and a light bar](images/bar-states.png)
+![The looks, and the number of running jobs turned on, on a dark and a light bar](images/bar-states.png)
 
 | Icon | State |
 | --- | --- |
@@ -25,7 +25,9 @@ one of five things by its shape:
 | the logo | running: anything is running or waiting |
 | the logo with an arrow up, filling from below | a node is being upgraded |
 | the logo with a small `>` at the lower left | connected through the relay |
-| the logo with a dot | needs you: an agent's request, or a pause |
+| the logo with a dot | needs you: an agent's request, or a pause that leaves other nodes at work |
+| the logo with two bars | paused: no node is left that starts a job |
+| the faint logo with the sign of a power switch | mulebox is off there; the menu has the command that turns it on |
 | the faint logo, struck through | no connection to the node; the menu says since when and why |
 
 `mulebox tray count on` puts the number of running jobs beside the icon when more than one runs. KDE

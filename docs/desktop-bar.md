@@ -45,6 +45,17 @@ mulebox status --bar --told <id>,<id>     # a tray showed the notifications of t
 | `running` | anything is running or waiting, whoever sent it |
 | `idle` | nothing is |
 
+`look` says more where there is more to say; a script that does not know it can leave it out:
+
+| `look` | Beside | Means |
+| --- | --- | --- |
+| `paused` | `needs_you` | a pause, and no node is left that could start a job. With an agent's request it is null: the request comes first |
+| `off` | `needs_you`, `unreachable` | mulebox was turned off with `mulebox off` on the node with the queue, or on every node |
+| null | any | `state` says it all; also when one node of several, or a project, is paused |
+
+`off` has who turned the node with the queue off, why, since when, and how far it is (`turning-off`, `off`,
+`turning-on`); each of `nodes` has its own `off`.
+
 A failure waits until you saw it, however many jobs end after it, or until the same job passed again on
 the same project and branch. The newest 20 are kept.
 
@@ -69,16 +80,26 @@ The icon is the logo picked in the dashboard's settings. Its state is in its sha
 | --- | --- |
 | faint | idle |
 | solid | running |
-| with a dot | needs you: an agent's request or a pause |
+| with a dot | needs you: an agent's request, or a pause that leaves other nodes at work |
+| with two bars | paused: no node is left that starts a job, also while `mulebox off` waits for running jobs |
+| faint, with the sign of a power switch | mulebox is off there (`mulebox off`); the menu has the command that turns it on |
 | faint, struck through | no connection to the node; the menu says since when and why |
 | any but the struck one with a small `>` at the lower left | connected through the relay, as you are away from home |
 | with an arrow up, filling from below | a node is being upgraded; the fill is how far, from how long it usually takes |
+
+![The looks, and the number of running jobs turned on, on a dark and a light bar](images/bar-states.png)
 
 How many jobs run can be a small number beside it ("2", "3", "9+"), when more than one does. It is off at first
 ([below](#the-number-beside-the-icon)); the tooltip says it either way.
 
 A click opens a short menu: the running jobs and how far each is, those that wait, the last results under
 History, and what you can do. An agent's request or a pause is on top, when there is one.
+
+- A pause says the node first, "build-1 paused 20m ago", and under it who and why. While `mulebox off` waits it says
+  "build-1 is turning off, waits for 2 jobs".
+- A node that is off says since when, by whom and why, and the command that turns it on, `mulebox on build-1`, for a
+  terminal at home. The dashboard is off with it, so what would open a page is grey. The icon is back within a few
+  seconds of `mulebox on`.
 
 - Every running job says a time: "about 5m left" is an estimate from how long it usually takes, "40s so far" means
   that is not known. "44%, about 2m left" has the share of its tests the job itself reported in front. The picture at
@@ -104,7 +125,9 @@ History, and what you can do. An agent's request or a pause is on top, when ther
 
 Away from home (through the relay) the icon has its `>`, and a line under History says so, with when away mode ends. While the
 way is being tried the icon stays as it was; when neither home nor the relay answers it is struck through, and the menu
-says which failed: away mode is off, the relay does not answer, or it refused. The menu shows your own projects, opens the dashboard ([served by this machine to
+says which failed: away mode is off, the relay does not answer, or it refused. Nothing answers from away while
+mulebox is off at home: the icon says off when it had heard that the node was turning off, else that it may be off,
+and it can take half a minute to see that the node is back. The menu shows your own projects, opens the dashboard ([served by this machine to
 itself](away.md)), and cancels the jobs you sent. Pausing, and answering an agent's ask, are at home only.
 
 ## The number beside the icon
@@ -139,6 +162,8 @@ dashboard when there is none; a right click marks them all seen. If Waybar canno
 | `○` | `idle` | nothing running or waiting |
 | `● 2 +3` | `running` | 2 running, 3 waiting |
 | `! 1  ● 1` | `needs` | 1 thing needs you, 1 job running |
+| `‖  ● 1` | `needs`, `paused` | paused, nothing new starts; 1 job still runs |
+| `○ off` | `needs`, `off` | mulebox is off there; the command that turns it on is in the tooltip |
 | `× 14:02` | `unreachable`, `old` | no connection since 14:02 |
 | `● 1 +1 ⇄` | `running`, `away` | through the relay |
 
@@ -149,5 +174,6 @@ dashboard when there is none; a right click marks them all seen. If Waybar canno
 #custom-mulebox { padding: 0 8px; }
 #custom-mulebox.idle { opacity: 0.6; }
 #custom-mulebox.needs { font-weight: bold; }
+#custom-mulebox.off { font-weight: normal; opacity: 0.6; }
 #custom-mulebox.unreachable, #custom-mulebox.old { opacity: 0.5; }
 ```

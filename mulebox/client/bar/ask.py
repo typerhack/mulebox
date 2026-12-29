@@ -20,9 +20,10 @@ from functools import partial
 from typing import Any
 
 from mulebox.client import dev_machine, remote_state, route
-from mulebox.client.bar.text import NOTE, argument, clean, counted
+from mulebox.client.bar import standing
+from mulebox.client.bar.text import argument, clean, counted
 from mulebox.client.remote import CoordinatorError, Remote, request
-from mulebox.common import pause_text, status
+from mulebox.common import status
 from mulebox.common.config import ClientConfig
 from mulebox.common.protocol import Message, MessageType
 from mulebox.common.status import number
@@ -54,6 +55,7 @@ class Facts:
     finished: list[dict[str, Any]] = field(default_factory=list)  # this dev machine's, newest first
     nodes: list[dict[str, Any]] = field(default_factory=list)
     needs: list[dict[str, Any]] = field(default_factory=list)  # asks and pauses
+    off: dict[str, Any] | None = None  # `mulebox off` on the node with the queue (standing.mark)
     away_until: float | None = None
     projects: list[str] | None = None  # from away: the ones the node shows
     dashboard: str | None = None
@@ -125,15 +127,12 @@ def _node(row: dict[str, Any], busy: int | None) -> dict[str, Any]:
     slots = row.get("slots")
     return {"name": clean(row.get("worker")), "id": argument(row.get("worker")), "online": row.get("online") is True,
             "slots": slots if isinstance(slots, int) else None, "busy": busy,
-            "paused": row.get("draining") is True}
+            "paused": row.get("draining") is True, "off": standing.of_node(row)}
 
 
 def _pause(what: str, note: Any, name: Any, **more: Any) -> dict[str, Any]:
     """`name` is shown cut (`node` or `project`); `id` is all of it, for the command that resumes."""
-    note = note if isinstance(note, dict) else {}
-    by = clean(pause_text.who(note), NOTE) if note.get("by") else None
-    return {"kind": "paused", "what": what, "by": by, "why": clean(note.get("why"), NOTE) or None,
-            "at": _time(note.get("at")), what: clean(name), "id": argument(name), **more}
+    return {"kind": "paused", "what": what, **standing.noted(note), what: clean(name), "id": argument(name), **more}
 
 
 def _needs(workers: list[dict[str, Any]], asks: list[dict[str, Any]],
@@ -143,7 +142,7 @@ def _needs(workers: list[dict[str, Any]], asks: list[dict[str, Any]],
             "node": clean(ask.get("node")) or None, "value": clean(ask.get("value")) or None,
             "project": clean(ask.get("project")) or None,
             "at": _time(ask.get("at") or ask.get("asked_at"))} for ask in asks]
-    out += [_pause("node", row.get("drain_note"), row.get("worker"))
+    out += [_pause("node", row.get("drain_note"), row.get("worker"), off=standing.of_node(row))
             for row in workers if row.get("draining") is True]
     out += [_pause("project", row.get("note"), row.get("project"), until=number(row.get("until"))) for row in paused]
     return out
@@ -160,16 +159,18 @@ def facts_of(body: dict[str, Any], rest: dict[str, Any], *, target: str, via: st
     starts = [j["start_s"] for j in queued if j["start_s"] is not None]
     where = body.get("dashboard")
     where = where.get("url") if isinstance(where, dict) else None
-    projects = rest.get("projects")
+    projects, off = rest.get("projects"), standing.mark(body, target)
+    nodes = [_node(row, row.get("busy") if isinstance(row.get("busy"), int) else None) for row in workers]
+    needs, nodes = standing.merged(_needs(workers, _list(rest.get("asks")), _list(rest.get("projects_paused"))), nodes, off)
+    if standing.stopped(nodes, off):  # whatever the node reckoned
+        queued, starts = [{**job, "start_s": None} for job in queued], []
     return Facts(
         target=target, at=at, via=via, node_version=clean(rest.get("version")) or None,
         running=[_running(j) for j in running[:MAX_ROWS]], running_count=len(running),
         waiting=len(waiting), queued=queued[:MAX_ROWS], next_start_s=min(starts) if starts else None,
         finished=[_finished(j) for j in parts["recent"]
                   if j.get("mine") is True and j.get("kind") in (None, JOB)][:FINISHED],
-        nodes=[_node(row, row.get("busy") if isinstance(row.get("busy"), int) else None)
-               for row in workers],
-        needs=_needs(workers, _list(rest.get("asks")), _list(rest.get("projects_paused"))),
+        nodes=nodes, needs=needs, off=off,
         away_until=number(rest.get("away_until")),
         projects=[clean(p) for p in projects][:MAX_ROWS] if isinstance(projects, list) else None,
         dashboard=clean(where, 200) if isinstance(where, str) and via == "lan" else None,

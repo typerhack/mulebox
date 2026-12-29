@@ -1,4 +1,4 @@
-"""Draws the desktop's bar (docs/design.md, mulebox in the desktop's bar): the four states of each
+"""Draws the desktop's bar (docs/design.md, mulebox in the desktop's bar): the six states of each
 logo and its eight steps of an upgrade, both also with the relay's mark, for Linux in assets/tray/ and for macOS in mulebox/client/tray_mac/logos.js, and the small ones
 at the end of a menu's rows, for both. Run by hand when a drawing changes:
 
@@ -9,7 +9,8 @@ The logos have one source, web/src/lib/logos.ts: this reads the browser tab's dr
 made for 16 px, and joins it into one shape, as a bar's icon has one colour. Each file names the
 drawing it was made from by its hash, so a test finds one that was not drawn again
 (tests/client/test_tray_logos.py). A logo's states are made one way for all: faint when idle, solid
-while anything runs, solid with a dot when something needs the owner, faint and struck through when
+while anything runs, solid with a dot when something needs the owner or with two bars when all nodes
+are paused, faint with the sign of a power switch when mulebox is off there, faint and struck through when
 the node is out of reach. The mark, a chevron at the lower left, says that the node answers through
 the relay; the struck one has none, as nothing answers.
 
@@ -40,10 +41,12 @@ FAINT = 0.5  # at 16 px still 3:1 against a light bar; 0.4 is not
 
 SLASH = "M4 3 L29 30"
 DOT = (26, 6.5, 5.5)
+BARS = "M20 0 L24 0 L24 12 L20 12 Z M28 0 L32 0 L32 12 L28 12 Z"  # paused, where the dot is; whole pixels at 16
+POWER = (25.5, 8, 6.5)  # off, there too
 ARROW = "M25 0.5 L31.5 8 L27.5 8 L27.5 14 L22.5 14 L22.5 8 L18.5 8 Z"  # an upgrade, where the dot is
 RELAY = "M3 20 L9 25 L3 30"  # lower left, clear of the dot and the arrow
 LUCIDE = ("bot", "circle-check", "circle-dashed", "circle-slash", "circle-stop", "circle-x", "clock",
-          "ellipsis", "eye-off", "history", "layout-dashboard", "pause", "play", "rotate-cw", "route", "terminal")
+          "ellipsis", "eye-off", "history", "layout-dashboard", "pause", "play", "power", "rotate-cw", "route", "terminal")
 PARTS = 8  # a ring or a pie goes in eighths; which one a row has: mulebox/client/bar/pictures.py
 
 
@@ -123,13 +126,24 @@ def shape(drawing: str):
     return joined(*parts)
 
 
+def power():
+    """The sign of a power switch: a ring open at the top, and a stroke in the opening."""
+    x, y, r = POWER
+    gap = path_of(f"M{x - 3.6} 0 L{x + 3.6} 0 L{x + 3.6} {y - 1} L{x - 3.6} {y - 1} Z")
+    stem = path_of(f"M{x - 1.4} 0 L{x + 1.4} 0 L{x + 1.4} {y} L{x - 1.4} {y} Z")
+    return joined(joined(circle(x, y, r), cut=joined(circle(x, y, r - 2.6), gap)), stem)
+
+
 def states(logo) -> dict:
     """{state: [(opacity, shape)]}."""
     slash, (x, y, r) = path_of(SLASH), DOT
+    bars, off = path_of(BARS), joined(circle(POWER[0], POWER[1], POWER[2] + 2.5), path_of("M20 0 L32 0 L32 8 L20 8 Z"))
     return {
         "idle": [(FAINT, logo)],
         "running": [(1, logo)],
         "needs-you": [(1, joined(logo, cut=circle(x, y, r + 3))), (1, circle(x, y, r))],
+        "paused": [(1, joined(logo, cut=joined(path_of("M20 0 L32 0 L32 12 L20 12 Z"), stroked(bars, 5)))), (1, bars)],
+        "off": [(FAINT, joined(logo, cut=off)), (1, power())],
         "unreachable": [(FAINT, joined(logo, cut=stroked(slash, 8))), (1, stroked(slash, 3))],
     }
 

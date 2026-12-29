@@ -84,6 +84,18 @@ def test_the_relays_mark_is_on_every_state_but_no_connection(route, more, icon):
     assert shown(said=said, now=NOW + 61, ended=NOW)["icon"] == "unreachable"
 
 
+@pytest.mark.parametrize(("state", "look", "icon"), [
+    ("needs_you", "paused", "paused"), ("needs_you", "off", "off"), ("unreachable", "off", "off"),
+    ("unreachable", "paused", "unreachable"), ("needs_you", "asleep", "needs_you"), ("idle", "off", "idle"),
+    ("needs_you", None, "needs_you"), ("needs_you", 3, "needs_you")])
+def test_a_look_says_more_than_the_state_and_one_not_known_says_nothing(state, look, icon):
+    said = {**SAID, "state": state, "look": look}
+    assert shown(said=said)["icon"] == icon
+    assert shown(said={**said, "route": {"via": "relay"}})["icon"] == (
+        icon if state == "unreachable" else f"{icon}_relay")
+    assert shown(said=said, now=NOW + 61, ended=NOW)["icon"] == "unreachable"  # its own feed is silent
+
+
 def test_a_feed_that_just_ended_keeps_the_icon_and_then_gives_up():
     assert shown(now=NOW + 40, ended=NOW)["state"] == "running"
     v = shown(now=NOW + 61, ended=NOW)
@@ -236,7 +248,7 @@ def test_a_native_menu_is_changed_in_place():
                        ["", False, False, False, True],
                        ["Pause a node", True, True, True, False], ["Refresh", True, False, True, False]]
     assert [r[0] for r in rows[1]] == ["1 running", "example-app check, 2m", "Pause a node", "Refresh"]
-    assert rows[2] is True and rows[3] == [3] * 115
+    assert rows[2] is True and rows[3] == [3] * 135
 
 
 COLUMNS = {"kind": "row", "icon": "ring-3", "text": "check on main, about 5m left", "name": "check",

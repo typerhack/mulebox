@@ -6,6 +6,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
+from mulebox.client.bar import standing
 from mulebox.client.bar.ask import Facts
 from mulebox.client.bar.keep import failed, unseen
 from mulebox.client.bar.text import clean
@@ -46,13 +47,14 @@ def need_text(need: dict[str, Any]) -> str:
             return f"{who} asks you to set the dashboard's password"
         size = f", {need['value']}" if need.get("value") else ""
         return f"{who} asks for more space{' on ' + need['node'] if need.get('node') else ''}{size}"
-    what = need.get("node") or f"project {need.get('project')}"
-    by = f" by {need['by']}" if need.get("by") else ""
-    return f"{what} paused{by}" + (f": {need['why']}" if need.get("why") else "")
+    how = {standing.TURNING_OFF: "turning off", standing.TURNING_ON: "turning on"}.get(
+        need.get("off") or "", need.get("off") or "paused")
+    whose = standing.whose(need) or ""
+    return f"{standing.name_of(need)} {how}{' ' if need.get('by') else ': ' if whose else ''}{whose}"
 
 
 _KEYS = {"failed": ("job_id", "project", "job", "branch", "outcome", "exit_code"), "ask": ("node", "project"),
-         "paused": ("id", "node", "project")}
+         "paused": ("id", "node", "project", "off", "by", "why", "more", "host")}
 
 
 def _need(need: dict[str, Any]) -> dict[str, Any]:
@@ -87,7 +89,8 @@ def for_icon(found: dict[str, Any]) -> dict[str, Any]:
     if state == NEEDS_YOU and not needs:
         state = RUNNING if counts["running"] or counts["waiting"] else IDLE
     known = counts["needs_you"] is not None
-    return {**found, "state": state, "needs_you": needs, "counts": {**counts, "needs_you": len(needs) if known else None}}
+    out = {**found, "state": state, "needs_you": needs, "counts": {**counts, "needs_you": len(needs) if known else None}}
+    return {**out, "look": standing.look(out)}
 
 
 def build(facts: Facts | None, seen: set[str], tries: Tries, target: str,
@@ -98,7 +101,7 @@ def build(facts: Facts | None, seen: set[str], tries: Tries, target: str,
     old = facts is None or tries.missed > 0 or tries.suspect
     state = state_of(facts, needs, tries.gone)
     via = None if facts is None or state == UNREACHABLE else known.via
-    return {
+    found = {
         "schema": SCHEMA, "mulebox": get_version(), "node_version": known.node_version,
         "state": state, "at": int(known.at) if facts else None, "tried_at": int(tries.tried_at),
         "old": old, "error": tries.error if old else None,
@@ -117,4 +120,6 @@ def build(facts: Facts | None, seen: set[str], tries: Tries, target: str,
                   "finished_at": _whole(job["finished_at"]), "seen": not failed(job) or job["job_id"] in seen}
                  for job in known.finished],
         "nodes": known.nodes, "dashboard": known.dashboard, "logo": known.logo, "show_count": known.show_count, "lacks": known.lacks,
+        "off": known.off,
     }
+    return {**found, "look": standing.look(found)}

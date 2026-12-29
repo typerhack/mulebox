@@ -15,6 +15,9 @@ compared with the job's.
 request `away_open` and `away_until`, and `logo`, the letter of the one picked for this mulebox or null, and `show_count`,
 whether the icon has the number of running jobs beside it. A device from away reads all of it through remote_views.py, so what is of other
 projects is taken out, and `busy` with it, as it counts their jobs.
+
+Beside `bar`, `off` is the mark of this machine while `mulebox off` is at work or done here (off.py), and a
+worker that turned itself off says `off: true`. A device from away hears who and why of neither.
 """
 
 from __future__ import annotations
@@ -26,7 +29,7 @@ from typing import Any
 
 from mulebox.common.log import get_logger
 from mulebox.common.protocol import JobState
-from mulebox.coordinator import (ahead, gateway_admin, gateway_locks, job_marks, line, logo, password_ask, pause_notes,
+from mulebox.coordinator import (ahead, gateway_admin, gateway_locks, job_marks, line, logo, off, password_ask, pause_notes,
                                  progress, project_pause, queue, setting_asks, shown, start_estimate,
                                  steer_rules, usual, workers)
 from mulebox.coordinator import store as st
@@ -73,7 +76,9 @@ def _workers(conn: sqlite3.Connection, now: float, caller: Principal) -> list[di
         said = {"worker": row["worker"], "online": workers.is_online(row, now),
                 "slots": row["slots"], "draining": bool(row.get("draining")),
                 **({"drain_note": row.get("drain_note")}
-                   if row.get("draining") and caller.role != DEVICE_ROLE else {})}
+                   if row.get("draining") and caller.role != DEVICE_ROLE else {}),
+                **({"off": True} if row.get("draining") and (row.get("drain_note") or {}).get("off") is True
+                   else {})}
         if caller.role != DEVICE_ROLE:
             held = queue.active_on(conn, row["worker"])
             said["busy"] = min(held, row["slots"]) if row["slots"] else held
@@ -107,6 +112,13 @@ def away_until(caller: Principal) -> dict[str, Any]:
     return {"away_open": opened, "away_until": until}
 
 
+def _off(caller: Principal) -> dict[str, Any]:
+    said = off.field()
+    if said and caller.role == DEVICE_ROLE:
+        said["off"] = {key: said["off"][key] for key in ("state", "since", "node")}
+    return said
+
+
 def body(conn: sqlite3.Connection, now: float, *, caller: Principal, client: str | None,
          cluster_slots: int, dashboard: dict[str, Any] | None,
          away: dict[str, Any] | None = None) -> dict[str, Any]:
@@ -134,7 +146,8 @@ def body(conn: sqlite3.Connection, now: float, *, caller: Principal, client: str
                                 for name in sorted(paused)], **(away or {})}
     if caller.role == DEVICE_ROLE:
         said["projects"] = sorted(caller.projects or ())
-    return {"jobs": rows, "bar": said, "features": [FEATURE], "dashboard": dashboard}
+    return {"jobs": rows, "bar": said, "features": [FEATURE], "dashboard": dashboard,
+            **_off(caller)}
 
 
 def changes(conn: sqlite3.Connection, now: float) -> tuple:

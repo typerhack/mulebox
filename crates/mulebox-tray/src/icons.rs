@@ -1,4 +1,4 @@
-//! The icons: the four states of each of the five logos and the steps of an upgrade, both also with the
+//! The icons: the six states of each of the five logos and the steps of an upgrade, both also with the
 //! relay's mark, and the few pictures beside the menu's rows,
 //! from assets/tray/ (`tools/tray_icons.py`).
 //!
@@ -44,6 +44,7 @@ static ROWS: &[(&str, &str)] = &rows![
     "layout-dashboard",
     "pause",
     "play",
+    "power",
     "rotate-cw",
     "route",
     "terminal",
@@ -75,6 +76,8 @@ macro_rules! drawings {
             drawings!(@ $logo, "idle"),
             drawings!(@ $logo, "running"),
             drawings!(@ $logo, "needs-you"),
+            drawings!(@ $logo, "paused"),
+            drawings!(@ $logo, "off"),
             drawings!(@ $logo, "unreachable"),
             drawings!(@ $logo, "upgrade-0"),
             drawings!(@ $logo, "upgrade-1"),
@@ -87,6 +90,8 @@ macro_rules! drawings {
             drawings!(@ $logo, "idle-relay"),
             drawings!(@ $logo, "running-relay"),
             drawings!(@ $logo, "needs-you-relay"),
+            drawings!(@ $logo, "paused-relay"),
+            drawings!(@ $logo, "off-relay"),
             drawings!(@ $logo, "upgrade-0-relay"),
             drawings!(@ $logo, "upgrade-1-relay"),
             drawings!(@ $logo, "upgrade-2-relay"),
@@ -109,14 +114,16 @@ macro_rules! drawings {
 
 /// In the order of `Logo::ALL`, each in the order of `State::ALL`, then an upgrade's steps; then those again
 /// with the relay's mark, but for `Unreachable`, which has none.
-static DRAWINGS: [[Drawing; 23]; 5] = drawings!["a", "b", "c", "d", "e"];
+static DRAWINGS: [[Drawing; 27]; 5] = drawings!["a", "b", "c", "d", "e"];
 
 fn drawing(logo: Logo, state: State, relay: bool) -> Drawing {
     let plain = match state {
         State::Idle => 0,
         State::Running => 1,
         State::NeedsYou => 2,
-        State::Unreachable => 3,
+        State::Paused => 3,
+        State::Off => 4,
+        State::Unreachable => 5,
         State::Upgrading(part) => State::ALL.len() + usize::from(part.min(UPGRADE_STEPS - 1)),
     };
     let steps = State::ALL.len() + usize::from(UPGRADE_STEPS);
@@ -246,7 +253,7 @@ mod tests {
             .iter()
             .flat_map(|l| ways().map(|(s, relay)| pixmaps(*l, s, relay)));
         let drawn: Vec<_> = all.collect();
-        assert_eq!(drawn.len(), 115);
+        assert_eq!(drawn.len(), 135);
         for (i, one) in drawn.iter().enumerate() {
             assert_eq!(one.len(), SIZES.len());
             for (w, h, argb) in one {

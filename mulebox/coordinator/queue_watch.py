@@ -18,7 +18,7 @@ from collections.abc import Callable
 from typing import Any, BinaryIO
 
 from mulebox.common.protocol import Message, MessageType
-from mulebox.coordinator import bar, clients, remote_views
+from mulebox.coordinator import bar, clients, off, remote_views
 from mulebox.coordinator import validate as v
 from mulebox.coordinator.lineio import write_message
 from mulebox.coordinator.principal import Principal
@@ -53,13 +53,14 @@ def queue_watch(store: Store, msg: Message, stdin: BinaryIO, stdout: BinaryIO, *
     started = clock()
     seen: Any = None
     version, looked, sent, asked = None, 0.0, 0.0, 0.0
+    marked: Any = None
     away: dict[str, Any] = {}
     while (now := clock()) - started < max_s:
         with store.read() as conn:
             written = conn.execute("PRAGMA data_version").fetchone()[0]
-            found = seen
-            if written != version or now - looked >= ANYWAY_S:
-                version, looked, found = written, now, bar.changes(conn, now)
+            found, mark = seen, off.field()  # a file, which no `data_version` tells of
+            if written != version or mark != marked or now - looked >= ANYWAY_S:
+                version, marked, looked, found = written, mark, now, (mark, bar.changes(conn, now))
         if found != seen or now - sent >= EVERY_S:
             if now - asked >= AWAY_S:
                 away, asked = bar.away_until(caller), now

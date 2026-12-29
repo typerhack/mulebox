@@ -139,7 +139,7 @@ def test_the_new_node_answers_it_all_at_once(local, client_config):
     found = Asker(client_config).ask()
     assert found.watch and found.lacks == [] and found.via == "lan"
     assert found.nodes == [{"name": "build-1", "id": "build-1", "online": True, "slots": 2, "busy": 0,
-                            "paused": False}]
+                            "paused": False, "off": None}]
 
 
 def test_seen_and_the_waybar_line_through_the_command(local, capsys):
@@ -149,7 +149,7 @@ def test_seen_and_the_waybar_line_through_the_command(local, capsys):
     ask(local, "machine", worker="build-1", action="drain", by={"person": "alice"})
     assert main(["status", "--bar", "--waybar", "--seen"]) == 0
     said = json.loads(capsys.readouterr().out)
-    assert said["text"] == "! 1" and said["class"] == ["needs"]
+    assert said["text"] == "‖" and said["class"] == ["needs", "paused"]
 
 
 @pytest.fixture

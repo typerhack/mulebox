@@ -262,7 +262,7 @@ def _queue_for_a_bar(req: Request) -> Message:
     with req.store.read() as conn:
         said = bar.body(conn, req.now, caller=req.caller, client=v.text(req.body, "client", None),
                         cluster_slots=req.cluster_slots, dashboard=req.dashboard, away=away)
-        return req.reply(MessageType.QUEUE_OK, {**said, **off.field()})
+        return req.reply(MessageType.QUEUE_OK, said)
 
 
 def queue_list(req: Request) -> Message:

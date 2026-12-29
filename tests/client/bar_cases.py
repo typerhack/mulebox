@@ -21,7 +21,8 @@ def finished(job_id, project, job, outcome, ago_s, exit_code=0, branch="main"):
 
 
 def node(name, slots, busy, paused=False, online=True):
-    return {"name": name, "id": name, "online": online, "slots": slots, "busy": busy, "paused": paused}
+    return {"name": name, "id": name, "online": online, "slots": slots, "busy": busy, "paused": paused,
+            "off": None}
 
 
 MINE = [finished("j-1", "example-app", "lint", "passed", 12 * MIN),

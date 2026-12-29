@@ -11,7 +11,7 @@ from __future__ import annotations
 from typing import Any
 
 from mulebox.client import relays, remote_state
-from mulebox.client.bar import pictures, words
+from mulebox.client.bar import pictures, standing, words
 from mulebox.client.bar.status import UNREACHABLE, Tries
 from mulebox.client.bar.text import ROW, ago, argument, clean, clock
 from mulebox.common.errors import MuleboxError
@@ -78,9 +78,10 @@ def _facts(said: dict[str, Any], now: float) -> list[Row]:
                               "trying again"))
     # Never a failure: those are under History (the owner, 2026-12-28; status.for_icon).
     if needs := [need for need in said["needs_you"] if need["kind"] != "failed"]:
-        rows = [row(pictures.NEEDS[need["kind"]], text, OPEN if home else None)
-                for need, text in zip(needs, words.need_texts(needs, now))]
-        out += [*_capped(rows, len(needs), NEEDS), SEPARATOR]
+        for need in needs[:NEEDS]:
+            out += _held(need, said, now, home) if need["kind"] == "paused" else [
+                row(pictures.NEEDS[need["kind"]], need["text"], OPEN if home else None)]
+        out += [*_capped([], len(needs) - NEEDS, 0), SEPARATOR]
     if counts["running"]:
         rows = [row(pictures.running(job, moment), f"{name}, {words.running(job, moment)}",
                     _page(job["job_id"]), **words.parts(job, name), said=words.running(job, moment)) for job, name in _named(said, now)]
@@ -92,8 +93,21 @@ def _facts(said: dict[str, Any], now: float) -> list[Row]:
         out += [fact(None, f"{node['name']} is offline") for node in said["nodes"]
                 if not node["online"] and not node["paused"]][:NEEDS]  # so it may be why they wait
     if not counts["running"] and not counts["waiting"]:
+        if said["look"] == standing.OFF:
+            return out  # it is not idle, and the line above is there
         out.append(fact(None, "Idle"))
     return [*out, SEPARATOR]
+
+
+def _held(need: dict[str, Any], said: dict[str, Any], now: float, home: bool) -> list[Row]:
+    """A pause, or a node that is off or on its way there: how it stands, then who, why and the way back
+    each on a line of its own, so none cuts the other off."""
+    name, how, below = standing.lines(need, said, now)
+    text = f"{name} {'is ' if need.get('off') else ''}{how}"
+    back = standing.back(need, said)
+    picture = pictures.OFF if standing.state_of(need, said) == standing.OFF else pictures.HOLD
+    return [row(picture, text, OPEN if home else None, name=name, detail="", said=how),
+            *(fact(pictures.TYPED if line == back else None, line) for line in below)]
 
 
 def _history(said: dict[str, Any], now: float) -> Row:
@@ -117,8 +131,14 @@ def _history(said: dict[str, Any], now: float) -> Row:
 def _as_it_was(said: dict[str, Any], tries: Tries, now: float) -> list[Row]:
     """The rows of a node that does not answer: the last facts grey, with nothing of how far a
     job is, as that is not known."""
-    out = [fact(None, words.title(said, now))]
-    if said["why"] and tries.here != "coordinator":
+    if said["look"]:
+        need = next(need for need in said["needs_you"] if need["kind"] == "paused")
+        out = [{**one, "enabled": False, "run": None} for one in _held(need, said, now, False)]
+    else:
+        out = [fact(None, words.title(said, now))]
+        if off := said.get("off"):
+            out.append(fact(None, f"It was {off['state'].replace('-', ' ')} then"))
+    if said["why"] and not said["look"] and tries.here != "coordinator":
         out.append(fact(None, said["why"]))
     if tries.here == "coordinator":
         out.append(fact(None, "See why: mulebox service status"))
@@ -163,7 +183,7 @@ def _pauses(said: dict[str, Any]) -> list[Row]:
               and (word := argument(need.get("id")))]
     pause = []
     for node in said["nodes"]:
-        if word := argument(node.get("id")):
+        if (word := argument(node.get("id"))) and not node.get("off"):  # `mulebox on` ends that one
             if node["paused"]:
                 resume.append(row(pictures.GO, f"Resume {node['name']}", ["machine", "resume", word]))
             else:
@@ -192,6 +212,12 @@ def opening_run(said: dict[str, Any], *, streamed: bool) -> list[str] | None:
     return None if streamed or said["state"] == UNREACHABLE else ASK
 
 
+def _shut(rows: list[Row]) -> list[Row]:
+    """The rows with no page to open, as the dashboard is off with its node."""
+    return [{**one, "rows": _shut(one["rows"]), **({"enabled": False, "run": None} if (one["run"] or [])[:2] == OPEN[:2]
+                                                  and one["run"] != RELAY else {})} for one in rows]
+
+
 def rows_of(said: dict[str, Any], tries: Tries, now: float, *, answer: str | None = None,
             relay: bool = False) -> list[Row]:
     """`answer`: how the last cancel asked from here went (cancel.py). `relay`: `has_relay`, for the row that
@@ -204,5 +230,10 @@ def rows_of(said: dict[str, Any], tries: Tries, now: float, *, answer: str | Non
     board = row(pictures.BOARD, "Open the dashboard", OPEN, role="board")
     # Under History, as the top is for what runs. Capitals are the row's: Waybar has it in a sentence.
     way = [fact(None, "A" + words.route_text(said, now)[1:])] if said["route"]["via"] == "relay" else []
-    return [*first, *_facts(said, now), _history(said, now), *way, SEPARATOR,
-            board, *switch, *_cancel(said, now), _more(_pauses(said))]
+    out = [*first, *_facts(said, now), _history(said, now), *way, SEPARATOR,
+           board, *switch, *_cancel(said, now), _more(_pauses(said))]
+    if not standing.closed(said):
+        return out
+    name = said["off"]["node"]
+    return [{**one, "text": f"Open the dashboard: it is off with {name}"} if one.get("role") == "board" else one
+            for one in _shut(out)]

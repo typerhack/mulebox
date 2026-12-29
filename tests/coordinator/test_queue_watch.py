@@ -5,6 +5,7 @@ import json
 
 import pytest
 
+from mulebox.common import off_mark
 from mulebox.common.protocol import MessageType, encode
 from mulebox.coordinator import api, bar, principal, rpc, steer_rules
 from mulebox.coordinator.errors import BadRequest
@@ -205,3 +206,22 @@ def test_the_stream_through_the_relay_tells_only_its_own_projects(store, staging
     seen = send(store, staging, LAPTOP)
     _, said = stream(store, {}, max_s=3.0, caller=AWAY)
     assert said and "secret-app" not in json.dumps(said) and seen in json.dumps(said)
+
+
+def test_mulebox_off_and_on_are_told_within_two_seconds_and_no_device_away_hears_who(store, staging, tmp_path,
+                                                                                      monkeypatch):
+    monkeypatch.setenv("HOME", str(tmp_path))
+    mark = {"since": 990.0, "by": {"person": "alice"}, "why": "moving house", "node": "build-1", "was": {}}
+    claimed(store, staging, worker="build-1")
+    api.handle(store, staging, request("machine", worker="build-1", action="drain", off=True, by=mark["by"]), 999.0)
+    steps = {3: lambda now: off_mark.write({**mark, "state": "off"}), 12: lambda now: off_mark.remove()}
+    at, bodies = stream(store, steps, max_s=25)
+    said = [body.get("off") for body in bodies]
+    back = next(i for i, off in enumerate(said) if i and off is None)
+    assert at[1] <= 5 and 12 <= at[back] <= 14 and said[0] is None
+    assert said[1] == {"state": "off", **{k: mark[k] for k in ("since", "by", "why", "node")}}
+    assert bodies[0]["bar"]["workers"][0]["off"] is True
+    off_mark.write({**mark, "state": "off"})
+    away = ask(store, staging, AWAY)
+    assert away["off"] == {"state": "off", "since": 990.0, "node": "build-1"} and "alice" not in json.dumps(away["off"])
+    assert away["bar"]["workers"][0]["off"] is True and "drain_note" not in away["bar"]["workers"][0]

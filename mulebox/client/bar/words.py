@@ -7,6 +7,7 @@ from __future__ import annotations
 from collections import Counter
 from typing import Any
 
+from mulebox.client.bar import standing
 from mulebox.client.bar.text import about, ago, clean, clock, length
 from mulebox.common.status import number
 
@@ -73,7 +74,8 @@ def _many(count: int, one: str) -> str:
 def title(said: dict[str, Any], now: float) -> str:
     """The state in words: the icon's tooltip, and what a screen reader says of it. Old facts say
     when they are from."""
-    way = f"{state_text(said)}, through the relay" if said["route"]["via"] == "relay" else state_text(said)
+    text = state_text(said, now)
+    way = f"{text}, through the relay" if said["route"]["via"] == "relay" else text
     if said["old"] and said["state"] != UNREACHABLE:
         return f"{way}, as it was at {clock(said['at'], now)}"
     return way
@@ -86,13 +88,16 @@ def why_lost(error: str | None, offline: bool) -> str | None:
     return {"remote.away_off": "It does not answer on this network, and away mode is off",
             "relay.unreachable": "It does not answer on this network, nor does the relay",
             "relay.refused": "It does not answer on this network, and the relay refused",
+            "remote.entry_down": "The relay reaches it, but mulebox there does not answer; it may be turned off",
             "node.unreachable": "It does not answer on this network",
             "node.connection_lost": "The connection to it broke off",
             "node.timeout": "It took too long to answer"}.get(error or "")
 
 
-def state_text(said: dict[str, Any]) -> str:
+def state_text(said: dict[str, Any], now: float) -> str:
     counts = said["counts"]
+    if said.get("look"):
+        return standing.title(said, now)
     if said["state"] == UNREACHABLE:
         since = f" since {clock(said['at'], said['tried_at'])}" if said["at"] else ""
         return f"No connection to {said['coordinator']}{since}"
@@ -203,27 +208,27 @@ def result_text(job: dict[str, Any], now: float) -> str:
     return f"{outcome_words(job)}, {when}"
 
 
-def need_text(need: dict[str, Any], name: str, now: float) -> str:
-    """What needs the owner, with when it was; `name` is a failure's job's."""
-    when = f" {ago(need['at'], now)}" if need["at"] else ""
-    if need["kind"] == "failed":
-        return failure_text(need, name, when)
-    if need["kind"] == "paused":
-        what, colon, why = need["text"].partition(": ")
-        return what + when + colon + why
-    return need["text"]
-
-
-def need_texts(needs: list[dict[str, Any]], now: float) -> list[str]:
+def need_texts(needs: list[dict[str, Any]], said: dict[str, Any], now: float) -> list[str]:
+    """What needs the owner, with when it was; a pause has its who and why on a line below."""
     failed = [need for need in needs if need["kind"] == "failed"]
     named = dict(zip((need["job_id"] for need in failed), names(failed)))
-    return [need_text(need, named.get(need.get("job_id"), ""), now) for need in needs]
+    out = []
+    for need in needs:
+        if need["kind"] == "failed":
+            when = f" {ago(need['at'], now)}" if need["at"] else ""
+            out.append(failure_text(need, named.get(need.get("job_id"), ""), when))
+        elif need["kind"] == "paused":
+            name, how, below = standing.lines(need, said, now)
+            out += [f"{name} {'is ' if need.get('off') else ''}{how}", *(f"  {line}" for line in below)]
+        else:
+            out.append(need["text"])
+    return out
 
 
 def node_text(node: dict[str, Any], away: bool) -> str:
     slots, busy = node["slots"], node["busy"]
-    if node["paused"]:
-        said = "paused"
+    if node["paused"] or node.get("off"):
+        said = (node.get("off") or "paused").replace("-", " ")
     elif not node["online"]:
         said = "offline"
     elif away or busy is None:

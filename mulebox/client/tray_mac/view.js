@@ -7,6 +7,8 @@ const SILENT_S = 180;     // the feed prints at least once a minute; this long w
 const GIVE_UP_S = 60;     // nothing heard this long after the feed ended or the Mac woke
 const BACKOFF_S = [1, 2, 4, 8, 16, 30];
 const STATES = ["idle", "running", "needs_you", "unreachable"];
+// What `look` may say more than a state (client/bar/standing.py); one not known here is the state alone.
+const LOOKS = { needs_you: ["paused", "off"], unreachable: ["off"] };
 const KINDS = ["head", "row", "separator"];
 const LETTERS = ["a", "b", "c", "d", "e"];   // the five logos; the last, the mule head, by default
 const ROLES = ["board", "cancel", "more"];   // the rows drawn as small buttons, side by side
@@ -156,6 +158,7 @@ function view(m, now) {
   if (m.failed) out.rows = [fact(`Did not work: ${m.failed}`), line(), ...out.rows];
   const part = m.said && m.said.upgrade;   // eighths of an upgrade, which the logo fills up with
   out.icon = out.state === "running" && Number.isInteger(part) && part >= 0 ? `upgrade_${Math.min(part, 7)}` : out.state;
+  if (m.said && !lost && LOOKS[m.said.state] && LOOKS[m.said.state].includes(m.said.look)) out.icon = m.said.look;
   // The way in, from the feed's last answer; a lost one has none.
   if (out.state !== "unreachable" && m.said.route && m.said.route.via === "relay") out.icon += "_relay";
   out.logo = m.said && LETTERS.includes(m.said.logo) ? m.said.logo : LETTERS[4];

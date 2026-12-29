@@ -74,9 +74,9 @@ def test_idle_keeps_results_in_history_and_offers_nothing_to_cancel():
 
 def test_an_ask_and_a_pause_are_on_top_and_a_failure_only_in_history():
     found = shown(NEEDS)
-    assert found[:5] == [
+    assert found[:6] == [
         "An agent in example-app asks for more space on build-1, 30GB",
-        "mac-1 paused by alice 20m ago: macOS update", SEP, "test on fix-login, 44%, about 2m left", SEP]
+        "mac-1 paused 20m ago", "by alice: macOS update", SEP, "test on fix-login, 44%, about 2m left", SEP]
     assert under(rows(NEEDS), "More")[:2] == ["Resume mac-1", "Pause build-1"]
 
 
@@ -278,12 +278,12 @@ def test_the_schema_has_every_key_the_note_names():
     said = said_of(BUSY)
     assert {"schema", "mulebox", "node_version", "state", "at", "tried_at", "old", "route",
             "counts", "needs_you", "running", "waiting", "next_start_s", "mine", "nodes", "dashboard",
-            "lacks"} <= set(said)
+            "lacks", "off", "look"} <= set(said)
     assert said["schema"] == 1 and set(said["route"]) >= {"via", "away_until", "scope"}
     assert set(said["running"][0]) == {"job_id", "project", "job", "branch", "node", "started_at",
                                        "usual_s", "mine", "count", "may_cancel"}
     assert {"job_id", "project", "job", "outcome", "finished_at", "seen"} <= set(said["mine"][0])
-    assert set(said["nodes"][0]) == {"name", "id", "online", "slots", "busy", "paused"}
+    assert set(said["nodes"][0]) == {"name", "id", "online", "slots", "busy", "paused", "off"}
     need = status.build(NEEDS, set(), FRESH, "build-1")["needs_you"]
     assert [n["kind"] for n in need] == ["failed", "ask", "paused"]
     assert need[0]["job_id"] == "j-9" and need[2]["node"] == "mac-1"

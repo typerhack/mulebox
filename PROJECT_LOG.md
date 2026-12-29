@@ -9,6 +9,11 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.221.0 - 2026-12-29 - minor
+- The icon in the desktop's bar shows a paused node (two bars) and one turned off (a power sign), apart from idle and from no connection, on
+  Mac, Linux and Waybar. The menu says who, why and since when on two lines, what a node that is turning off waits for, and how to turn it on;
+  no start time is given while nothing can start. From the owner's look at the icon during the first real `mulebox off`
+
 ## 1.220.8 - 2026-12-29 - patch
 - Fixed, seen on a real node: `mulebox off` left the containers of a failed job running, as they are kept 15 minutes for a rerun
 

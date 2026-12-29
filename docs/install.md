@@ -419,8 +419,8 @@ mulebox tray uninstall   # take it away with every file of it
 
 The icon is the logo picked in the dashboard's settings, and its shape is the state: faint when nothing
 runs or waits, solid while anything does, with a
-dot when something needs you (an agent's ask, a pause), faint and
-struck through when the node does not answer. A click opens [a short menu](desktop-bar.md#the-icon-and-its-menu),
+dot when something needs you (an agent's ask, a pause of one node among several), with two bars when no node is left that
+starts a job, faint with a power switch's sign while mulebox is off there, faint and struck through when the node does not answer. A click opens [a short menu](desktop-bar.md#the-icon-and-its-menu),
 whose rows stay in place while it is open. "More" in it turns the icon off, for good or until you log in again; `mulebox tray on` brings it back.
 
 It installs no program: macOS's own `osascript` runs a script that comes with mulebox, so there is

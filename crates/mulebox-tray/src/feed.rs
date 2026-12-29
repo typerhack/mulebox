@@ -10,6 +10,10 @@ pub enum State {
     Idle,
     Running,
     NeedsYou,
+    /// `NeedsYou` for a pause alone, with no node left to start a job.
+    Paused,
+    /// mulebox was turned off on the node.
+    Off,
     Unreachable,
     /// `Running`, with an upgrade this many eighths done.
     Upgrading(u8),
@@ -20,9 +24,22 @@ pub const UPGRADE_STEPS: u8 = 8;
 
 impl State {
     /// Those that are one drawing each.
-    pub const ALL: [Self; 4] = [Self::Idle, Self::Running, Self::NeedsYou, Self::Unreachable];
+    pub const ALL: [Self; 6] = [
+        Self::Idle,
+        Self::Running,
+        Self::NeedsYou,
+        Self::Paused,
+        Self::Off,
+        Self::Unreachable,
+    ];
 
-    fn read(word: &str) -> Self {
+    /// `look` says more than `state` to a program that knows it; a word not known here changes nothing.
+    fn read(word: &str, look: Option<&str>) -> Self {
+        match (word, look) {
+            ("needs_you", Some("paused")) => return Self::Paused,
+            ("needs_you" | "unreachable", Some("off")) => return Self::Off,
+            _ => {}
+        }
         match word {
             "idle" => Self::Idle,
             "running" => Self::Running,
@@ -121,6 +138,8 @@ where
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Said {
     pub state: State,
+    /// The node does not answer, whatever the icon makes of it.
+    pub gone: bool,
     /// The logo picked in the dashboard's settings.
     pub logo: Logo,
     /// The node answers through the relay, not at home.
@@ -159,6 +178,8 @@ impl Said {
             #[serde(default)]
             upgrade: Option<serde_json::Value>,
             #[serde(default)]
+            look: Option<serde_json::Value>,
+            #[serde(default)]
             route: Option<serde_json::Value>,
             #[serde(default)]
             title: Option<String>,
@@ -176,17 +197,17 @@ impl Said {
             notices: Vec<Notice>,
         }
         let mut line: Line = serde_json::from_str(line).map_err(|e| e.to_string())?;
+        let look = line.look.as_ref().and_then(serde_json::Value::as_str);
         // The feed uses a generic submenu picture for older readers.
         for row in &mut line.menu {
             if row.role == "history" && row.icon.as_deref() == Some("ellipsis") {
                 row.icon = Some("history".into());
             }
         }
+        let state = State::read(&line.state, look);
         Ok(Self {
-            state: match (
-                State::read(&line.state),
-                line.upgrade.and_then(|v| v.as_u64()),
-            ) {
+            gone: State::read(&line.state, None) == State::Unreachable,
+            state: match (state, line.upgrade.and_then(|v| v.as_u64())) {
                 (State::Running, Some(part)) => {
                     let last = UPGRADE_STEPS - 1;
                     State::Upgrading(u8::try_from(part).map_or(last, |part| part.min(last)))
@@ -257,6 +278,24 @@ mod tests {
         is(r#"{"state": "running", "upgrade": null}"#, State::Running);
         is(r#"{"state": "running", "upgrade": "3"}"#, State::Running);
         is(r#"{"state": "needs_you", "upgrade": 3}"#, State::NeedsYou);
+    }
+
+    #[test]
+    fn a_look_says_more_than_the_state_and_one_not_known_says_nothing() {
+        let state = |line: &str| Said::read(line).unwrap().state;
+        let is = |line: &str, state_: State| assert_eq!(state(line), state_, "{line}");
+        is(r#"{"state": "needs_you", "look": "paused"}"#, State::Paused);
+        is(r#"{"state": "needs_you", "look": "off"}"#, State::Off);
+        is(r#"{"state": "unreachable", "look": "off"}"#, State::Off);
+        is(
+            r#"{"state": "unreachable", "look": "paused"}"#,
+            State::Unreachable,
+        );
+        for look in ["\"asleep\"", "null", "3"] {
+            let line = format!(r#"{{"state": "needs_you", "look": {look}}}"#);
+            is(&line, State::NeedsYou);
+        }
+        is(r#"{"state": "idle", "look": "off"}"#, State::Idle);
     }
 
     #[test]

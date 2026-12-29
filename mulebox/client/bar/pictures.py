@@ -15,13 +15,13 @@ UNKNOWN, WAITING, PASSED, FAILED, STOPPED = (
     "circle-dashed", "clock", "circle-check", "circle-x", "circle-slash")
 NEEDS = {"failed": FAILED, "ask": "bot", "paused": "pause"}
 # What a row does, always the same drawing for one thing; grey, as colour is for how something is.
-BOARD, STOP, MORE, HOLD, GO, HIDE, TYPED, AGAIN = (
-    "layout-dashboard", "circle-stop", "ellipsis", "pause", "play", "eye-off", "terminal", "rotate-cw")
+BOARD, STOP, MORE, HOLD, GO, HIDE, TYPED, AGAIN, OFF = (
+    "layout-dashboard", "circle-stop", "ellipsis", "pause", "play", "eye-off", "terminal", "rotate-cw", "power")
 HISTORY = "history"
 RELAY = "route"
 RINGS = [f"ring-{part}" for part in range(PARTS)]
 PIES = [f"pie-{part}" for part in range(PARTS + 1)]
-ALL = [*NEEDS.values(), BOARD, STOP, MORE, GO, HIDE, TYPED, AGAIN, HISTORY, RELAY, PASSED, STOPPED, UNKNOWN, WAITING, *RINGS, *PIES]
+ALL = [*NEEDS.values(), BOARD, STOP, MORE, GO, HIDE, TYPED, AGAIN, OFF, HISTORY, RELAY, PASSED, STOPPED, UNKNOWN, WAITING, *RINGS, *PIES]
 
 
 def _part(done: float, whole: float, most: int) -> int:
