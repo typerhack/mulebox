@@ -144,8 +144,8 @@ fn service(t: &TempStore) -> (oneshot::Sender<()>, tokio::task::JoinHandle<()>) 
 fn node(url: &str, line: &str) -> TempStore {
     let t = TempStore::new();
     let store = t.open();
+    relay_link::set(&store, url, line, "test", now()).unwrap(); // first: a new relay clears the devices' tokens
     common::pair(&store, "alice-laptop", &common::device_key(), now());
-    relay_link::set(&store, url, line, "test", now()).unwrap();
     always::on(&store, FIRST, "test", now()).unwrap();
     drop(store);
     t

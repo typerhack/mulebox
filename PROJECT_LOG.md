@@ -9,6 +9,17 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.220.5 - 2026-12-29 - patch
+- Docs, website and pictures brought up to date with everything since 1.211.5: away.md as one path from setting up to being away, how to upgrade a
+  setup, relay.md in order, the error screens, `mulebox off`, `on` and `status`, three new views in the website's tour, 8 new pictures; the skill's
+  guide on remote access. `tools/terminal_page.py` draws a command's output as a picture (M36.12)
+
+## 1.220.4 - 2026-12-29 - patch
+- Fixed: `mulebox status` on a dev machine said "away mode: off" of a node that is always connected, as the node gave only an end time
+
+## 1.220.3 - 2026-12-29 - patch
+- Tests: the decoy's test sets the relay before it pairs a machine, as a first relay now clears the machines' tokens
+
 ## 1.220.2 - 2026-12-29 - patch
 - Fixed, from a security review of several relays (no way in found): whatever takes access away works on a full disk too, or says plainly that it did
   not; a relay that announces machines without end can neither fill the disk nor slow the others; a relay turned off, and who uses which, hold through

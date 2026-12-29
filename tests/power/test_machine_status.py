@@ -98,16 +98,25 @@ def test_it_never_waits_longer_than_its_limit(home, typed, monkeypatch):
     assert code == 0 and "gave no answer" in out and time.monotonic() - began < 2
 
 
-def test_the_relay_and_away_mode_are_said_once_set_up(home, typed, answers, monkeypatch):
+AN_HOUR = time.time() + 3600
+SOON = time.strftime("%H:%M", time.localtime(AN_HOUR))
+
+
+@pytest.mark.parametrize("bar, said", [
+    ({"away_until": AN_HOUR}, f"on until {SOON}"),  # an older node: the end alone
+    ({"away_open": True, "away_until": AN_HOUR}, f"on until {SOON}"),
+    ({"away_open": True, "away_until": None}, "on until it is turned off"),
+    ({"away_open": False, "away_until": None}, "off"), ({"away_until": None}, "off"), ({}, "not known")])
+def test_the_relay_and_away_mode_are_said_once_set_up(home, typed, answers, monkeypatch, bar, said):
     home.dev()
     monkeypatch.setattr("mulebox.client.remote_state.read", lambda: {"device": "alice-mac"})
     monkeypatch.setattr("mulebox.client.relays.vps", lambda given, relay: "vps")
     monkeypatch.setattr("mulebox.client.away.relay_state", lambda vps, run=None: "on")
     found = body()
-    found["bar"]["away_until"] = time.time() + 3600
+    found["bar"].update(bar)
     answers(found, relay=True)
     _, out, _ = typed("status")
-    assert "reached through the relay" in out and "away mode: on until" in out and "relay: on" in out
+    assert "reached through the relay" in out and f"away mode: {said}" in out and "relay: on" in out
 
 
 def test_a_job_and_the_bar_keep_their_own_way(home, typed):

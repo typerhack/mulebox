@@ -12,7 +12,7 @@ compared with the job's.
 
 `bar` holds the rest: `workers` with the slots `busy`, the `asks` that wait for the owner, the paused
 `projects_paused`, `now`, the node's `version`, for a device from away its `projects`, and with `away: true` in the
-request `away_until`, and `logo`, the letter of the one picked for this mulebox or null, and `show_count`,
+request `away_open` and `away_until`, and `logo`, the letter of the one picked for this mulebox or null, and `show_count`,
 whether the icon has the number of running jobs beside it. A device from away reads all of it through remote_views.py, so what is of other
 projects is taken out, and `busy` with it, as it counts their jobs.
 """
@@ -90,11 +90,11 @@ def _asks(conn: sqlite3.Connection, now: float, caller: Principal) -> list[dict[
 
 
 def away_until(caller: Principal) -> dict[str, Any]:
-    """`{"away_until": <time> or None}` as the gateway says, for a device from away of the relays it uses; nothing when it cannot say. It runs a
+    """`{"away_open": <bool>, "away_until": <time>, or None when shut or with no end}` as the gateway says, for a device from away of the relays it uses; nothing when it cannot say. It runs a
     program, so it is asked for now and then only."""
     try:
         if not gateway_admin.installed(os.environ):
-            return {"away_until": None}
+            return {"away_open": False, "away_until": None}
         _, reply = gateway_admin.answer(json.dumps({"command": "away_status"}), None, os.environ,
                                         by="the desktop's bar")
     except Exception:  # noqa: BLE001 - the bar never fails for it
@@ -103,7 +103,8 @@ def away_until(caller: Principal) -> dict[str, Any]:
     if not reply.get("ok"):
         return {}
     device = caller.name if caller.role == DEVICE_ROLE else None
-    return {"away_until": gateway_locks.open_until(reply, device)[1]}
+    opened, until = gateway_locks.open_until(reply, device)
+    return {"away_open": opened, "away_until": until}
 
 
 def body(conn: sqlite3.Connection, now: float, *, caller: Principal, client: str | None,
