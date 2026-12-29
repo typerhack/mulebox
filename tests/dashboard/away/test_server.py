@@ -19,6 +19,7 @@ from mulebox.dashboard.away.app_keys import LOOK
 from mulebox.dashboard.away.facts import Facts
 from mulebox.dashboard.away.relay_look import UNKNOWN, RelayLook
 from mulebox.dashboard.away.server import build_app
+from mulebox.dashboard.away.way import Way
 
 JOB = "job-01ARZ3NDEKTSV4RRFFQ69G5FAV"
 ROW = {"job_id": JOB, "project": "example-app", "job": "check", "state": "running", "created_at": 1.0,
@@ -56,6 +57,9 @@ class Node:
 
     def pick(self):
         return self.route
+
+    remote = property(lambda self: self)
+    call_away = Way.call_away
 
     def open_stream(self, msg):
         if self.refuse:
@@ -396,7 +400,7 @@ def test_remote_access_is_read_and_changed_by_the_page_alone(run, caplog):
         assert [kind for kind, _ in client.node.asked] == ["remote_read"]
         reply = await client.post("/api/remote/change", json=ON, headers=_from_page(client))
         assert (reply.status, (await reply.json())["changed"]) == (200, True)
-        assert client.node.asked[-1] == ("remote_change", ON)
+        assert client.node.asked[-2:] == [("remote_change", ON), ("permission", {"action": "look"})]
     with caplog.at_level("DEBUG"):
         run(scene)
     assert "compose_on" in caplog.text and "123456" not in caplog.text

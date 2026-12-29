@@ -66,7 +66,9 @@ RULES = (
     "group id (grp-...), which wait, status, logs, cancel and fetch take like a job id. To work "
     "on one failing shard: mulebox check <job> --shard <name>",
     "away from home, run mulebox doctor before the first job: it says what is refused from there "
-    "and what to ask the user (mulebox guide away)",
+    "and what to ask the user (mulebox guide away). A job your user must allow first says so in its "
+    "first lines: give them the question and the command there, as they are, never ask for the code, "
+    "and let the command wait: the job starts once they allow it",
     "remote access: mulebox remote status (from away too), mulebox remote list and mulebox remote "
     "revoke <name> (at home; it lowers exposure) are yours to run; pairing a dev machine (mulebox remote pair, "
     "at home, with the user's authenticator app) and every 2FA code need the user. Never ask "

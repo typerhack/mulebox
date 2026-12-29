@@ -10,6 +10,7 @@ import pytest
 from aiohttp.test_utils import TestClient, TestServer
 
 from mulebox.client import away, relay_switch, remote_pair, route
+from mulebox.common.errors import MuleboxError
 from mulebox.common import ssh
 from mulebox.common.config import ClientConfig
 from mulebox.dashboard.away import door as doors
@@ -261,3 +262,24 @@ def test_the_way_is_looked_at_anew_and_away_it_is_the_relay_alone(monkeypatch):
     at_home[0] = True
     way.forget()
     assert not way.pick().relay
+
+
+def test_a_code_goes_by_the_way_that_was_looked_at_though_the_machine_comes_home(monkeypatch):
+    """The page's stream may give the way another route while a code is on its way."""
+    monkeypatch.setenv(route.ENV, "relay")
+    sent = []
+
+    class Node:
+        route = AWAY
+
+        def call(self, msg):
+            way.remote.route = HOME  # home is found just now, by the stream beside this
+            sent.append((self.route, msg))
+            return msg
+
+    way = Way(CONFIG, remote=Node())
+    assert way.call_away("a code") == "a code"
+    assert sent == [(AWAY, "a code")]
+    with pytest.raises(MuleboxError):
+        way.call_away("another")
+    assert len(sent) == 1

@@ -431,6 +431,13 @@ Drawn in the specimen, in both themes:
   the pressure, "with cores free beside it" when its node has a core free. Said only with the
   node's cores known and a reading of the job's own CPU (`web/src/features/jobs/OutputRow.tsx`).
 - Warning strip (amber) and danger strip (red), each with its fix.
+- A question from away (M36.5, the owner's pick, 2026-12-29, A of [design-system/m36/permission.html](design-system/m36/permission.html);
+  web/src/features/permission/, permission.css): the link an agent gives opens a page of its own with one card (`--pop-width` times
+  1.4): who asked, the question as the heading, what a yes means, the code's field, Allow as the one primary button and Not now as a ghost, then what
+  it is limited to. A note in a full box says what is particular: no job waits, a name new to the node, allowed, declined.
+  Under 520px the card has no box and its buttons share the width. The same form, its heading at `--text-base`, stands under To answer in the
+  notices; with more than one question each is a row with Answer. What was allowed from away stands under To know, `route` in ink, a
+  row for each dev machine with Take back for each permission, and Seen.
 - Notices in one place (the user's picks, 2026-12-11, of
   [design-system/m33/notices.html](design-system/m33/notices.html): a panel from a mark, two marks
   in the header, Storage's questions in both places). The notices mark stands in the header on

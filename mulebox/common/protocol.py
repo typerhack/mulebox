@@ -104,6 +104,8 @@ class MessageType(StrEnum):
     QUEUE_WATCH = "queue_watch"
     BOARD = "board"
     BOARD_OK = "board_ok"
+    PERMISSION = "permission"
+    PERMISSION_OK = "permission_ok"
     REMOTE_READ = "remote_read"  # these four: the gateway's own, never the coordinator's (M36)
     REMOTE_READ_OK = "remote_read_ok"
     REMOTE_CHANGE = "remote_change"
@@ -256,6 +258,9 @@ REQUIRED_FIELDS: dict[MessageType, frozenset[str]] = {
     # history (coordinator/board_api.py).
     MessageType.BOARD: frozenset({"action"}),
     MessageType.BOARD_OK: frozenset({"action"}),
+    # its questions to the owner, `action` ask, read, list, wait, decline or look (permission_api.py)
+    MessageType.PERMISSION: frozenset({"action"}),
+    MessageType.PERMISSION_OK: frozenset(),
     MessageType.REMOTE_READ: frozenset(),
     MessageType.REMOTE_READ_OK: frozenset({"features", "device", "may"}),
     MessageType.REMOTE_CHANGE: frozenset({"change"}),

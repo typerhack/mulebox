@@ -20,10 +20,11 @@
 //! {"command": "projects", "by": "...", "name": ..., "compose": [...], "code": ...}   (M27.8)
 //! {"command": "confirm", "by": "...", "what": "boost of job j-1", "asker": "device ...", "code": ...}   (M16.13)
 //! {"command": "two_factor_begin", "by": "...", "key": "ABCD-..."}   (M35.3; `two_factor_finish` with "code")
+//! {"command": "allow" | "take" | "news", ...}   (a permission a dev machine asked for; permission.rs, M36.5)
 //! ```
 //!
 //! What raises exposure (`away_on`, `always_on`, `relay_set`, `nodes_on`, a `limits` change that raises any limit, a `projects` list
-//! that adds one) needs the owner's 2FA code in `code` (exposure.rs): the node's user, jobs
+//! that adds one, `allow`) needs the owner's 2FA code in `code` (exposure.rs): the node's user, jobs
 //! included, may send any request through sudo, so only what lowers exposure passes without one.
 //!
 //! The relay's home token comes with `relay_set` from the owner's dashboard at home, once, with a code, or
@@ -40,7 +41,9 @@ use crate::enroll;
 use crate::pairing::{self, Begin, Finish};
 use crate::store::Store;
 use crate::{Error, Now, Settings};
-use crate::{admin, always, audit_read, away, exposure, limits, nodes, projects, relay_link};
+use crate::{
+    admin, always, audit_read, away, exposure, limits, nodes, permission, projects, relay_link,
+};
 
 /// Requests are small; anything longer is refused before it is parsed.
 pub const MAX_BYTES: usize = 64 * 1024;
@@ -251,6 +254,9 @@ fn run(store: &Store, line: &str, now: Now, s: &Settings) -> Result<Value, Error
                 (None, None) => projects::read(store, &ask.name),
             }
         }
+        "allow" => permission::allow(store, &parse(line)?, &by, now, s),
+        "take" => permission::take(store, &parse(line)?, &by, now, s),
+        "news" => permission::news(store, now, s),
         "confirm" => {
             let ask = parse::<ConfirmAsk>(line)?;
             exposure::confirm(

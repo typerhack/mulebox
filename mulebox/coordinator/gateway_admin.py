@@ -37,14 +37,14 @@ import stat
 import subprocess
 import sys
 import time
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
 
 from mulebox.common import rust_bins, units
 from mulebox.common.config import load_node_config
 from mulebox.common.errors import MuleboxError
-from mulebox.coordinator import setting_changes
+from mulebox.coordinator import permission_asks, setting_changes
 from mulebox.coordinator.node import open_local
 
 SYSTEM_STORE = Path("/var/lib/mulebox-gateway")
@@ -53,7 +53,7 @@ COMMANDS = frozenset({"pair_begin", "pair_finish", "list", "revoke", "away_on", 
                       "away_status", "nodes_on", "nodes_off", "nodes_status",
                       "limits", "relay_forget", "projects", "audit",
                       "always_on", "relay_set", "relay_probe",
-                      "two_factor_begin", "two_factor_finish"})
+                      "two_factor_begin", "two_factor_finish", "allow", "take", "news"})
 SWITCHES = {"away_on": "away", "away_off": "away",  # the setting each one changes
             "always_on": "away", "relay_set": "away",
             "nodes_on": "far_nodes", "nodes_off": "far_nodes",
@@ -221,6 +221,8 @@ def answer(line: str, node_config: Path | None, env: Mapping[str, str],
         remember(ask, reply, node_config)
     if reply.get("ok") and ask["command"] in ("projects", "nodes_status"):
         reply["node_projects"] = node_projects(node_config)
+    if reply.get("ok") and ask["command"] == "projects" and ("set" in ask or "compose" in ask):
+        _noted(node_config, lambda conn: permission_asks.wake(conn, None, time.time()))
     return code, reply
 
 
@@ -233,14 +235,19 @@ def remember(ask: dict, reply: dict, node_config: Path | None) -> None:
     else:
         # away is on until a time, or until it is turned off
         new = ("always" if reply.get("always") else str(reply.get("until"))) if setting == "away" else "on"
-    try:  # never in the way of the gateway's answer, which is what counts
+    _noted(node_config, lambda conn: setting_changes.record(
+        conn, node=None, setting=setting, old=None, new=new, how="away", at=time.time(), by=ask.get("by")))
+
+
+def _noted(node_config: Path | None, write: Callable[[sqlite3.Connection], object]) -> None:
+    """`write` in the coordinator's store; never in the way of the gateway's answer, which counts."""
+    try:
         store, _ = open_local(load_node_config(node_config))
     except (MuleboxError, OSError, sqlite3.Error):
         return
     try:
         with store.write() as conn:
-            setting_changes.record(conn, node=None, setting=setting, old=None, new=new,
-                                   how="away", at=time.time(), by=ask.get("by"))
+            write(conn)
     except (MuleboxError, OSError, sqlite3.Error):
         pass
     finally:

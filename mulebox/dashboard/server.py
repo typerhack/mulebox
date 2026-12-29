@@ -28,8 +28,8 @@ from mulebox.coordinator.stats import GROUPS as STAT_FILTERS
 from mulebox.coordinator import history_query
 from mulebox.dashboard import (asks_api, bar_icon_api, cancel, controls, files_api, gate_api, keys, login,
                                fresh_data_api, light_api, logo_api, metrics_api, mirrors_api, node_settings, order_api, pages,
-                               password_api, pick_answer, placement_api, remote_api, retired_api, screens, standing, storage_api, streams,
-                               two_factor_api, usage_api, watched)
+                               password_api, permission_api, pick_answer, placement_api, remote_api, retired_api, screens, standing,
+                               storage_api, streams, two_factor_api, usage_api, watched)
 from mulebox.dashboard.canceller import Canceller
 from mulebox.dashboard.data import HISTORY_DEFAULT, DashboardData
 from mulebox.dashboard.hub import Hub
@@ -106,6 +106,7 @@ def build_app(data: DashboardData, hub: Hub, *, clock: Callable[[], float] = tim
     placement_api.add_routes(app, editable=canceller is not None)
     remote_api.add_routes(app, editable=canceller is not None)
     password_api.add_routes(app, editable=canceller is not None)
+    permission_api.add_routes(app, editable=canceller is not None)
     two_factor_api.add_routes(app, editable=canceller is not None)
     app.on_response_prepare.append(headers)
     pages.add_routes(app, app_dir)

@@ -1,6 +1,7 @@
 // The shapes the dashboard's API sends (docs/interfaces-m2.md). Every field a server may
 // leave out is optional: an older server, or a worker that has not reported, is not an error.
 
+import type { AccessNews, PermissionAsk } from "./permission";
 import type { FreshRow } from "./freshData";
 import type { PasswordAsk } from "./password";
 import type { Health } from "./health";
@@ -339,6 +340,8 @@ export interface MachinesPanel {
   asks?: Ask[];          // agents' requests that wait for the owner (lib/asks.ts)
   allowed?: Change[];    // changes applied without asking in the last day
   password_ask?: PasswordAsk | null;  // an agent asks for a dashboard password (M35.1)
+  permission_asks?: PermissionAsk[];  // dev machines away from home ask for more (M36.5)
+  access_news?: AccessNews[];  // allowed, revoked or locked from away and not seen yet, at home only (M36.5)
   order_asks?: OrderAsk[];  // agents' suggested orders of nodes that wait for the owner (M27.11)
   logo?: { logo: string; at: number } | null;  // the logo picked for every browser; null until the first pick (M31.6)
   data_off?: [string, string][];  // project and name no node fetches, the owner's switch (M16.23)

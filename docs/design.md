@@ -5692,8 +5692,9 @@ relay is there to avoid. The relay or a VPN is the way.
 
 ### The relay, controlled from anywhere (M36)
 
-Design note, 2026-12-29. Steps 1 and 2 of stage 1 are built (The Remote access page, from away), and M36.2 (Always connected, and on from the dashboard; The relay, switched
-from the dev machine); the rest is not. It covers M36.2, M36.4 and M36.5; M36.1 (`sudo mulebox`, `relay on --for`) comes first.
+Design note, 2026-12-29. Steps 1, 2 and 4 of stage 1 are built (The Remote access page, from away; A permission asked for where the person is), as are its error
+screens and M36.2 (Always connected, and on from the dashboard; The relay, switched from the dev machine); the rest is not. It covers M36.2, M36.4 and M36.5; M36.1
+(`sudo mulebox`, `relay on --for`) comes first.
 
 **The rule (the owner, 2026-12-29).** The relay only passes sealed messages between a dev machine and the node. It holds no key to them, and
 never makes, reads or changes a command. Everything is controlled from a dev machine, on a page it serves to itself at 127.0.0.1.
@@ -5823,6 +5824,36 @@ code; the page shows two steps, the relay answers and then the code with the con
   the list is the limit. It ends 7 days after it was last asked. Declined, the same is refused for 7 days, and the agent is told so.
 - **The link has no power**: the id only says which question to show. It needs the dashboard as always, and Allow needs the code. An answered or
   ended one says that. Whether it is allowed is read from the gateway's table, so a yes given elsewhere closes it.
+
+As built (M36.5; `coordinator/permission_asks.py`, `permission_api.py`, `client/permission_wait.py`, `dashboard/permission_api.py`,
+`dashboard/access_news.py`, `dashboard/away/permission.py`, `web/src/features/permission/`, the gateway's `permission.rs`), with what the owner changed the same day:
+- **Both kinds.** A project not on the device's list makes a question too, so the list is no limit any more. Instead a device has 5 questions
+  at most, those that wait and those declined in the last 7 days together; the name is checked as in `.mulebox.yml`, 100 characters at most, and at home
+  the page warns of a name no job here ever had. Asking again moves the time and adds nothing. Past 5, the refusal is today's.
+- **The question** is made of the certificate's name, the project's name and the kind, each time it is shown; nothing else a device writes is kept.
+  A device reaches its own questions alone; another's and one never asked get the same words (`remote.ask_unknown`, the 404 screen).
+- **Allowed or not is the gateway's table**, read at each look: from away the device's row in the entry's header, at home the
+  gateway's `news`. A yes given anywhere closes the question, one taken off since is `taken_back`.
+- **The command waits** 10 minutes at most, unless `--detach`. Before it does, it prints the question and `mulebox dashboard open --ask <id>` (with `--json`
+  the event `ask` on stderr). It holds a `wait` open, one request of up to 50 s after another, as a request's permissions are those of its
+  start; it is woken by the answer, not by asking. It then sends the same job with the same key. A lost network is waited out within the 10 minutes, and
+  a dev machine back home sends its job there. A compose job of a project not on the list is two questions, one after the other, as a code gives one permission.
+- **Not now** asks no code, ends the wait at once with `remote.ask_declined`, and the same is refused for 7 days.
+- **The answer** (`POST /api/permission`) has the question's id, the answer and the code. What it is about is read again by the server that takes it: at
+  home it goes to the gateway's `allow` with the fingerprint of the question's row, from away to `remote_change` (`compose_on` or `project_add`), whose
+  device is the session's. A question answered meanwhile takes no code.
+- **At home, To know** has what was allowed from away and still holds, a row for each dev machine, with Take back (the gateway's `take`, no code) and Seen; also
+  a dev machine revoked from away, and codes locked after wrong ones. The dashboard asks the gateway for its `news` only when the
+  audit log's size (`audit_mark` in `away_status`) moved, and a page that reads a question takes the same copy: a read needs no token, so it must not start
+  sudo each time, and one of a question nobody asked starts nothing. Only an answer reads the gateway anew. The news has 50 lines at most, one for each
+  machine's lock-outs, and beside them every permission of the last 14 days that still holds, so no flood of lock-outs hides a Take back.
+- **Names**: a name given to a device (`project_add`, `compose_on`, a submit's code, `allow`, and the lists set at home) passes the rule of `project:` in
+  `.mulebox.yml` in the gateway itself (`pairing.rs`, `new_name`), before a code is used up: no spaces, no marks that turn the text around, no look-alike
+  letters. A name on a list from before goes on working and can be taken off, but gets nothing new.
+- **Before a job**: `doctor` and `mulebox remote status` from away say what would be refused, and `mulebox remote ask` makes the question.
+- **Older parts**: the gateway says `asks-v1` in its features; without it, or with an older node, the refusal and its fix are those of before. A client
+  says that it knows questions in its submit, `can: ["asks-v1"]` (`send_job.py`); one that does not say so gets the earlier code and fix, never `--ask` or
+  `remote.ask_declined`, and its question waits for the owner all the same.
 
 **Giving it from away.** Today a project can be added from away with one code, a compose permission cannot.
 

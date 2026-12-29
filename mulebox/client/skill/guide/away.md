@@ -6,18 +6,28 @@ relay".
 ## Before the first job
 
 Run `mulebox doctor` in the project. Its `away` lines say what the node would refuse from here, with
-the words to give your user. Ask for all of it at once, then send.
+the words to give your user. `mulebox remote ask` prints the question and the command for them.
 
 - Works: running, following, cancelling, fetching (its own jobs' files only), reading the queue.
-- Needs the user's word once, with a code from their authenticator app:
-  - a project not on this machine's list: from here too, `mulebox check --code <code>`;
-  - a project's compose jobs (`remote.compose_refused`): the fix names the page your user opens, from
-    here too when the node can take it from away.
+- Needs the user's word once: a project not on this machine's list (`remote.code_needed`), and a
+  project's compose jobs (`remote.compose_refused`). See below.
 - Never works from here: Apple jobs, images from a registry on the LAN, git over ssh, anything on the
   home network, steering the line, `hold`, settings, `stats`, `usage`, `storage` and the owner's
   commands.
 
-## A refusal that is the user's
+## A job the user must allow
+
+Read the first lines of a job command sent from away. "your user must allow this first" comes with a
+question and `mulebox dashboard open --ask <id>` (with `--json`, the event `ask`).
+
+1. Give your user both at once, as they are. They open it and answer with their code. Never ask for
+   the code, and never open or answer it yourself.
+2. Let the command wait, 10 minutes at most: once they allow it, the job starts by itself. Do not
+   send it again meanwhile.
+3. No answer, or `--detach`: the question stays for 7 days. Send the job again once they allowed it.
+4. `remote.ask_declined`: your user said not now. Do not ask again; go on without that job.
+
+## Another refusal that is the user's
 
 1. Give them the `fix:` line as it is: what is off, who turns it on, where, from which place. With
    `--json`, `error.who` is `the user` and `error.ask` has the project, the device, the command at

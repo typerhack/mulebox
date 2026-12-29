@@ -18,7 +18,7 @@ import threading
 from pathlib import Path
 from typing import Any
 
-from mulebox.client import attention, fetch, json_end, report, send_job, sent_files, shard_result
+from mulebox.client import attention, fetch, json_end, permission_wait, report, send_job, sent_files, shard_result
 from mulebox.client.job_body import submit_body
 from mulebox.client.remote import request
 from mulebox.client.snapshot import make_snapshot
@@ -84,7 +84,8 @@ def run(project: ProjectConfig, name: str, root: Path, remote: Any,
                                snap, detach, reuse=False, where=where,
                                fewer_tests=fewer_tests, group=group,
                                folder=shards.folder_of(groups, shard))
-            reply = send_job.submit(remote, body).body
+            reply = permission_wait.submit(remote, body, permission_wait.Waiter(
+                io.err, not detach, io.sleep, io.clock)).body
             if not sent:
                 attention.tell(reply, io.err)
                 report.dashboard_hint(io.err, reply)

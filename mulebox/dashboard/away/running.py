@@ -115,11 +115,11 @@ def ensure(target: str, where: Path | None = None, start: Callable[[Path], None]
 
 
 def open_page(config: ClientConfig, job_id: str | None, out: TextIO, *, browser: bool,
-              opener: Callable[[str], object], relay: bool = False) -> int:
+              opener: Callable[[str], object], relay: bool = False, ask_id: str | None = None) -> int:
     """`relay`: at the relay's switch on the Remote access page, at home or away."""
     found = ensure(config.coordinator)
     query = {"pass": door.new_pass(found["secret"]), **({"job": job_id} if job_id else {}),
-             **({"view": "remote"} if relay else {})}
+             **({"ask": ask_id} if ask_id else {}), **({"view": "remote"} if relay else {})}
     url = f"http://{HOST}:{found['port']}/open?{urllib.parse.urlencode(query)}"
     what = (f"the relay of {config.coordinator}, on this machine's own page," if relay else
             f"dashboard of {config.coordinator}, through the relay,")

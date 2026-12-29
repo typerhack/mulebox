@@ -9,6 +9,28 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.218.0 - 2026-12-29 - minor
+- Remote access turned on from the node's dashboard at home: 3 hours, another time or until turned off (always connected, also after a restart), with
+  the 2FA code; off at once with none. The relay is asked first, so one that is off spends no code, and a step that fails puts the lock back.
+  A first relay can be added there. `mulebox away on --always` does it from a dev machine
+- `mulebox dashboard open --relay`, and Relay in the desktop icon's menu: a dev machine starts and stops the relay on its own page, over the user's ssh
+  to the VPS, at home and away, also while the node is out of reach. The error screens lead there
+- A warning 14 days before a pairing ends, on the dev machine and at the node (M36.2, M36.10)
+
+## 1.217.2 - 2026-12-29 - patch
+- Fixed, from a security review of 1.217.0 (no way to a permission without the owner's code found): many lock-outs never push a permission given
+  from away out of To know; reading a question starts nothing on the node beyond what the notices do; an older dev machine gets the fix it
+  knows; a project added with a code must have a name a project can have
+
+## 1.217.1 - 2026-12-29 - patch
+- Tests: `permission` is on the list of messages, and among those a dev machine's key on the LAN may not send, as it already was in the code
+
+## 1.217.0 - 2026-12-29 - minor
+- A job refused away from home for want of a permission (compose, or a project not on the device's list) becomes a question: the agent gets
+  the exact words and `mulebox dashboard open --ask <id>` for its user, waits up to 10 minutes, and the job starts by itself once allowed with a
+  2FA code. Not now ends the wait at once and holds for 7 days. The question stands under To answer too; what was allowed from away shows at
+  home with Take back. `mulebox remote ask` asks ahead, and `doctor` and `remote status` say what would be refused (M36.5; contract 67)
+
 ## 1.216.1 - 2026-12-29 - patch
 - Roadmap: the approved maintenance screens are kept for later use
 

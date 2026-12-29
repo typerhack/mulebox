@@ -79,6 +79,12 @@ away and the node has a notice: pair again at home, with `mulebox remote pair`.
   each code itself. Settings,
   storage, statistics and steering the line stay at home. The relay's mark in the page's header says that you are away, and why
   when the node does not answer. The page's server ends by itself 15 minutes after the last page closed.
+- **A question for you, with a link.** A job from away that you have not allowed (a project not on the machine's list, or
+  its compose jobs) is not just refused: the agent gives you one question and a command, `mulebox dashboard open --ask
+  <id>`. It opens a page with that question alone; you type a code from your authenticator app and press Allow, and the
+  job that waited, 10 minutes at most, starts by itself. Not now refuses the same for 7 days. The question also stands in
+  the notices, at home and away, under To answer. What you allowed from away is shown at home until you have seen it,
+  with Take back, which asks no code. `mulebox remote ask` asks before a job is sent.
 - **Upgrading the node.** `mulebox remote upgrade <version> --code -` has the node upgrade itself
   to a released version, with one 2FA code: it downloads the release from GitHub, installs it only
   if your signature on the release matches and the version is newer than the one it runs, waits

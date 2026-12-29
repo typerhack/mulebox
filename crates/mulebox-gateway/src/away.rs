@@ -14,7 +14,7 @@ use serde_json::{Value, json};
 
 use crate::audit::{self, Record};
 use crate::store::{self, Store};
-use crate::{DAY, Error, Now, always, limits, relay_link, remote_page, trust};
+use crate::{DAY, Error, Now, always, limits, permission, relay_link, remote_page, trust};
 
 pub const FILE: &str = "away.json";
 /// What the service writes of its state (serve/status.rs).
@@ -106,6 +106,7 @@ pub fn status(store: &Store, now: Now) -> Result<Value, Error> {
     let away = away.filter(|a| always.is_none() && a.on(now));
     Ok(json!({
         "features": remote_page::FEATURES,
+        "audit_mark": permission::mark(store.dir()),
         "away": always.is_some() || away.is_some(),
         "always": always.is_some(),
         "since": always.as_ref().map(|a| a.since),

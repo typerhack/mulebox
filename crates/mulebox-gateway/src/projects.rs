@@ -45,6 +45,9 @@ pub fn set_compose(
     }
     let had = found.compose.clone();
     let added: Vec<&String> = wanted.iter().filter(|p| !had.contains(p)).collect();
+    for name in &added {
+        pairing::new_name(name)?;
+    }
     if !added.is_empty() {
         let what = "letting a device send compose jobs from away";
         exposure::require_code(store, code, what, by, now, s)?;
@@ -96,6 +99,9 @@ pub fn set(
         .projects
         .clone();
     let added: Vec<&String> = wanted.iter().filter(|p| !had.contains(p)).collect();
+    for name in &added {
+        pairing::new_name(name)?;
+    }
     if !added.is_empty() {
         exposure::require_code(
             store,
@@ -142,6 +148,7 @@ pub fn add_from_away(
     if list.iter().any(|p| p == project) {
         return Ok(list);
     }
+    pairing::new_name(project)?; // before the code, so a wrong name does not use it up
     let by = exposure::from_away(&name);
     if code.is_none_or(|c| c.trim().is_empty()) {
         return Err(Error::refused(
@@ -153,7 +160,7 @@ pub fn add_from_away(
         ));
     }
     list.push(project.to_owned());
-    list = pairing::checked_projects(list)?; // before the code, so a wrong name does not use it up
+    list = pairing::checked_projects(list)?; // not too many
     list.sort();
     let what = "adding a project from away";
     exposure::require_code_from(store, device, code, what, now, s)?;

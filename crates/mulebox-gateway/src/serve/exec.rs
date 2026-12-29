@@ -309,7 +309,15 @@ impl Exec {
                 ));
             }
         }
+        let action = parsed["body"]["action"].as_str().unwrap_or_default();
+        if kind == "permission" && !allow::PERMISSION_ACTIONS.contains(&action) {
+            return Err(refusal(
+                "remote.not_allowed",
+                format!("`permission` with action `{action}` is not open from away"),
+            ));
+        }
         let streams = matches!(kind.as_str(), "watch" | "queue_watch")
+            || (kind == "permission" && action == "wait")
             || (kind == "board"
                 && matches!(parsed["body"]["action"].as_str(), Some("live" | "log")));
         if streams {

@@ -709,19 +709,21 @@ each screen has mockups to pick from.
       looks, never over another program there; `plan` lists it and `uninstall` takes away only its own. `mulebox relay on --for 3h`:
       the relay stops by itself, with no `--for` as today. Docs and messages say `sudo mulebox`. Done when: on the owner's VPS, after an
       upgrade, `sudo mulebox relay on --for 5m` starts it, `relay status` says until when, and it stops by itself.
-- [ ] M36.2 On from the dashboard, and always connected. The Remote access page turns remote access on: the relay the
+- [~] M36.2 On from the dashboard, and always connected. The Remote access page turns remote access on: the relay the
       coordinator has or a new one, how long (3h, 5h, a time of one's own, until turned off), the 2FA code; a step that fails says
       which one and leaves nothing half on. "Always connected": the node stays connected to the relay until the owner turns it off, and a dev
       machine goes on trying the LAN first. The default for a new relay setup; an existing one asks the code once. Done when: on the deployed
       dashboard both are turned on and off, a wrong code and a relay that is off are each said plainly, and after a restart
       of the node it connects again by itself.
+      Built 2026-12-29 (1.218.0), with tests (design.md, Always connected, and on from the dashboard), for one relay. Open: the done-when, after the gateway
+      and the relay are upgraded.
 - [-] M36.3 A page on the VPS for the phone, to stop and start the relay: dropped (the owner, 2026-12-29, after its mockups were accepted the same day):
       everything is controlled from the dev machine, and the relay only passes sealed messages. With only a phone at hand the relay is stopped over
       ssh, or by the time given to it.
 - [ ] M36.4 Several relays in one coordinator, with no central server: each with its own name, token, time and switch; each node and dev machine uses
       the one the owner picks, with another as an optional backup; no relay knows of or trusts another. Done when: two dev machines
       reach one coordinator through two relays, one relay stopped leaves the other's connections alone, and a backup takes over.
-- [ ] M36.5 A permission asked for where the person is (the owner, 2026-12-29, on first real use: "super bad UI UX"). An agent away from home was
+- [~] M36.5 A permission asked for where the person is (the owner, 2026-12-29, on first real use: "super bad UI UX"). An agent away from home was
       refused a compose job (`remote.compose_refused`); its fix named a command that only works at home, the dashboard opened on the dev
       machine leaves the setting out without saying where it is, and on the node it hides behind a small arrow in a list of some 90
       projects. The refusal gives the agent the exact words for its user: what is asked, why, and a link that opens that one question, with
@@ -729,6 +731,7 @@ each screen has mockups to pick from.
       out and where that is. The Remote access page is designed anew around it: devices, what each may do, a search. `doctor` and `mulebox remote status`
       work from away and say what is allowed before a job is refused. Done when: from away, an agent that is refused gives its user a
       link or a question that the user answers in under a minute with no hunting, and the job then runs.
+      Built 2026-12-29 (1.217.0), with tests (design.md, A permission asked for where the person is). Open: the done-when, through the real relay.
 - [~] M36.6 A network that changes or drops under a job (the owner, 2026-12-29). Seen in one hour of real use through the relay: 13 sessions
       refused as one connection of the gateway to the relay was reset and never tried again (the dev machine got a 503); a command that
       waits kept the way it began with, so after a change of network it knocked at the old one for 4 minutes and gave up; and a project's check
@@ -750,8 +753,8 @@ each screen has mockups to pick from.
       via my Mac"). The dashboard opened from away leaves the page out today, though it comes from the node, encrypted end to end. It shows it, with a 2FA code
       for whatever gives more access. The controlling dashboard lives on the dev machine, never on the relay (the owner, the same day): its own process also
       starts and stops the relay over the ssh key `mulebox away` uses, and opens with that offer while the relay is off. Done when: from the owner's Mac away from home, a project's compose permission is given and taken back on that page.
-      The page built 2026-12-29 (1.215.0), with tests, seen in headless Edge against the stand-in API only. Open: the done-when, the error
-      screens (M36.7), a notice at the node for a change from away, and the relay switch.
+      The page built 2026-12-29 (1.215.0), with tests, seen in headless Edge against the stand-in API only. Open: the done-when. The error
+      screens (M36.7), the notice at the node (M36.5) and the relay switch (M36.2) are built since.
 - [~] M36.9 Refusals an agent can act on (the owner, 2026-12-29: "you need to turn this on before I can handle this"). Every error that
       needs a person says what is off, who turns it on, exactly where, from which place that works, and what to do after; the contract tells an agent
       before it sends what does not work from away; `doctor` warns of what the walls refuse. Done when: a fresh agent away from

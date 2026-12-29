@@ -1251,7 +1251,8 @@ that way is refused before anything is uploaded: an Apple job (`remote.apple_ref
 no container), and a compose job unless you allowed that project's compose jobs for that device
 (`remote.compose_refused`). `mulebox remote projects --compose-on <project>` allows it at home, with one
 code from your app (`--compose-off` takes it back, with none); the project must be on the device's
-list too (`--add <project>` first, its own code: the two are refused together); from away the Remote access page of `mulebox dashboard open` does the same. Such a job runs walled too, on a
+list too (`--add <project>` first, its own code: the two are refused together); from away the Remote access page of `mulebox dashboard open` does the same,
+and a refused job gives you a question with a link to answer it ([away.md](away.md)). Such a job runs walled too, on a
 node with mulebox 1.94.0 or later: its services on internal networks of the job's with no address
 of the node, their way out the same proxy, the services reaching each other directly. Its images
 come only from registries at public addresses (`remote.registry_private`), and one on the host's

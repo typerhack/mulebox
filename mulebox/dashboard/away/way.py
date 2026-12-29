@@ -5,6 +5,7 @@ to ssh, where the node's user would see it (facts.py)."""
 
 from __future__ import annotations
 
+import copy
 import os
 import threading
 import time
@@ -14,6 +15,7 @@ from typing import Any
 from mulebox.client import route
 from mulebox.client.remote import Remote
 from mulebox.common.config import ClientConfig
+from mulebox.common.errors import MuleboxError
 from mulebox.common.protocol import Message
 
 FRESH_S = 20.0  # looking costs up to 2 s, so several asks in a row share one look
@@ -50,6 +52,17 @@ class Way:
     def call(self, msg: Message) -> Message:
         self.pick()
         return self.remote.call(msg)
+
+    def call_away(self, msg: Message) -> Message:
+        """Through the relay or not at all, by the very way that was looked at: over ssh a code would reach
+        the node's own user, who is never to see one. `remote` may be given another way at any moment, by
+        a page's stream beside this; a route that may change to ssh by itself (`auto`) counts as ssh."""
+        self.pick()
+        fixed = copy.copy(self.remote)
+        if not fixed.route.relay or fixed.route.auto:
+            raise MuleboxError("remote access is read and changed from here through the relay alone; at "
+                               "home open the node's own dashboard", error_code="remote.not_allowed")
+        return fixed.call(msg)
 
     def open_stream(self, msg: Message) -> Any:
         self.forget()  # the stream before it ended: the machine may be somewhere else

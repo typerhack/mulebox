@@ -23,10 +23,11 @@ from typing import TYPE_CHECKING, Any
 from mulebox.common.protocol import Message, MessageType
 from mulebox.common.status import snapshot
 from mulebox.common.view_marks import fingerprint
-from mulebox.coordinator import fresh_day, history_query, steer_rules, workers
+from mulebox.coordinator import fresh_day, history_query, permission_api, permission_asks, steer_rules, workers
 from mulebox.coordinator import validate as v
 from mulebox.coordinator.context import Request
 from mulebox.coordinator.errors import BadRequest, NotFound
+from mulebox.coordinator.principal import DEVICE_ROLE
 
 if TYPE_CHECKING:
     from mulebox.dashboard.data import DashboardData
@@ -74,12 +75,20 @@ def live(req: Request) -> tuple[dict[str, str], dict[str, Any]]:
     panel, stored = data.fleet(now)
     rows = [_machine(req, row) for row in panel["machines"]]
     machines = {"machines": rows, "total": panel["total"], "online": panel["online"],
-                "free_slots": panel["free_slots"], "logo": panel["logo"]}
+                "free_slots": panel["free_slots"], "logo": panel["logo"], "permission_asks": _asks(req)}
     marks = {"queue": _mark([fingerprint(jobs), since, paused]), "machines": _mark(_still(machines))}
     loads = [{"worker": row["worker"], "last_seen": row["last_seen"], "load": row.get("load")}
              for row in stored]
     return marks, {"queue": {**snapshot(jobs, now, since), "pauses": paused}, "machines": machines,
                    "loads": loads}
+
+
+def _asks(req: Request) -> list[dict[str, Any]]:
+    """The caller's own questions to the owner that wait, by what it might do when the stream began."""
+    if req.caller.role != DEVICE_ROLE or not req.caller.key:
+        return []
+    with req.store.read() as conn:
+        return permission_asks.waiting(conn, [permission_api.may_of(req.caller)], req.now)
 
 
 def _with_cancel(req: Request, jobs: list[dict[str, Any]]) -> list[dict[str, Any]]:

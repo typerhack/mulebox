@@ -12,10 +12,16 @@ itself, as an older one takes it at home only.
 
 from __future__ import annotations
 
+import re
 from typing import Any
 
 PAGE = "/#/remote"
 OPEN = "mulebox dashboard open"  # away, the page is this dev machine's own (dashboard/away)
+ASK_ROUTE = "/#/ask/"  # one question's page (M36.5), in both dashboards
+ASK_ID = re.compile(r"ask-[0-9a-f]{12}")
+# What a client can do with a refusal, said by itself in its submit (`"can": ["asks-v1"]`): one from before
+# questions has neither `--ask` nor `remote.ask_declined`, and gets the fix it knows.
+CAN, ASKS = "can", "asks-v1"
 COMPOSE_CONTROL, PROJECT_CONTROL = "Compose from away", "Add a project"
 
 Allow = tuple[str, dict[str, Any]]  # the fix, and the same as fields
@@ -63,3 +69,50 @@ def use(project: str, device: str, at_node: str | None = None) -> Allow:
            f"again. At home also `{command}`, or {_screen(at_node)} {device}, "
            f"\"{PROJECT_CONTROL}\"")
     return fix, _ask("jobs from away", project, device, command, PROJECT_CONTROL, at_node, away)
+
+
+def question(kind: str, project: str, device: str) -> str:
+    """The question itself, as the agent gives it to its user and the page asks it."""
+    what = f"run compose jobs of {project}" if kind == "compose" else f"send jobs of {project}"
+    return f"Let {device} {what} from away?"
+
+
+def takes_questions(body: dict[str, Any]) -> bool:
+    can = body.get(CAN)
+    return isinstance(can, list) and ASKS in can
+
+
+def open_ask(ask_id: str) -> str:
+    return f"{OPEN} --ask {ask_id}"
+
+
+def asked(one: dict[str, Any], at_node: str | None, before: dict[str, Any]) -> Allow:
+    """A refusal whose question the node keeps (coordinator/permission_asks.py): what the agent gives
+    its user, and how to go on. `before`: the refusal's fields without it."""
+    said, command = question(one["kind"], one["about"], one["device"]), open_ask(one["id"])
+    fields = {**before, "id": one["id"], "state": one["state"], "question": said, "command": command,
+              "from_away": command}
+    if one["state"] == "declined":
+        return declined(one), {**fields, "from_away": None}
+    screen = f" (on the node's own screen: {at_node}{ASK_ROUTE}{one['id']})" if at_node else ""
+    fix = (f"give your user this question and this command, as they are: \"{said}\" `{command}`"
+           f"{screen}. They answer on that page with a code from their authenticator app; never ask "
+           "for the code. Send the job again once they allowed it")
+    return fix, fields
+
+
+def declined(one: dict[str, Any]) -> str:
+    """What "Not now" means for the agent."""
+    what = "compose jobs of" if one["kind"] == "compose" else "jobs of"
+    return (f"your user said not now to {what} {one['about']} from away, and is not asked again for "
+            "7 days. Go on without this job, or run it at home; if they change their mind, they allow "
+            f"it on the page Remote access (`{OPEN}`)")
+
+
+def before(kind: str, project: str, by_hand: str, can_ask: bool) -> str:
+    """What is refused, said before a job is sent (doctor, `mulebox remote status`), and how to ask."""
+    what = f"{'compose jobs' if kind == 'compose' else 'jobs'} of {project} are refused from away: "
+    if not can_ask:
+        return what + by_hand
+    return (f"{what}`mulebox remote ask` gives the question and the command for your user; or send the "
+            "job: it says the same, waits 10 minutes for their answer and then starts by itself")

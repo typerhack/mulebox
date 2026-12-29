@@ -480,6 +480,6 @@ async fn remote_access_is_read_and_changed_here_and_nothing_reaches_the_node() {
     assert_eq!(world.status()["away"], false);
     assert_eq!(
         world.status()["features"],
-        json!(["remote-page-v1", "always-v1"])
+        json!(["remote-page-v1", "always-v1", "asks-v1"])
     );
 }

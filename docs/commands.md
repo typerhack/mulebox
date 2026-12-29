@@ -114,6 +114,7 @@ See [Away from home](away.md) for setup.
 | `mulebox remote projects` | the projects a device may use from away; adding one asks your code, `--compose-on` allows its compose jobs |
 | `mulebox remote add-node` | at home: add a node in another place, which works through the relay ([A node in another place](install.md#a-node-in-another-place)) |
 | `mulebox remote nodes on`, `off`, `status` | let your nodes in other places in through the relay, or not, apart from away mode |
+| `mulebox remote ask [PROJECT] [--compose]` | from away: the question your user answers to allow a project, or its compose jobs, and the command that opens it (`--json`) |
 | `mulebox remote upgrade <version> --code -` | from away: the node upgrades itself to a signed release when idle (`--node`, `--detach`, `--follow <job>`, `--json`) |
 | `mulebox away on`, `off`, `status` | at home, from the dev machine: remote access on for a time or, with `--always`, until you turn it off (the node's gateway and the relay together, with your 2FA code), off at once (no code), and where it stands |
 | `mulebox remote-gateway away on`, `off`, `status`, `nodes`, `limits` | on the node: the gateway's lock alone, for dev machines or for nodes in other places, and the limits per device; turning it on or raising a limit asks your 2FA code |

@@ -20,7 +20,8 @@ REMOTE = (
          "`mulebox doctor`: the dev machine and the node must be on the same mulebox"),
     Code("remote.device_invalid", REFUSED, "the device's name, key or projects are not valid, "
          "or its key is paired under another name", "`mulebox remote pair` again; `--name` "
-         "takes letters, digits, dots, dashes and underscores"),
+         "takes letters, digits, dots, dashes and underscores. A project: its name as "
+         "`.mulebox.yml` has it"),
     Code("remote.not_paired", REFUSED,
          "no paired device has that name or key",
          "ask your user to pair this dev machine at home: `mulebox remote pair` at its "
@@ -117,6 +118,15 @@ REMOTE = (
          "access, Devices, this device, the project, Compose from away, which `mulebox dashboard "
          "open` shows from away too where the node's gateway takes it (the refusal says so). Then "
          "send the job again; until then it runs only at home"),
+    Code("remote.ask_declined", REFUSED,
+         "your user was asked to allow this from away and said not now; the same is refused, without "
+         "asking them again, for 7 days",
+         "go on without this job, or run it at home; if your user changes their mind, they allow it on "
+         "the page Remote access (`mulebox dashboard open`), which holds at once"),
+    Code("remote.ask_unknown", REFUSED,
+         "there is no such question to the owner, or it is another dev machine's; one ends 7 days "
+         "after it was last asked",
+         "send the job again: the refusal gives a new question where one is needed"),
     Code("remote.compose_build", REFUSED,
          "a compose job from away builds an image (`build:`) and the node that claimed it "
          "cannot build walled: its builder rule is missing or its probe failed",

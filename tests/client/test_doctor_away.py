@@ -33,6 +33,9 @@ def project(make_repo, monkeypatch, tmp_path):
         "--device alice-laptop --compose-on example-app", '"Compose from away"',
         "http://127.0.0.1:8091/#/remote"]),
     ({**ALLOWED, "compose": [], "remote_page": True}, ["From here: `mulebox dashboard open`"]),
+    ({**ALLOWED, "projects": [], "compose": [], "asks": True}, [
+        "jobs of example-app are refused from away: `mulebox remote ask` gives the question",
+        "compose jobs of example-app are refused", "waits 10 minutes for their answer"]),
     ({"projects": [], "compose": []}, [  # a node that says no more than its lists
         "`mulebox check --code <code>`", "--compose-on example-app"])])
 def test_doctor_says_what_the_owner_has_to_allow(fake, project, capsys, monkeypatch, away, says):

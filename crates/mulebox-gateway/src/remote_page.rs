@@ -28,7 +28,7 @@ use crate::{Error, Now, Settings, admin, audit_read, away, exposure, own_row, pa
 /// Named in `away_status`, in the entry's header and in `remote_read`'s answer.
 pub const FEATURE: &str = "remote-page-v1";
 /// What this gateway can beside the first ones' requests, in those three places.
-pub const FEATURES: [&str; 2] = [FEATURE, crate::always::FEATURE];
+pub const FEATURES: [&str; 3] = [FEATURE, crate::always::FEATURE, crate::permission::FEATURE];
 /// The longest line of either message: one change of one project fits many times over.
 pub const MAX_BYTES: usize = 8 * 1024;
 /// The changes that take the owner's code, and those that take none.

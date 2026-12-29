@@ -128,8 +128,9 @@ def header(body: bytes) -> tuple[str, list[str], principal.Principal]:
     if not (isinstance(compose, list) and all(isinstance(p, str) for p in compose)):
         raise Refused("remote.request_invalid", "the gateway's header is not one this node reads")
     can = said.get("features")  # what the gateway can beside its first versions; those send none
-    page = isinstance(can, list) and principal.REMOTE_PAGE in can
-    return op, args, principal.device(name, frozenset(projects), queued, frozenset(compose), key, page)
+    can = can if isinstance(can, list) else []
+    return op, args, principal.device(name, frozenset(projects), queued, frozenset(compose), key,
+                                      principal.REMOTE_PAGE in can, principal.ASKS in can)
 
 
 def _run(op: str, args: list[str], caller: principal.Principal, node: NodeConfig,

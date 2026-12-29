@@ -23,7 +23,7 @@ from mulebox.common import dashboard_address
 from mulebox.common.ids import new_id
 from mulebox.common.log import get_logger
 from mulebox.common.protocol import Message, MessageType, ProtocolError, decode
-from mulebox.coordinator import api, delta, files, principal, remote_views, resume, uploads
+from mulebox.coordinator import api, delta, files, permission_api, principal, remote_views, resume, uploads
 from mulebox.coordinator.context import error_message, error_reply
 from mulebox.coordinator.board_watch import ACTIONS as BOARD_STREAMS
 from mulebox.coordinator.board_watch import board_watch
@@ -55,7 +55,8 @@ def run_rpc(store: Store, staging: Staging, stdin: BinaryIO, stdout: BinaryIO,
             raise BadRequest("no request line on stdin")
         msg = decode(line)
         request_id = msg.request_id
-        principal.check(store, caller, msg, dashboard_address.at_node(dashboard))
+        permission_api.settle(store, caller, clock())
+        principal.check(store, caller, msg, dashboard_address.at_node(dashboard), clock())
         msg = principal.stamp(caller, msg)
         if msg.type is MessageType.WATCH:
             return watch(store, staging, msg, stdin, stdout, clock=clock, sleep=sleep,
@@ -66,6 +67,8 @@ def run_rpc(store: Store, staging: Staging, stdin: BinaryIO, stdout: BinaryIO,
         if msg.type is MessageType.BOARD and msg.body.get("action") in BOARD_STREAMS:
             return board_watch(store, staging, msg, stdin, stdout, caller=caller,
                                cluster_slots=cluster_slots, clock=clock, sleep=sleep)
+        if msg.type is MessageType.PERMISSION and msg.body.get("action") == "wait":
+            return permission_api.wait(store, msg, stdout, caller=caller, clock=clock, sleep=sleep)
         reply = remote_views.shape(caller, api.handle(store, staging, msg, clock(),
                                                       cluster_slots=cluster_slots,
                                                       dashboard=dashboard, caller=caller))

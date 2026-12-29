@@ -27,7 +27,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Protocol, TextIO
 
-from mulebox.client import (attention, fetch, full_runs, json_end, node_where, related, report, rerun_lines, send_job, sent_files,
+from mulebox.client import (attention, fetch, full_runs, json_end, node_where, permission_wait, related, report, rerun_lines, send_job, sent_files,
                             summary, take_back)
 from mulebox.client.job_body import WARM_ARGV, WARM_JOB_NAME, job_request, submit_body
 from mulebox.client.remote import CoordinatorError, StreamEnded, request
@@ -113,11 +113,12 @@ def run_job(
             report.status(io.err, f"skipped symlink pointing outside the project: {path}")
         report.status(io.err, f"snapshot {snap.files} files, {units.size(snap.size)}")
         whole = isinstance(target, str) and not (warm or fewer_tests or from_stage or extra)
-        reply = send_job.submit(remote, submit_body(
+        reply = permission_wait.submit(remote, submit_body(
             project, job, argv, snap, detach,
             reuse=isinstance(target, str) and not (again or warm or fewer_tests or from_stage),
             take=take, where=where, fewer_tests=fewer_tests, from_stage=from_stage,
-            changed=_changed(project, job, root) if whole else None, **(extra or {})))
+            changed=_changed(project, job, root) if whole else None, **(extra or {})),
+            permission_wait.Waiter(io.err, not detach, io.sleep, io.clock))
         watcher.job_id = reply.body["job_id"]
         if (extra or {}).get("scope") and reply.body.get("scope") != extra["scope"]:
             send_job.too_old(remote, watcher.job_id, "related runs")  # related_run.py
