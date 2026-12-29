@@ -14,11 +14,11 @@ use mulebox_remote::dial;
 use serde_json::{Value, json};
 
 use crate::audit::{self, Record};
-use crate::devices::{self, Devices};
+use crate::devices::Devices;
 use crate::lock::{self, Lock};
 use crate::relay_link::{self, RelayConfig};
 use crate::store::{Store, peek_json};
-use crate::{Error, Now};
+use crate::{Error, Now, reserve, table};
 
 /// The id of the relay whose files are the store's own.
 pub const FIRST: &str = "first";
@@ -36,12 +36,18 @@ pub struct Relay {
     pub lock: Lock,
     /// Worked out at the time it was read: whether its lock is open.
     pub open: bool,
+    /// Why one of its files does not read, if so: it is shut then, whatever the others say, and nobody comes by
+    /// it. Of a further relay alone; the store's own files must read.
+    pub broken: Option<String>,
 }
 
 impl Relay {
     /// The owner's name for it, else its host.
     #[must_use]
     pub fn name(&self) -> String {
+        if self.config.url.is_empty() {
+            return self.id.clone(); // its `relay.json` does not read
+        }
         self.config.shown()
     }
 }
@@ -72,49 +78,86 @@ pub fn file(id: &str, name: &str) -> String {
 /// # Errors
 /// A folder that cannot be read, or is a link.
 pub fn every_place(dir: &Path) -> Result<Vec<String>, Error> {
-    let mut all = vec![FIRST.to_owned()];
-    let folder = dir.join(DIR);
-    match std::fs::symlink_metadata(&folder) {
-        Err(_) => return Ok(all),
+    let (all, said) = places(dir);
+    said.map(|()| all)
+}
+
+/// The same with all that could be listed, the first in any case, beside what could not: for shutting them.
+pub fn places(dir: &Path) -> (Vec<String>, Result<(), Error>) {
+    let mut further = Vec::new();
+    let said = list(&dir.join(DIR), &mut further);
+    further.sort();
+    further.insert(0, FIRST.to_owned());
+    (further, said)
+}
+
+fn list(folder: &Path, found: &mut Vec<String>) -> Result<(), Error> {
+    match std::fs::symlink_metadata(folder) {
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(()),
         Ok(meta) if !meta.is_dir() => {
             return Err(Error::Store(format!(
                 "{} is not a folder",
                 folder.display()
             )));
         }
-        Ok(_) => {}
-    }
-    for entry in std::fs::read_dir(&folder)? {
-        let entry = entry?;
-        let name = entry.file_name().to_string_lossy().into_owned();
-        if name != FIRST && valid(&name) && entry.file_type()?.is_dir() {
-            all.push(name);
+        other => other?,
+    };
+    let mut said = Ok(());
+    for entry in std::fs::read_dir(folder)? {
+        match entry.and_then(|e| Ok((e.file_name(), e.file_type()?))) {
+            Ok((name, kind)) => {
+                let name = name.to_string_lossy().into_owned();
+                if name != FIRST && valid(&name) && kind.is_dir() {
+                    found.push(name);
+                }
+            }
+            Err(e) => said = Err(e.into()),
         }
     }
-    all[1..].sort();
-    Ok(all)
+    said
 }
 
-/// Every relay, the first one first, then in the order they were added; read without the store's lock.
+/// Every relay, the first one first, then in the order they were added; read without the store's lock. A further
+/// one whose files do not read is there, shut and `broken`, and takes none of the others with it.
 ///
 /// # Errors
-/// A file that does not read.
+/// A file of the first relay that does not read, or a folder that cannot be listed.
 pub fn load(dir: &Path, now: Now) -> Result<Vec<Relay>, Error> {
     let mut found = Vec::new();
     for id in every_place(dir)? {
-        let config: Option<RelayConfig> = peek_json(dir, &file(&id, relay_link::FILE))?;
-        let Some(config) = config else { continue };
-        let lock = Lock::peek(dir, &id)?;
-        let open = lock.on(now);
-        found.push(Relay {
-            id,
-            config,
-            lock,
-            open,
-        });
+        match read(dir, &id, now) {
+            Ok(Some(relay)) => found.push(relay),
+            Ok(None) => {}
+            Err(e) if id != FIRST => found.push(Relay {
+                config: peek_json(dir, &file(&id, relay_link::FILE))
+                    .ok()
+                    .flatten()
+                    .unwrap_or_default(),
+                lock: Lock::default(),
+                open: false,
+                broken: Some(e.to_string()),
+                id,
+            }),
+            Err(e) => return Err(e),
+        }
     }
     found.sort_by_key(|r| (r.id != FIRST, r.config.set_at, r.id.clone()));
     Ok(found)
+}
+
+fn read(dir: &Path, id: &str, now: Now) -> Result<Option<Relay>, Error> {
+    let config: Option<RelayConfig> = peek_json(dir, &file(id, relay_link::FILE))?;
+    let Some(config) = config else {
+        return Ok(None);
+    };
+    let lock = Lock::peek(dir, id)?;
+    Ok(Some(Relay {
+        id: id.to_owned(),
+        config,
+        open: lock.on(now),
+        lock,
+        broken: None,
+    }))
 }
 
 /// The relay `id`.
@@ -253,6 +296,9 @@ pub fn add(store: &Store, config: &RelayConfig, by: &str, now: Now) -> Result<St
     record.relay = Some(&id);
     audit::write(store, &record)?;
     lock::clear(store, &id)?; // a lock left by an older gateway opens no new relay
+    if id == FIRST {
+        relay_link::forget_tokens(store)?; // those of a relay that one forgot
+    }
     if id != FIRST {
         store.make_folder(DIR)?;
         store.make_folder(&format!("{DIR}/{id}"))?;
@@ -265,6 +311,20 @@ fn new_id() -> Result<String, Error> {
     let mut id = [0u8; ID_BYTES];
     aws_lc_rs::rand::fill(&mut id).map_err(|_| Error::Store("no randomness".into()))?;
     Ok(hex::encode(&id))
+}
+
+/// That the address and token of `relay` could be read, for what goes on with them.
+///
+/// # Errors
+/// `remote.store`, and what to do.
+pub fn readable(relay: &Relay) -> Result<&Relay, Error> {
+    match &relay.broken {
+        Some(why) => Err(Error::refused(
+            "remote.store",
+            format!("the node cannot read this relay ({why}): remove it, and add it again"),
+        )),
+        None => Ok(relay),
+    }
 }
 
 /// Gives the relay `id` another name, or its host's again.
@@ -280,7 +340,7 @@ pub fn rename(
 ) -> Result<(), Error> {
     let all = load(store.dir(), now)?;
     let found = all.iter().find(|r| r.id == id);
-    let mut config = found.ok_or_else(|| unknown(id))?.config.clone();
+    let mut config = readable(found.ok_or_else(|| unknown(id))?)?.config.clone();
     config.name = checked_name(name, Some(id), &all)?;
     let shown = config.shown();
     let mut record = Record::new(now, "relay_named");
@@ -302,7 +362,7 @@ pub fn remove(store: &Store, id: &str, by: &str, now: Now) -> Result<(), Error> 
     let was = all.iter().find(|r| r.id == id).ok_or_else(|| unknown(id))?;
     lock::clear(store, id)?;
     // The devices before the relay itself: a crash here leaves a relay that is shut and that nobody uses.
-    let mut table: Devices = store.read_json(devices::FILE)?.unwrap_or_default();
+    let mut table = table::read(store)?;
     let before = table.clone();
     for device in table.all_mut() {
         device.forget_relay(id);
@@ -311,7 +371,11 @@ pub fn remove(store: &Store, id: &str, by: &str, now: Now) -> Result<(), Error> 
         }
     }
     if table != before {
-        store.write_json(devices::FILE, &table)?;
+        reserve::spend(store, || table::write(store, &table)).map_err(|e| {
+            Error::Store(format!(
+                "the relay's lock is shut, but the relay is still there: {e}"
+            ))
+        })?;
     }
     drop_files(store, id)?;
     let mut record = Record::new(now, "relay_forgotten");
@@ -363,6 +427,7 @@ pub fn row(relay: &Relay, now: Now, table: &Devices, service: Option<&Value>) ->
         "until": relay.lock.until(now),
         "set_by": always.as_ref().map(|a| &a.by).or(timed.map(|a| &a.by)),
         "users": users,
+        "broken": relay.broken,
         "service": service,
     })
 }

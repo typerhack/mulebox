@@ -62,7 +62,7 @@ def queue_watch(store: Store, msg: Message, stdin: BinaryIO, stdout: BinaryIO, *
                 version, looked, found = written, now, bar.changes(conn, now)
         if found != seen or now - sent >= EVERY_S:
             if now - asked >= AWAY_S:
-                away, asked = bar.away_until(), now
+                away, asked = bar.away_until(caller), now
             with store.read() as conn:
                 body = bar.body(conn, now, caller=caller, client=client, dashboard=dashboard,
                                 cluster_slots=cluster_slots, away=away)

@@ -103,9 +103,13 @@ def paired(world_=None, rows=None):
 def test_on_with_a_name_opens_that_lock_and_starts_that_vps_alone(world, capsys):
     assert main(["away", "on", "--relay", "travel", "--for", "1h", "--code", "123456", "--json"]) == 0
     ask = next(a for a in world.asked if a["command"] == "away_on")
-    assert ask == {"command": "away_on", "relay": TRAVEL, "seconds": 3600, "code": "123456"}
+    # With the address that is said beside the name, before the code is asked.
+    assert ask == {"command": "away_on", "relay": TRAVEL, "url": "wss://t.example.com", "seconds": 3600,
+                   "code": "123456"}
     assert world.on == {"first": False, TRAVEL: True} and world.did("vps-1") == []
-    assert "start" in world.did("vps-2") and json.loads(capsys.readouterr().out)["connected"] is True
+    said = capsys.readouterr()
+    assert "start" in world.did("vps-2") and json.loads(said.out)["connected"] is True
+    assert said.err.index("the relay is travel, at t.example.com") < said.err.index("lock is on")
 
 
 def test_on_without_a_name_is_this_machines_own_relay(world):
@@ -114,7 +118,8 @@ def test_on_without_a_name_is_this_machines_own_relay(world):
     paired(rows=told()[::-1])
     world.asked.clear()
     assert main(["away", "on", "--for", "1h", "--code", "123456"]) == 0
-    assert world.asked[0]["relay"] == TRAVEL and "start" in world.did("vps-2")
+    ask = next(a for a in world.asked if a["command"] == "away_on")
+    assert (ask["relay"], ask["url"]) == (TRAVEL, "wss://t.example.com") and "start" in world.did("vps-2")
 
 
 def test_a_relay_that_does_not_start_shuts_its_own_lock_again_and_no_other(world):

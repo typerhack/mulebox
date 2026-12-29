@@ -3,21 +3,21 @@
 
 use serde_json::{Value, json};
 
-use crate::audit::{self, Record};
+use crate::audit::Record;
 use crate::authority;
-use crate::devices::{self, Device, Devices};
+use crate::devices::Device;
 use crate::enroll;
 use crate::relays;
 use crate::store::Store;
 use crate::two_factor::{self, TwoFactor};
-use crate::{Error, Now, Settings};
+use crate::{Error, Now, Settings, lock, reserve, table};
 
 /// Every device and node, with its state and when its trust ends, and the state of 2FA.
 ///
 /// # Errors
 /// When the store does not read.
 pub fn list(store: &Store, now: Now, s: &Settings) -> Result<Value, Error> {
-    let table: Devices = store.read_json(devices::FILE)?.unwrap_or_default();
+    let table = table::read(store)?;
     let factor: Option<TwoFactor> = store.read_json(two_factor::FILE)?;
     let authority = authority::load(store)?;
     let rows = |list: &[Device]| -> Vec<Value> { list.iter().map(|d| row(d, now, s)).collect() };
@@ -57,9 +57,9 @@ pub(crate) fn row(d: &Device, now: Now, s: &Settings) -> Value {
 /// Revokes a device: refused from now on. Lowers exposure, so it needs no code.
 ///
 /// # Errors
-/// `remote.not_paired` when no live device has that name.
+/// `remote.not_paired` when no live device has that name; those of [`reserve::take_away`].
 pub fn revoke(store: &Store, name: &str, by: &str, now: Now) -> Result<Value, Error> {
-    let mut table: Devices = store.read_json(devices::FILE)?.unwrap_or_default();
+    let mut table = table::read(store)?;
     let Some(live) = table.live(name).cloned() else {
         return Err(Error::refused(
             "remote.not_paired",
@@ -70,9 +70,13 @@ pub fn revoke(store: &Store, name: &str, by: &str, now: Now) -> Result<Value, Er
     record.device = Some(name);
     record.fingerprint = Some(&live.fingerprint);
     record.by = Some(by);
-    audit::write(store, &record)?;
     table.revoke(name, now, &format!("revoked by {by}"));
-    store.write_json(devices::FILE, &table)?;
+    reserve::take_away(store, &record, || table::write(store, &table)).map_err(|e| match e {
+        Error::Refused { code, message } => {
+            Error::refused(code, format!("{name} is not revoked. {message}"))
+        }
+        done => done,
+    })?;
     Ok(json!({"device": name, "fingerprint": live.fingerprint, "revoked_at": now}))
 }
 
@@ -85,9 +89,9 @@ pub fn revoke(store: &Store, name: &str, by: &str, now: Now) -> Result<Value, Er
 pub fn reset_2fa(store: &Store, by: &str, now: Now) -> Result<Value, Error> {
     let mut record = Record::new(now, "two_factor_reset");
     record.by = Some(by);
-    audit::write(store, &record)?;
     store.remove(enroll::FILE)?; // a key shown before the reset opens nothing after it
     store.remove(two_factor::FILE)?;
     store.remove(crate::pairing::PENDING)?;
+    lock::recorded(store, &record)?;
     Ok(json!({"two_factor": "none"}))
 }

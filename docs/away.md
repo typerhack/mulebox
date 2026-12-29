@@ -84,12 +84,14 @@ stopped or does not answer within 3 seconds. It stays there for 10 minutes and t
 which is in use. A request that may have reached the node is never sent again by the other relay, and a refusal by the node (a code, a limit, a
 project) is the same by either, so the backup is not tried for it.
 
-- `mulebox away on` opens and starts the relay this machine uses, `--relay studio` another; `away off` closes them all, `--relay studio` that one alone.
+- `mulebox away on` opens and starts the relay this machine uses, `--relay studio` another. It says the relay's address
+  beside its name before it asks your code, as the pages do: a name is changed with no code, and if the relay is at another address by then, nothing opens. `away off` closes them all, `--relay studio` that one alone.
 - `--vps` is given once for each relay: `mulebox away status --relay studio --vps vps-2`. A dev machine's own page then has a row for each,
   with Start and Stop.
 - Shutting one relay's lock ends only what came by that relay. Shutting the lock from away shuts it at every relay that machine uses.
 - **Remove this relay** has the node leave it and forget its token at once, with no code. The machines that used it alone need another, and hear of
   it at home. The relay on its VPS stays; [uninstall it there](relay.md#undo).
+- If the node cannot read one relay's files, that relay alone is shut, and the page says why: remove it and add it again.
 - No relay knows of another: each is told only the tokens of the machines that use it, and one relay's token is good for nothing at the next.
 
 ## What holds from away

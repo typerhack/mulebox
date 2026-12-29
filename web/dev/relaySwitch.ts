@@ -18,6 +18,8 @@ let each: Body[] = [
   { id: "b82d0c6e19f4a735", name: "relay.example.org", vps: false, use: null, relay: { state: "unknown", until: null, nodes: null }, lock: HOME ? { ...lock, on: false, until: null, connected: false } : null },
 ];
 
+if (HOME) each.forEach((one, at) => { const host = ["m.example.com", "relay.example.net", "relay.example.org"][at]; Object.assign(one, { host, url: `wss://${host}` }); });
+
 export function relayBody(): Body {
   if (SCENE.endsWith("several")) {
     if (shownScreen() === "away-relay-off") each = each.map((one) => (one.vps ? { ...one, relay: { state: "off", until: null, nodes: null } } : one));

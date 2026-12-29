@@ -16,12 +16,12 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 
 use crate::audit::{self, Record};
-use crate::devices::{self, Device, Devices};
+use crate::devices::Device;
 use crate::lock::Lock;
 use crate::relays::{self, asked, file};
 use crate::serve::hello;
 use crate::store::{Store, peek_json};
-use crate::{Error, Now, Settings, always, away, lock, probe, relay_link, request};
+use crate::{Error, Now, Settings, always, away, lock, probe, relay_link, request, table};
 
 /// The longest a request waits for the line.
 const MOST_S: u64 = 30;
@@ -122,14 +122,14 @@ struct Kept([Option<String>; 3]);
 
 /// The devices' tokens for `relay` by their names: another address takes them away (`relay_link::set`).
 fn tokens(store: &Store, relay: &str) -> Result<BTreeMap<String, String>, Error> {
-    let table: Devices = store.read_json(devices::FILE)?.unwrap_or_default();
+    let table = table::read(store)?;
     let of = |d: &Device| Some((d.name.clone(), d.token_hash(relay)?.clone()));
     Ok(table.all().filter_map(of).collect())
 }
 
 /// Gives back those that were taken away and not made anew since.
 fn give_back(store: &Store, relay: &str, had: &BTreeMap<String, String>) -> Result<(), Error> {
-    let mut table: Devices = store.read_json(devices::FILE)?.unwrap_or_default();
+    let mut table = table::read(store)?;
     let before = table.clone();
     for device in table.all_mut() {
         if let Some(hash) = had
@@ -140,7 +140,7 @@ fn give_back(store: &Store, relay: &str, had: &BTreeMap<String, String>) -> Resu
         }
     }
     if table != before {
-        store.write_json(devices::FILE, &table)?;
+        table::keep(store, &table)?;
     }
     Ok(())
 }

@@ -3,7 +3,8 @@ from the dev machine, M36.2): over the user's own ssh, as `mulebox away` does (c
 it works while the relay is off and the node out of reach, which is when it is needed.
 
     GET  /api/relay   the relay (on, off, until when), and at home the node's lock too
-    POST /api/relay   {"act": "on", "seconds": n | "always": true, "code": at home, to open the lock as well}
+    POST /api/relay   {"act": "on", "seconds": n | "always": true, "code": at home, to open the lock as well,
+                       "url": the address the page showed beside the relay's name}
                       {"act": "off", "lock": true to shut the node's lock first}
 
 - The page never names the VPS: that is away.json's, written in a terminal alone, and its name is checked
@@ -77,6 +78,7 @@ class Relay:
             names, used = relays.names(), relays.used_here()
             around["relays"] = [
                 {"id": one, "name": names.get(one) or str(there.get(one, {}).get("name") or one),
+                 "host": there.get(one, {}).get("host"), "url": there.get(one, {}).get("url"),
                  "vps": relay_look.vps(one) is not None,
                  "use": "own" if one == used[0] else "backup" if one in used else None,
                  "lock": _lock(said, there[one]) if said and one in there else None} for one in ids]
@@ -89,13 +91,14 @@ class Relay:
         except MuleboxError:
             return None
 
-    def turn_on(self, seconds: int | None, code: str | None, relay: str | None = None) -> dict[str, Any]:
+    def turn_on(self, seconds: int | None, code: str | None, relay: str | None = None,
+                shown: str | None = None) -> dict[str, Any]:
         target = self._target(relay)
         if code is not None:
             if not self.home():
                 raise remote_pair.error("the node's lock opens only at home", "remote.not_allowed")
             done = away.turn_on(self.config, target, seconds, code, None, _log.info, always=seconds is None,
-                                relay=_id(relay))
+                                relay=_id(relay), shown=shown)
             return {"on": True, "until": done["until"], "connected": done["connected"]}
         until = None if seconds is None else int(time.time()) + seconds
         relay_switch.start(target, until)
@@ -150,8 +153,10 @@ def checked(said: Any) -> dict[str, Any]:
     seconds, code = said.get("seconds"), said.get("code")
     one = ("always" in said and said["always"] is True) != (
         type(seconds) is int and SHORTEST_S <= seconds <= LONGEST_S)
-    if said.get("act") != "on" or fields - {"seconds", "always", "code"} or not one or (
+    if said.get("act") != "on" or fields - {"seconds", "always", "code", "url"} or not one or (
             "always" in said and "seconds" in said):
+        raise bad
+    if "url" in said and not (isinstance(said["url"], str) and len(said["url"]) <= 300):
         raise bad
     if "code" in said and not (isinstance(code, str) and CODE.fullmatch(code)):
         raise web.HTTPBadRequest(text="a code is six digits\n")
@@ -187,7 +192,7 @@ async def _switch(request: web.Request) -> web.Response:
 async def _done(request: web.Request, relay: Relay, said: dict[str, Any]) -> dict[str, Any]:
     if said["act"] == "on":
         done = await asyncio.to_thread(relay.turn_on, said.get("seconds"), said.get("code"),
-                                       said.get("relay"))
+                                       said.get("relay"), said.get("url"))
         request.app[FEED].hurry()
         return done
     if said.get("lock"):  # before the relay: after it nothing reaches the node from away

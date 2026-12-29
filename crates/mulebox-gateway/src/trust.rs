@@ -3,9 +3,9 @@
 
 use serde_json::{Value, json};
 
-use crate::devices::{self, Devices, Role, State};
+use crate::devices::{Role, State};
 use crate::store::Store;
-use crate::{DAY, Error, Now, Settings};
+use crate::{DAY, Error, Now, Settings, table};
 
 pub const SOON_DAYS: i64 = 14;
 
@@ -15,7 +15,7 @@ pub const SOON_DAYS: i64 = 14;
 /// # Errors
 /// A store that does not read.
 pub fn soon(store: &Store, now: Now, s: &Settings) -> Result<Vec<Value>, Error> {
-    let table: Devices = store.read_json(devices::FILE)?.unwrap_or_default();
+    let table = table::read(store)?;
     let mut rows: Vec<(Now, Value)> = (table.devices.iter())
         .filter(|d| d.role == Role::Device && d.state(now, s) == State::Trusted)
         .map(|d| (d.trust_ends(s), d))

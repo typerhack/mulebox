@@ -66,25 +66,25 @@ pub fn clear(store: &Store, id: &str) -> Result<(), Error> {
     always.and(away)
 }
 
-/// Shuts the lock of the relay `id`, or of every relay when None: every file first, then the line.
+/// Shuts the lock of the relay `id`, or of every relay when None: every file first, then the line. Where the
+/// further relays cannot be listed, the first's and those that were found are shut before that is said.
 ///
 /// # Errors
 /// [`Error::Unrecorded`] when it is shut and the audit log could not be written; a file that cannot be
-/// removed, after all the others were tried.
+/// removed or a folder that cannot be read, after all the others were tried.
 pub fn shut(store: &Store, id: Option<&str>, by: &str, now: Now) -> Result<(), Error> {
-    let all = match id {
-        Some(id) => vec![id.to_owned()],
-        None => relays::every_place(store.dir())?,
+    let (all, mut done) = match id {
+        Some(id) => (vec![id.to_owned()], Ok(())),
+        None => relays::places(store.dir()),
     };
-    let mut done = Ok(());
     for one in &all {
         done = done.and(clear(store, one));
     }
     let mut record = Record::new(now, SHUT);
     record.by = Some(by);
     record.relay = id;
-    recorded(store, &record)?;
-    done
+    let said = recorded(store, &record);
+    done.and(said) // one that stands open is told before a line that is missing
 }
 
 /// Writes the line of what was taken away already.

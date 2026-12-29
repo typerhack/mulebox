@@ -10,12 +10,12 @@ use serde_json::{Value, json};
 
 use crate::audit::{self, Record};
 use crate::authority::{self, Authority};
-use crate::devices::{self, Device, Devices, Role};
+use crate::devices::{self, Device, Role};
 use crate::relay_link;
 use crate::relay_uses;
 use crate::store::Store;
 use crate::two_factor::{self, Outcome, TwoFactor};
-use crate::{DAY, Error, Now, Settings};
+use crate::{DAY, Error, Now, Settings, table};
 use mulebox_common::hex;
 
 pub(crate) const PENDING: &str = "pending.json";
@@ -133,7 +133,7 @@ pub fn begin(store: &Store, ask: Begin, by: &str, now: Now, s: &Settings) -> Res
     let key = public_key(&ask.algorithm, &ask.public_key)?;
     let fingerprint = key.fingerprint();
     let projects = checked_projects(ask.projects)?;
-    let table: Devices = store.read_json(devices::FILE)?.unwrap_or_default();
+    let table = table::read(store)?;
     if let Some(other) = table.live(&ask.name)
         && other.role != ask.role
     {
@@ -259,7 +259,7 @@ pub fn finish(
         .issue(kind, &pending.name, &key, days, authority::at(now)?)?;
     // Its relay token, made now and shown only in this reply; the store keeps its hash.
     let (relay_token, relay_hash) = relay_link::device_token();
-    let mut table: Devices = store.read_json(devices::FILE)?.unwrap_or_default();
+    let mut table = table::read(store)?;
     let relay = relay_uses::at_pairing(store, table.live(&pending.name), now)?;
     let mut device = Device {
         name: pending.name,
@@ -292,7 +292,7 @@ pub fn finish(
         store.write_json(two_factor::FILE, &factor)?;
     }
     table.add(device.clone(), now);
-    store.write_json(devices::FILE, &table)?;
+    table::keep(store, &table)?;
     store.remove(PENDING)?;
     Ok(json!({
         "device": device.name,

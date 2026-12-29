@@ -4,7 +4,7 @@
 mod common;
 
 use common::{HOME_TOKEN, T0, TempStore, app_code, device_key, pair, status};
-use mulebox_gateway::{DAY, authority, away, devices, limits, relay_link, request};
+use mulebox_gateway::{DAY, authority, away, limits, relay_link, request};
 use serde_json::{Value, json};
 
 fn ask(store: &mulebox_gateway::store::Store, line: &Value, now: i64) -> Value {
@@ -116,7 +116,7 @@ fn a_device_gets_its_relay_token_once_and_the_store_its_hash() {
     let token = done["relay_token"].as_str().unwrap();
     assert!(token.starts_with("mbd1_"));
     assert_eq!(done["relay"], "wss://m.example.com:443/mulebox/relay");
-    let table: devices::Devices = store.read_json(devices::FILE).unwrap().unwrap();
+    let table = mulebox_gateway::table::read(&store).unwrap();
     assert_eq!(
         table.devices[0].relay_hash.as_deref(),
         Some(mulebox_relay::token::hash(token).as_str())

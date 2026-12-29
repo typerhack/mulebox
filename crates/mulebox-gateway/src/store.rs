@@ -108,7 +108,14 @@ impl Store {
     /// When it is there and cannot be removed.
     pub fn remove(&self, name: &str) -> Result<(), Error> {
         let path = self.path(name);
-        match fs::remove_file(&path) {
+        let folder = fs::symlink_metadata(&path).is_ok_and(|m| m.is_dir());
+        // A folder in a file's place would keep a lock from being taken away, or a relay from being removed.
+        let gone = if folder {
+            fs::remove_dir_all(&path)
+        } else {
+            fs::remove_file(&path)
+        };
+        match gone {
             Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(e.into()),
             Err(_) => Ok(()),
             Ok(()) => {

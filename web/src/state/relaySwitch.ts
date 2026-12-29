@@ -22,6 +22,7 @@ export interface RelayBody {
 // One of several relays (M36.4), by its id: the VPS behind it is known to this machine's server alone.
 export interface OwnRelay {
   id: string; name: string; vps: boolean;
+  host?: string | null; url?: string | null;  // its address, told at home: shown and sent with a code
   use: "own" | "backup" | null;  // whether this machine comes by it
   relay: RelayBody["relay"]; lock: Lock | null;
 }
@@ -54,5 +55,5 @@ async function act(body: Record<string, unknown>): Promise<Refusal | null> {
     return null;
   } catch (failure) { return refused(failure); } finally { await readRelay(); }
 }
-export const startRelay = (length: Length, code: string, relay?: string) => act({ act: "on", ...(relay ? { relay } : {}), ...length, ...(code ? { code } : {}) });
+export const startRelay = (length: Length, code: string, relay?: string, url?: string | null) => act({ act: "on", ...(relay ? { relay } : {}), ...length, ...(code ? { code, ...(relay && url ? { url } : {}) } : {}) });
 export const stopRelay = (lock: boolean, relay?: string) => act({ act: "off", ...(relay ? { relay } : {}), ...(lock ? { lock } : {}) });

@@ -5,7 +5,7 @@ mod common;
 
 use common::serve::{World, call, rpc_line};
 use common::{T0, TempStore, app_code, begin_ask, device_key, pair, protected, settings};
-use mulebox_gateway::devices::{self, Devices, Role};
+use mulebox_gateway::devices::{self, Role};
 use mulebox_gateway::pairing::{self, Begin, Finish};
 use mulebox_gateway::store::Store;
 use mulebox_gateway::{Now, admin, now, renewal, request};
@@ -70,7 +70,7 @@ fn a_key_paired_again_in_another_role_is_the_new_one() {
     pair_node(&store, "office-1", &key, T0 - 120);
     admin::revoke(&store, "office-1", "test", T0 - 60).unwrap();
     pair(&store, "alice-laptop", &key, T0);
-    let mut table: Devices = store.read_json(devices::FILE).unwrap().unwrap();
+    let mut table = mulebox_gateway::table::read(&store).unwrap();
     let fingerprint = key.fingerprint().text();
     assert_eq!(
         table.by_fingerprint(&fingerprint).unwrap().role,

@@ -80,10 +80,11 @@ pub struct Device {
     pub public_key: Option<String>,
     /// The relays it uses, by id (relays.rs), as the owner picked them: its own, then perhaps a backup.
     /// None is the first relay, as every device was before M36.4.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    /// Kept apart with the next one (table.rs); read here only as mulebox 1.219.0 wrote it.
+    #[serde(default, skip_serializing)]
     pub relays: Option<Vec<String>>,
     /// The hash of its token at each further relay, by id; `relay_hash` is the first one's.
-    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    #[serde(default, skip_serializing)]
     pub relay_hashes: BTreeMap<String, String>,
 }
 

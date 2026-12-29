@@ -10,10 +10,10 @@ use serde_json::{Value, json};
 
 use crate::audit::{self, Record};
 use crate::authority::{self, RENEW_DAYS};
-use crate::devices::{self, Devices, Role};
+use crate::devices::Role;
 use crate::pairing::public_key;
 use crate::store::Store;
-use crate::{DAY, Error, Now, Settings};
+use crate::{DAY, Error, Now, Settings, table};
 
 pub const OP: &str = "renew";
 
@@ -35,7 +35,7 @@ pub fn renew(
             "give when the certificate ends, in seconds since 1970",
         )
     })?;
-    let mut table: Devices = store.read_json(devices::FILE)?.unwrap_or_default();
+    let mut table = table::read(store)?;
     let node = table.admit(fingerprint, now, settings)?.clone();
     let key = match (node.role, node.public_key.as_deref()) {
         (Role::Node, Some(bits)) => public_key(&node.algorithm, bits)?,
@@ -49,7 +49,7 @@ pub fn renew(
     let whole = i64::from(MAX_LEAF_DAYS) * DAY;
     let made_today = node.cert_until > now + whole - DAY;
     if held - now > RENEW_DAYS * DAY || made_today {
-        store.write_json(devices::FILE, &table)?; // used today, which keeps its trust
+        table::keep(store, &table)?; // used today, which keeps its trust
         return Ok(json!({"certificate": null, "until": node.cert_until}));
     }
     let authority = authority::load(store)?
@@ -69,6 +69,6 @@ pub fn renew(
     if let Some(kept) = table.live_mut(&node.name) {
         kept.cert_until = until;
     }
-    store.write_json(devices::FILE, &table)?;
+    table::keep(store, &table)?;
     Ok(json!({"certificate": authority::pem("CERTIFICATE", &cert), "until": until}))
 }

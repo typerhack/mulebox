@@ -89,8 +89,8 @@ def _asks(conn: sqlite3.Connection, now: float, caller: Principal) -> list[dict[
     return out
 
 
-def away_until() -> dict[str, Any]:
-    """`{"away_until": <time> or None}` as the gateway says; nothing when it cannot say. It runs a
+def away_until(caller: Principal) -> dict[str, Any]:
+    """`{"away_until": <time> or None}` as the gateway says, for a device from away of the relays it uses; nothing when it cannot say. It runs a
     program, so it is asked for now and then only."""
     try:
         if not gateway_admin.installed(os.environ):
@@ -102,7 +102,8 @@ def away_until() -> dict[str, Any]:
         return {}
     if not reply.get("ok"):
         return {}
-    return {"away_until": gateway_locks.open_until(reply)[1]}
+    device = caller.name if caller.role == DEVICE_ROLE else None
+    return {"away_until": gateway_locks.open_until(reply, device)[1]}
 
 
 def body(conn: sqlite3.Connection, now: float, *, caller: Principal, client: str | None,

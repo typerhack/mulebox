@@ -8,7 +8,6 @@ use std::time::Duration;
 
 use common::fake::{fake, nobody, said, service};
 use common::{HOME_TOKEN, TempStore, app_code, audit_events, device_key, pair, status};
-use mulebox_gateway::devices::{self, Devices};
 use mulebox_gateway::relays::FIRST;
 use mulebox_gateway::{DAY, always, away, lock, now, relay_link};
 use serde_json::{Value, json};
@@ -216,11 +215,12 @@ async fn a_relay_is_dialled_for_a_probe_once_in_ten_seconds() {
 
 #[tokio::test(flavor = "multi_thread")]
 async fn a_relay_put_back_has_its_devices_tokens_again() {
-    let t = paired();
+    let t = TempStore::new();
     let relay = fake(2, None, false).await;
     relay_link::set(&t.open(), &relay.url, HOME_TOKEN, "test", now()).unwrap();
+    pair(&t.open(), "alice-laptop", &device_key(), now() - 90);
     let tokens = || {
-        let table: Devices = t.open().read_json(devices::FILE).unwrap().unwrap();
+        let table = mulebox_gateway::table::read(&t.open()).unwrap();
         table.devices[0].relay_hash.clone()
     };
     let before = tokens();

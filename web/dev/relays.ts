@@ -1,6 +1,7 @@
 // Several relays in the dev server's remote-access scenes (M36.4), as the gateway would keep them:
 //   remote-several: three on the node: main on for a time, studio always connected, spare off and a backup.
 //   remote-several-lost: the same with studio stopped on its VPS while it is on.
+//   remote-several-broken: the same, where the node cannot read the files of the third.
 //   remote-plain: the page came over plain HTTP, so no home token is typed on it.
 // `away-several` is a dev machine's own page with two of them (relaySwitch.ts, away.ts).
 
@@ -13,12 +14,15 @@ const line = (up: boolean, more: Body = {}) => ({ connected: up, connected_since
 const off = () => ({ on: false, until: null, always: false, since: null, set_by: null });
 
 const LOST = WHICH === "remote-several-lost";
+const BROKEN = WHICH === "remote-several-broken";
 export const relays: Body[] = SEVERAL ? [
   { id: "first", name: "main", named: true, host: "m.example.com", away: { on: true, always: false, since: now() - DAY, until: now() + 9 * HOUR, set_by: "alice-laptop at home" }, service: line(true) },
   { id: "3f1c9a5b7d2e4860", name: "studio", named: true, host: "relay.example.net", away: { on: true, always: true, since: now() - 9 * DAY, until: null, set_by: "the owner on the dashboard" },
     service: LOST ? line(false, { last_error: "the relay is off, or no longer knows this node", last_error_kind: "remote.relay_off" }) : line(true) },
-  { id: "b82d0c6e19f4a735", name: "relay.example.org", named: false, host: "relay.example.org", away: off(), service: line(true) },
+  { id: "b82d0c6e19f4a735", name: "relay.example.org", named: false, host: "relay.example.org", away: off(), service: line(!BROKEN),
+    broken: BROKEN ? "the gateway's store: relays/b82d0c6e19f4a735/always.json: expected value at line 1 column 1" : null },
 ] : [];
+for (const one of relays) one.url = `wss://${one.host}`;
 const USES: Record<string, string[]> = SEVERAL
   ? { "alice-laptop": ["first", "3f1c9a5b7d2e4860"], "alice-desktop": ["first"], "alice-mini": ["3f1c9a5b7d2e4860", "b82d0c6e19f4a735"], "office-1": ["first", "b82d0c6e19f4a735"], "office-2": ["3f1c9a5b7d2e4860"] } : {};
 

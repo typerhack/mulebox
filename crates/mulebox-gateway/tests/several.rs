@@ -35,12 +35,11 @@ fn add(world: &World, name: &str, url: &str, home_token: &str) -> String {
 /// Gives alice's laptop the first relay and `id`; her token at that one.
 fn give(world: &World, id: &str) -> String {
     let store = world.store();
-    let mut table: mulebox_gateway::devices::Devices =
-        store.read_json("devices.json").unwrap().unwrap();
+    let mut table = mulebox_gateway::table::read(&store).unwrap();
     let alice = table.live_mut("alice-laptop").unwrap();
     alice.pick(&[FIRST.to_owned(), id.to_owned()]);
     let fingerprint = alice.fingerprint.clone();
-    store.write_json("devices.json", &table).unwrap();
+    mulebox_gateway::table::keep(&store, &table).unwrap();
     let have = [token::hash(world.paired["relay_token"].as_str().unwrap())];
     let told = relay_uses::tell(&store, &fingerprint, &have, now()).unwrap();
     assert!(told["relays"][0]["hash"].is_string());
@@ -294,9 +293,26 @@ async fn a_relay_that_makes_devices_up_keeps_nobody_else_out() {
         tokio::time::sleep(Duration::from_millis(50)).await;
     }
     let (count, heard) = refusals();
-    // 68 when none of the 32 that wait is through before the last one comes; a busy machine gets some through.
-    assert!(count > 20, "only so many wait at once: {count}");
+    assert!(count > 20, "only so many are tried: {count}");
     assert!(heard.contains("stranger"), "one that does not use it");
+    // Each that failed is no line of its own on the disk, and after so many none is tried for a while.
+    let log =
+        || std::fs::read_to_string(world.store.dir.join("requests.jsonl")).unwrap_or_default();
+    for _ in 0..200 {
+        if log().contains("not listened to") {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+    let written = log();
+    let refused: Vec<&str> = (written.lines())
+        .filter(|l| l.contains("session_refused"))
+        .collect();
+    assert!((1..=4).contains(&refused.len()), "{written}");
+    assert!(
+        refused.last().unwrap().contains("not listened to"),
+        "{written}"
+    );
     // Neither her sessions nor the gateway's are used up by them.
     assert_eq!(world.status()["service"]["sessions"], json!([]));
     let mut sessions = Vec::new();

@@ -6,15 +6,17 @@
 //! the tokens it holds, and gets a new token for each of its relays where none of them fits. Each token is
 //! for one relay, which sees it when it is shown and could pose with it nowhere else.
 
+use std::collections::BTreeMap;
+
 use mulebox_relay::token::{self, Kind};
 use serde::Deserialize;
 use serde_json::{Value, json};
 
 use crate::audit::{self, Record};
-use crate::devices::{self, Device, Devices, Role};
+use crate::devices::{Device, Role};
 use crate::relays::{self, FIRST, Relay};
 use crate::store::Store;
-use crate::{Error, Now, Settings, exposure, nodes};
+use crate::{Error, Now, Settings, exposure, nodes, relay_link, reserve, table};
 
 /// Named in `away_status`, in the entry's header and in `remote_read`'s answer.
 pub const FEATURE: &str = "relays-v1";
@@ -29,6 +31,9 @@ pub struct Uses {
     /// The ids, its own first; left out, they are only read.
     #[serde(default)]
     pub set: Option<Vec<String>>,
+    /// The address each of them was shown with, by id (`relay_request.rs`).
+    #[serde(default)]
+    pub urls: BTreeMap<String, String>,
     #[serde(default)]
     pub code: Option<String>,
 }
@@ -58,7 +63,7 @@ fn open(relay: &Relay, role: Role, nodes_on: bool) -> bool {
 /// # Errors
 /// `remote.not_paired`, `remote.relay_unset`, a list that is not one, the code's refusals.
 pub fn set(store: &Store, ask: &Uses, by: &str, now: Now, s: &Settings) -> Result<Value, Error> {
-    let mut table: Devices = store.read_json(devices::FILE)?.unwrap_or_default();
+    let mut table = table::read(store)?;
     let device = table.live(&ask.name).ok_or_else(not_paired)?;
     let Some(wanted) = &ask.set else {
         return Ok(json!({"device": device.name, "relays": device.picked()}));
@@ -75,7 +80,10 @@ pub fn set(store: &Store, ask: &Uses, by: &str, now: Now, s: &Settings) -> Resul
             return Err(invalid("that is not a relay's id"));
         }
         let relay = relays::one(store.dir(), id, now)?;
-        opens |= !device.uses(id) && open(&relay, device.role, nodes_on);
+        if !device.uses(id) {
+            relay_link::as_shown(Some(&relay), ask.urls.get(id).map(String::as_str))?;
+            opens |= open(&relay, device.role, nodes_on);
+        }
     }
     if opens {
         let what = "letting a device use a relay that is on";
@@ -83,14 +91,19 @@ pub fn set(store: &Store, ask: &Uses, by: &str, now: Now, s: &Settings) -> Resul
     }
     let detail = format!("relays: {}", names(store, wanted, now)?);
     let device = table.live_mut(&ask.name).ok_or_else(not_paired)?;
+    let gives = wanted.iter().any(|id| !device.uses(id));
     device.pick(wanted);
+    let fingerprint = device.fingerprint.clone();
     let mut record = Record::new(now, "device_relays");
     record.device = Some(&ask.name);
-    record.fingerprint = Some(&device.fingerprint);
+    record.fingerprint = Some(&fingerprint);
     record.by = Some(by);
     record.detail = Some(&detail);
-    audit::write(store, &record)?;
-    store.write_json(devices::FILE, &table)?;
+    if gives {
+        reserve::give(store, &record, || table::keep(store, &table))?;
+    } else {
+        reserve::take_away(store, &record, || table::write(store, &table))?;
+    }
     Ok(json!({"device": ask.name, "relays": wanted}))
 }
 
@@ -119,13 +132,24 @@ pub fn held(body: &Value) -> Result<Vec<String>, Error> {
     Ok(have)
 }
 
+/// Whether [`tell`] would make `device` a new token, as it does not hold one of its relays'.
+#[must_use]
+pub fn lacks(device: &Device, have: &[String]) -> bool {
+    let holds = |id| {
+        device
+            .token_hash(id)
+            .is_some_and(|hash| have.contains(hash))
+    };
+    !device.picked().into_iter().all(holds)
+}
+
 /// What the live device or node of `fingerprint` is told of its relays, in the order it uses them: each
 /// one's id, name and address, and the hash of the token it holds for it, or a new `token`.
 ///
 /// # Errors
 /// `remote.not_paired`, or a store that cannot be written.
 pub fn tell(store: &Store, fingerprint: &str, have: &[String], now: Now) -> Result<Value, Error> {
-    let mut table: Devices = store.read_json(devices::FILE)?.unwrap_or_default();
+    let mut table = table::read(store)?;
     let device = (table.by_fingerprint(fingerprint))
         .filter(|d| d.revoked_at.is_none())
         .ok_or_else(|| Error::refused("remote.not_paired", "this key is not paired"))?;
@@ -133,7 +157,7 @@ pub fn tell(store: &Store, fingerprint: &str, have: &[String], now: Now) -> Resu
     let all = relays::load(store.dir(), now)?;
     let (mut rows, mut made) = (Vec::new(), false);
     for id in &picked {
-        let Some(relay) = all.iter().find(|r| r.id == *id) else {
+        let Some(relay) = all.iter().find(|r| r.id == *id && r.broken.is_none()) else {
             continue;
         };
         let device = table.live_mut(&name).ok_or_else(not_paired)?;
@@ -154,7 +178,7 @@ pub fn tell(store: &Store, fingerprint: &str, have: &[String], now: Now) -> Resu
         rows.push(row);
     }
     if made {
-        store.write_json(devices::FILE, &table)?;
+        table::keep(store, &table)?;
     }
     Ok(json!({"features": crate::remote_page::FEATURES, "relays": rows}))
 }

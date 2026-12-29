@@ -10,6 +10,7 @@ mod accept;
 mod control;
 mod entry;
 mod exec;
+mod flood;
 pub mod hello;
 mod lines;
 pub mod log;
@@ -28,8 +29,9 @@ use std::time::Duration;
 use rustls::ServerConfig;
 use tokio::sync::{Notify, watch};
 
+use crate::relays::{self, FIRST};
 use crate::store::Store;
-use crate::{Error, Now, Settings, always, authority, relays};
+use crate::{Error, Now, Settings, always, authority, reserve};
 use lines::Links;
 use registry::Registry;
 use state::Snapshot;
@@ -57,6 +59,8 @@ pub struct Shared {
     pub registry: Arc<Registry>,
     /// The line to each relay.
     pub links: Links,
+    /// How much each relay's refusals may cost.
+    pub flood: flood::Flood,
     /// A line changed: the status is written at once.
     pub told: Notify,
 }
@@ -95,17 +99,29 @@ fn server_config(dir: &Path, now: Now) -> Result<Arc<ServerConfig>, Error> {
     )?)
 }
 
-/// Before the first line is dialled: a lock an older gateway shut is shut, and one that is open again after
-/// such a gateway ran is said in the journal.
-fn settle(dir: &Path, now: Now) -> Result<(), Error> {
+/// Each lock as it was last said, whoever wrote it down: one that an older gateway shut, or that could not be
+/// listed as every lock was shut, is shut. One relay that does not read is shut anyway, and stops no other.
+fn settle(dir: &Path) -> Result<(), Error> {
     let store = Store::open(dir)?;
+    reserve::keep(&store);
     for id in relays::every_place(dir)? {
-        if always::settle(&store, &id)? {
-            log::say(
-                "the lock was set for a time, or shut, by an older gateway: always connected is off",
-            );
+        let of = if id == FIRST { "the first relay" } else { &id };
+        match always::settle(&store, &id) {
+            Ok(false) => {}
+            Ok(true) => log::say(&format!(
+                "the lock of {of} was shut, or set for a time, while its files stayed: it is as was last said"
+            )),
+            Err(e) if id == FIRST => return Err(e),
+            Err(e) => log::say(&format!("{of} does not read, so it is shut: {e}")),
         }
     }
+    Ok(())
+}
+
+/// Before the first line is dialled: the locks settled, and one that is open again after an older gateway ran is
+/// said in the journal.
+fn begin(dir: &Path, now: Now) -> Result<(), Error> {
+    settle(dir)?;
     for line in always::open_again(dir, now)? {
         log::say(&line);
     }
@@ -120,7 +136,7 @@ pub async fn run(config: Config, stop: impl Future<Output = ()>) -> Result<(), E
     let dir: Arc<Path> = Arc::from(config.store.as_path());
     let now = (config.clock)();
     let tls = server_config(&dir, now)?;
-    settle(&dir, now)?;
+    begin(&dir, now)?;
     let (tx, rx) = watch::channel(Arc::new(Snapshot::load(&dir, now, &config.settings)));
     let shared = Arc::new(Shared {
         dir: dir.clone(),
@@ -128,6 +144,7 @@ pub async fn run(config: Config, stop: impl Future<Output = ()>) -> Result<(), E
         tls: RwLock::new(tls),
         registry: Arc::new(Registry::default()),
         links: Links::default(),
+        flood: flood::Flood::default(),
         told: Notify::new(),
         config,
     });

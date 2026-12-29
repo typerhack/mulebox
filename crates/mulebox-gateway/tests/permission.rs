@@ -7,14 +7,13 @@ mod common;
 use common::serve::{World, call, rpc_line};
 use common::{T0, TempStore, app_code, device_key, open_for, pair, protected, wrong_code};
 use mulebox_gateway::audit::{self, Record};
-use mulebox_gateway::devices::{self, Devices};
 use mulebox_gateway::relays::FIRST;
 use mulebox_gateway::store::Store;
 use mulebox_gateway::{Now, permission, remote_page, request};
 use serde_json::{Value, json};
 
 fn fingerprint(store: &Store, name: &str) -> String {
-    let table: Devices = store.read_json(devices::FILE).unwrap().unwrap();
+    let table = mulebox_gateway::table::read(store).unwrap();
     table.live(name).unwrap().fingerprint.clone()
 }
 
@@ -105,7 +104,7 @@ fn the_news_is_what_was_changed_from_away_and_each_lock_out() {
         json!(mulebox_gateway::remote_page::FEATURES)
     );
     open_for(&store, 86_400, T0 - 200);
-    let table: Devices = store.read_json(devices::FILE).unwrap().unwrap();
+    let table = mulebox_gateway::table::read(&store).unwrap();
     let device = table.live("alice-laptop").unwrap();
     let send = |body: Value, now: Now| {
         let change = remote_page::screen(&body).unwrap();
@@ -170,7 +169,7 @@ fn the_news_is_what_was_changed_from_away_and_each_lock_out() {
 fn many_lock_outs_never_push_out_a_permission_that_holds() {
     let t = TempStore::new();
     let (store, key) = two(&t);
-    let table: Devices = store.read_json(devices::FILE).unwrap().unwrap();
+    let table = mulebox_gateway::table::read(&store).unwrap();
     let device = table.live("alice-laptop").unwrap();
     open_for(&store, 86_400, T0 - 200);
     let on =

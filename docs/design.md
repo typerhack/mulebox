@@ -4913,7 +4913,7 @@ home folders, write access to its store and the entry's folder only, no new priv
   at once 2, 2 GiB per upload as sent (the unpacked size has its node-wide cap, M27.2), watch
   streams 8, queued jobs 20, each with a ceiling. Over one, `remote.limit`; given back when the
   stream ends. Staging disk per device is not counted yet.
-- **Audit.** `requests.jsonl` in the store: a session's start, end and refusal, and each
+- **Audit.** `requests.jsonl` in the store (16 MiB at most, then its newest 8): a session's start, end and refusal, and each
   request: device, message or stream, project, snapshot digest, outcome and error code; never a
   request's content or a token. `status.json`, written every 5 s, is what `away status` shows.
 - **The gateway's certificate** is renewed for the same key when 30 days or fewer remain, so its
@@ -5837,6 +5837,28 @@ As built (2026-12-29; the gateway's relays.rs, lock.rs, relay_uses.rs and serve/
 - **The settings history** does not name the relay; the audit log does (`relay`), in the lines of the locks, tokens and relays, not in those of requests.
 - **The page**: "Use as a backup" of the drawing is in Who uses which, where the machine it is for is named. Removing asks first. With one relay the page is as
   it was, but for Add, Rename and Remove in place of "Use another relay or token".
+
+After a security review of it (2026-12-29; reserve.rs, table.rs, serve/flood.rs, tests/taken.rs):
+- **Taking away needs no space.** What lets somebody in is removed first and written down after, everywhere: the nodes' switch, a revoke, a permission,
+  a project, a limit lowered. What must be written whole to be taken away (the device table) has 1 MiB kept for it in the store, `reserve`, random bytes,
+  given up only when the disk is full. If it still cannot be written, the answer starts with NOTHING was taken away, and names what does shut the door
+  with no space: `mulebox away off`, and `mulebox remote nodes off` for a node.
+- **A relay that announces without end.** Refusals before a certificate is seen are one line for each relay in 10 s, with a count. After 30 in a
+  minute that relay is not listened to for a minute, and only that one: its other sessions, and the other relays, go on. A device from
+  away gets 24 new relay tokens a day.
+- **The logs.** `requests.jsonl` is cut to its newest 8 MiB when it passes 16 MiB. `audit.jsonl` is never cut, as what counts after an older gateway is
+  read from it: its lines come from the owner, from codes (locked after five wrong), and from requests with a limit of their own.
+- **After an older gateway.** It writes `devices.json` without what it does not know, and it knows the first relay alone: while it runs a
+  device the owner took off the first relay has no token there and stays out, unless it is given one at home, which that gateway does for any device. So who uses which, and the tokens of the
+  further relays, are kept in `picks.json` by the device's fingerprint. No older gateway writes that file, and it wins: once the newer gateway is back they
+  hold again. A device revoked meanwhile stays revoked. The last word on a lock counts for the timed lock of every relay too, with a line in the journal.
+- **A new first relay**, where there was none, never gets the tokens the one before it saw: they are cleared, and the devices ask for new ones.
+- **A relay whose files cannot be read** is shut alone, and its row says why; it can only be removed. The first relay's files still stop everything, as the
+  gateway cannot tell then what the owner last said. If the folder of the others cannot be listed, shutting all still shuts the first, and says what failed.
+- **The address with the code.** A name is changed with no code, so where there are several, the command and the pages say the relay's address beside its
+  name before the code is asked, and send it along (`url`, and `urls` by id in `device_relays`). If the relay is at another address by then the gateway
+  refuses with `remote.relay_changed` before it looks at the code.
+- **The end time in the bar** of a machine away is of the relays it uses, not the latest of all.
 
 #### A permission asked for where the person is (M36.5)
 

@@ -105,4 +105,16 @@ describe("the relay's switch", () => {
     await press("Start the relay");
     expect(sent.at(-1)).toEqual({ act: "on", relay: "3f1c9a5b7d2e4860", seconds: 28800 });
   });
+
+  it("shows the address of the one a code opens, and sends it with the code", async () => {
+    const off = { state: "off", until: null, nodes: null } as const, lock = { on: false, always: false, connected: false, can_always: true };
+    const relays = [{ id: "first", name: "main", vps: true, use: "own" as const, relay: off, lock, host: "m.example.com", url: "wss://m.example.com" },
+                    { id: "3f1c9a5b7d2e4860", name: "studio", vps: true, use: "backup" as const, relay: off, lock, host: "relay.example.net", url: "wss://relay.example.net" }];
+    await open(body("off", { home: true, lock, relays }));
+    await act(async () => { fireEvent.click(within(screen.getByRole("group", { name: "studio" })).getByRole("button", { name: "Start" })); });
+    expect(screen.getByText(/^This code opens the relay/).textContent).toBe("This code opens the relay studio at relay.example.net.");
+    fireEvent.change(screen.getByLabelText(/^Code from/), { target: { value: "123456" } });
+    await press("Start the relay");
+    expect(sent.at(-1)).toEqual({ act: "on", relay: "3f1c9a5b7d2e4860", seconds: 28800, code: "123456", url: "wss://relay.example.net" });
+  });
 });

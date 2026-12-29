@@ -6,10 +6,10 @@
 
 use serde_json::{Value, json};
 
-use crate::audit::{self, Record};
-use crate::devices::{self, Devices, Role};
+use crate::audit::Record;
+use crate::devices::{Devices, Role};
 use crate::store::Store;
-use crate::{Error, Now, Settings, exposure, pairing};
+use crate::{Error, Now, Settings, exposure, pairing, reserve, table};
 
 fn not_paired(name: &str) -> Error {
     Error::refused(
@@ -35,7 +35,7 @@ pub fn set_compose(
     let mut wanted = pairing::checked_projects(wanted)?;
     wanted.sort();
     wanted.dedup();
-    let mut table: Devices = store.read_json(devices::FILE)?.unwrap_or_default();
+    let mut table = table::read(store)?;
     let found = table.live(name).ok_or_else(|| not_paired(name))?;
     if found.role != Role::Device {
         return Err(Error::refused(
@@ -54,14 +54,18 @@ pub fn set_compose(
     }
     let device = table.live_mut(name).ok_or_else(|| not_paired(name))?;
     device.compose.clone_from(&wanted);
+    let fingerprint = device.fingerprint.clone();
     let detail = format!("compose from away: {}", wanted.join(", "));
     let mut record = Record::new(now, "compose_set");
     record.device = Some(name);
-    record.fingerprint = Some(&device.fingerprint);
+    record.fingerprint = Some(&fingerprint);
     record.by = Some(by);
     record.detail = Some(&detail);
-    audit::write(store, &record)?;
-    store.write_json(devices::FILE, &table)?;
+    if added.is_empty() {
+        reserve::take_away(store, &record, || table::write(store, &table))?;
+    } else {
+        reserve::give(store, &record, || table::keep(store, &table))?;
+    }
     Ok(json!({"device": name, "compose": wanted, "added": added}))
 }
 
@@ -70,7 +74,7 @@ pub fn set_compose(
 /// # Errors
 /// `remote.not_paired`, or a store that does not read.
 pub fn read(store: &Store, name: &str) -> Result<Value, Error> {
-    let table: Devices = store.read_json(devices::FILE)?.unwrap_or_default();
+    let table = table::read(store)?;
     let device = table.live(name).ok_or_else(|| not_paired(name))?;
     Ok(json!({"device": name, "projects": device.projects, "compose": device.compose}))
 }
@@ -92,7 +96,7 @@ pub fn set(
     let mut wanted = pairing::checked_projects(wanted)?;
     wanted.sort();
     wanted.dedup();
-    let mut table: Devices = store.read_json(devices::FILE)?.unwrap_or_default();
+    let mut table = table::read(store)?;
     let had = table
         .live(name)
         .ok_or_else(|| not_paired(name))?
@@ -139,7 +143,7 @@ pub fn add_from_away(
     now: Now,
     s: &Settings,
 ) -> Result<Vec<String>, Error> {
-    let mut table: Devices = store.read_json(devices::FILE)?.unwrap_or_default();
+    let mut table = table::read(store)?;
     let device = table
         .by_fingerprint(fingerprint)
         .filter(|d| d.revoked_at.is_none() && d.role == Role::Device)
@@ -193,12 +197,17 @@ fn write(
     // A project taken off loses its compose permission too, so adding it again (with a code)
     // never brings compose back unasked.
     device.compose.retain(|c| projects.contains(c));
+    let gives = projects.iter().any(|p| !device.projects.contains(p));
     device.projects = projects;
+    let fingerprint = device.fingerprint.clone();
     let mut record = Record::new(now, event);
     record.device = Some(name);
-    record.fingerprint = Some(&device.fingerprint);
+    record.fingerprint = Some(&fingerprint);
     record.by = Some(by);
     record.detail = Some(detail);
-    audit::write(store, &record)?;
-    store.write_json(devices::FILE, table)
+    if gives {
+        reserve::give(store, &record, || table::keep(store, table))
+    } else {
+        reserve::take_away(store, &record, || table::write(store, table))
+    }
 }

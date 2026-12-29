@@ -167,6 +167,9 @@ REMOTE = (
     Code("remote.relay_unset", USAGE, "no relay is set on the node yet, or none with that id",
          "for the owner, at home: add it on the node's dashboard, Remote access, or `mulebox remote "
          "setup`; docs/relay.md installs one"),
+    Code("remote.relay_changed", REFUSED, "the relay is not at the address you were shown beside its name",
+         "nothing was opened and no code was used: look at the relays again (`mulebox away status`, or the "
+         "dashboard's Remote access), as a name may be another relay's now, then ask once more"),
     Code("remote.relay_off", FAILED, "the relay is off, or no longer knows this node's home token",
          "for the owner: `mulebox dashboard open --relay` on a dev machine starts the relay; if it "
          "runs, `sudo mulebox relay home list` on the VPS shows whether it still knows the node"),

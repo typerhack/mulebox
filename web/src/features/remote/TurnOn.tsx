@@ -20,12 +20,14 @@ import { HowLong, useHowLong } from "./HowLong";
 import { Note } from "./Note";
 import { Steps } from "./Steps";
 import { TextField } from "./TextField";
+import { WhichRelay } from "./WhichRelay";
 
 const PICKS: Pick[] = ["3h", "5h", "12h", "own", "always"];
 const CODES = new Set(["remote.code_wrong", "remote.code_locked", "remote.code_needed"]);
 type At = "form" | "asking" | "opening";
 // `relay`: its id, null with a gateway that knows one. `beside`: what is added stays beside the relays there are, with a name.
-interface Props { host: string | null; relay?: string | null; node: string; now: number; first?: Pick; adding?: boolean; beside?: boolean; sealed?: boolean; own?: boolean; on?: boolean; onDone: (added?: boolean) => void }
+// `url`: the address shown, sent with the code. `among`: one of several, named with its address above the code.
+interface Props { host: string | null; relay?: string | null; url?: string | null; among?: { name: string; host?: string | null }; node: string; now: number; first?: Pick; adding?: boolean; beside?: boolean; sealed?: boolean; own?: boolean; on?: boolean; onDone: (added?: boolean) => void }
 
 export const AlwaysMeans = ({ node }: { node: string }) => (
   <p className="text-ink-2"><b className="font-semibold text-ink-1">Always connected.</b> {node} keeps its line to the relay open, after a restart too, until
@@ -47,7 +49,7 @@ function Unsealed({ beside, own, onDone }: { beside?: boolean; own?: boolean; on
   );
 }
 
-export function TurnOn({ host, relay = null, node, now, first = "3h", adding, beside, sealed, own, on, onDone }: Props) {
+export function TurnOn({ host, relay = null, url: shown = null, among, node, now, first = "3h", adding, beside, sealed, own, on, onDone }: Props) {
   const how = useHowLong(first);
   const [at, setAt] = useState<At>("form"), [code, setCode] = useState("");
   const [url, setUrl] = useState(""), [token, setToken] = useState(""), [called, setCalled] = useState("");
@@ -64,7 +66,7 @@ export function TurnOn({ host, relay = null, node, now, first = "3h", adding, be
       if (said) { setAt("form"); return RELAY_SILENT.has(said.error) ? setSilent(said) : setRefused(said); }
     }
     setAt("opening");
-    const said = !adding ? await turnRemoteOn(how.length, code, anyway, relay)
+    const said = !adding ? await turnRemoteOn(how.length, code, anyway, relay, shown)
       : beside ? await addRelay(called.trim(), url.trim(), token.trim(), how.length, code) : await setRelay(url.trim(), token.trim(), how.length, code);
     setCode(""); setAt("form");
     if (!said) { setToken(""); return onDone(adding); }
@@ -107,6 +109,7 @@ export function TurnOn({ host, relay = null, node, now, first = "3h", adding, be
           {RELAY_SILENT.has(refused.error) && <Command text="mulebox dashboard open --relay" />}
         </Note>
       )}
+      {!adding && among && <WhichRelay {...among} />}
       <CodeInput value={code} onChange={setCode} error={wrong && `${wrong}. ${nothing}`} hint="Six digits. It proves that you are the owner." />
       <div className="flex flex-wrap gap-2">
         <Button type="submit" tone="primary" disabled={!ready}>{how.pick === "always" ? <Always aria-hidden className="size-icon-s" /> : <Power aria-hidden className="size-icon-s" />}{adding ? "Add and turn on" : silent ? "Try again" : on ? "Change it" : "Turn on"}</Button>

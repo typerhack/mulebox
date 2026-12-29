@@ -25,7 +25,7 @@ use super::lines::Link;
 use super::registry::{Count, MAX_PENDING};
 use super::state::Snapshot;
 use super::until::{UNTIL_EVERY, Until};
-use super::{Shared, accept, log};
+use super::{Shared, accept, flood, log};
 use crate::relays::Relay;
 
 const FIRST_WAIT: Duration = Duration::from_secs(1);
@@ -299,11 +299,20 @@ fn incoming(
         )
     };
     let refuse = |why: &str| {
-        say(shared, relay, why);
+        if let Some(count) =
+            shared
+                .flood
+                .line(flood::Kind::Announced, &relay.id, false, Instant::now())
+        {
+            say(shared, relay, &flood::counted(why, count));
+        }
         Some(FromHome::Refuse {
             id: waiting.id.clone(),
         })
     };
+    if shared.flood.rests(&relay.id, Instant::now()) {
+        return refuse("too many of its connections failed: refused for a minute");
+    }
     if !known {
         return refuse("it announced a device that does not use it: refused");
     }

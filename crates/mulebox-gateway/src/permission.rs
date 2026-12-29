@@ -18,9 +18,9 @@ use std::path::Path;
 use serde::Deserialize;
 use serde_json::{Value, json};
 
-use crate::devices::{self, Device, Devices, State};
+use crate::devices::{Device, Devices, State};
 use crate::store::Store;
-use crate::{DAY, Error, Now, Settings, audit, audit_read, own_row, projects};
+use crate::{DAY, Error, Now, Settings, audit, audit_read, own_row, projects, table};
 
 /// Named in `away_status` and in the entry's header, where a device's questions reach the owner.
 pub const FEATURE: &str = "asks-v1";
@@ -131,7 +131,7 @@ pub fn mark(dir: &Path) -> u64 {
 /// # Errors
 /// A store that does not read.
 pub fn news(store: &Store, now: Now, s: &Settings) -> Result<Value, Error> {
-    let table: Devices = store.read_json(devices::FILE)?.unwrap_or_default();
+    let table = table::read(store)?;
     let trusted: Vec<Value> = (table.devices.iter())
         .filter(|d| d.state(now, s) == State::Trusted)
         .map(|d| {

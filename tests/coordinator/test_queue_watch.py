@@ -19,7 +19,7 @@ AWAY = principal.device("alice-laptop", frozenset({"example-app"}), 20, key="SHA
 
 @pytest.fixture(autouse=True)
 def no_gateway(monkeypatch):
-    monkeypatch.setattr(bar, "away_until", lambda: {"away_until": 2000.0})
+    monkeypatch.setattr(bar, "away_until", lambda caller: {"away_until": 2000.0})
 
 
 def ask(store, staging, caller=principal.OWNER, now=1000.0, **body):

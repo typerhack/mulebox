@@ -4,7 +4,6 @@
 mod common;
 
 use common::{T0, TempStore, app_code, audit_events, device_key, pair, protected, wrong_code};
-use mulebox_gateway::devices::{self, Devices};
 use mulebox_gateway::{admin, projects, request};
 use serde_json::{Value, json};
 
@@ -13,7 +12,7 @@ fn ask(store: &mulebox_gateway::store::Store, line: &Value, now: i64) -> Value {
 }
 
 fn list_of(store: &mulebox_gateway::store::Store, name: &str) -> Vec<String> {
-    let table: Devices = store.read_json(devices::FILE).unwrap().unwrap();
+    let table = mulebox_gateway::table::read(store).unwrap();
     table.live(name).unwrap().projects.clone()
 }
 

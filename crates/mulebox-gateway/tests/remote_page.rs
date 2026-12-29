@@ -7,7 +7,7 @@ use common::{
     T0, TempStore, app_code, audit_events, device_key, open_for, pair, protected, status,
     wrong_code,
 };
-use mulebox_gateway::devices::{self, Device, Devices};
+use mulebox_gateway::devices::Device;
 use mulebox_gateway::relays::FIRST;
 use mulebox_gateway::remote_page::{self, Live};
 use mulebox_gateway::serve::hello::Ends;
@@ -18,7 +18,7 @@ use serde_json::{Value, json};
 const DAY: i64 = 86_400;
 
 fn row(store: &Store, name: &str) -> Device {
-    let table: Devices = store.read_json(devices::FILE).unwrap().unwrap();
+    let table = mulebox_gateway::table::read(store).unwrap();
     table.live(name).unwrap().clone()
 }
 

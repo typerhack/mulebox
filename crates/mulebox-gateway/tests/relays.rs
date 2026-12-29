@@ -4,7 +4,7 @@
 mod common;
 
 use common::{HOME_TOKEN, T0, TempStore, app_code, device_key, pair, protected, status};
-use mulebox_gateway::devices::{self, Device, Devices};
+use mulebox_gateway::devices::Device;
 use mulebox_gateway::relays::{self, FIRST};
 use mulebox_gateway::serve::state::Snapshot;
 use mulebox_gateway::store::Store;
@@ -25,9 +25,9 @@ impl Home {
     fn new() -> Self {
         let t = TempStore::new();
         let store = t.open();
+        relay_link::set(&store, "wss://m.example.com", HOME_TOKEN, "test", T0).unwrap();
         pair(&store, "alice-laptop", &device_key(), T0 - 600);
         pair(&store, "bob-desktop", &device_key(), T0 - 300);
-        relay_link::set(&store, "wss://m.example.com", HOME_TOKEN, "test", T0).unwrap();
         drop(store);
         Self { t, at: T0 }
     }
@@ -55,7 +55,7 @@ impl Home {
     }
 
     fn device(&self, name: &str) -> Device {
-        let table: Devices = self.store().read_json(devices::FILE).unwrap().unwrap();
+        let table = mulebox_gateway::table::read(&self.store()).unwrap();
         table.live(name).unwrap().clone()
     }
 
@@ -292,13 +292,14 @@ fn a_crash_between_two_files_leaves_a_shut_relay_or_none() {
     always::on(&store, &travel, "test", home.at).unwrap();
     let snap = home.snap();
     assert!(!snap.any_open() && snap.tokens(&travel).is_empty());
-    // One that does not read opens none, not even the others.
+    // One that does not read is shut alone (tests/taken.rs), and the others go on.
     away::on(&store, FIRST, Some(3600), "test", home.at).unwrap();
     store
         .write(&relays::file(&travel, relay_link::FILE), "{")
         .unwrap();
     let snap = home.snap();
-    assert!(snap.broken.is_some() && !snap.dial(FIRST) && !snap.dial(&travel));
+    assert!(snap.relay(&travel).unwrap().broken.is_some());
+    assert!(snap.broken.is_none() && snap.dial(FIRST) && !snap.dial(&travel));
 }
 
 #[test]

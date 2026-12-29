@@ -1229,7 +1229,7 @@ requests through the sudo rule above: without your code, only what lowers exposu
 (`away off`, `away status`, lower limits, revoking a device). Wrong codes at home count with pairing's:
 five lock codes for 15 minutes; those from away count for the device that sent them. These switch the gateway's lock only. Every request from away is written to
 `/var/lib/mulebox-gateway/requests.jsonl`: when, the device, the message, the project, the
-snapshot's digest and the outcome, never its content. Revoking a device (`mulebox remote revoke
+snapshot's digest and the outcome, never its content; past 16 MiB its older half goes. Revoking a device (`mulebox remote revoke
 <name>`) closes its open sessions within a second and takes its relay token off the relay.
 
 **Using it from away.** Nothing changes in how you work: on a paired dev machine, a command whose

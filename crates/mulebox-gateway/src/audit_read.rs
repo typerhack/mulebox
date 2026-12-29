@@ -99,7 +99,7 @@ fn at(row: &Value) -> i64 {
 
 /// The parsed `wanted` lines at the end of one log, each tagged `log`; none when it does not exist.
 fn lines(path: &Path, tag: &str, wanted: impl Fn(&str) -> bool) -> Result<Vec<Value>, Error> {
-    let Some(text) = tail(path)? else {
+    let Some(text) = tail(path, TAIL_BYTES)? else {
         return Ok(Vec::new());
     };
     Ok(text
@@ -113,8 +113,8 @@ fn lines(path: &Path, tag: &str, wanted: impl Fn(&str) -> bool) -> Result<Vec<Va
         .collect())
 }
 
-/// The last [`TAIL_BYTES`] of `path`, from its first whole line; None when there is no file.
-fn tail(path: &Path) -> Result<Option<String>, Error> {
+/// The last `most` bytes of `path`, from its first whole line; None when there is no file.
+pub(crate) fn tail(path: &Path, most: u64) -> Result<Option<String>, Error> {
     match fs::symlink_metadata(path) {
         Err(_) => return Ok(None),
         Ok(meta) if !meta.is_file() => {
@@ -127,7 +127,7 @@ fn tail(path: &Path) -> Result<Option<String>, Error> {
     }
     let mut file = File::open(path)?;
     let size = file.metadata()?.len();
-    let start = size.saturating_sub(TAIL_BYTES);
+    let start = size.saturating_sub(most);
     file.seek(SeekFrom::Start(start))?;
     let mut bytes = Vec::new();
     file.read_to_end(&mut bytes)?;

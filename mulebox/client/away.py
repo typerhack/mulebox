@@ -42,24 +42,28 @@ vps = relays.vps
 
 def turn_on(config: ClientConfig, target: str, seconds: int | None, code: str | None,
             read_code: Callable[[], str] | None, say: Say,
-            run: Run | None = None, always: bool = False, relay: str | None = None) -> dict[str, Any]:
+            run: Run | None = None, always: bool = False, relay: str | None = None,
+            shown: str | None = None) -> dict[str, Any]:
     """Both locks on for `seconds` (the gateway's own default when None), or `always`; of `relay`, or of the
-    first there is."""
+    first there is. With several, the relay's address is said beside its name before the code is asked, and goes with
+    it, as a name is changed with no code: `shown` is the one a page showed already."""
     opened = True
     of = {"relay": relay} if relay else {}
-    if always or seconds is None:
+    which: dict[str, str] = {}
+    if always or seconds is None or relay or len(relays.names()) > 1:
         now = remote_pair.ask(config, {"command": "away_status"})
         if always and ALWAYS not in (now.get("features") or []):
             raise error(f"the gateway on {config.coordinator} is too old to be always connected",
                         "remote.gateway_old")
-        if _of(now, relay).get("always"):
+        which = _which(now, relay, shown, say)
+        if (always or seconds is None) and _of(now, relay).get("always"):
             always, opened = True, False
             say("the node is always connected already, so this only starts the relay "
                 "(`--for 12h` would end it at that time)")
     until = None
     if opened:
-        request: dict[str, Any] = {"command": "always_on", **of} if always else {
-            "command": "away_on", **of, **({"seconds": seconds} if seconds else {})}
+        request: dict[str, Any] = {"command": "always_on", **of, **which} if always else {
+            "command": "away_on", **of, **which, **({"seconds": seconds} if seconds else {})}
         reply = remote_pair.with_code(config, request, "always connected" if always else "away mode",
                                       code, read_code, say)
         if not always:
@@ -80,6 +84,19 @@ def turn_on(config: ClientConfig, target: str, seconds: int | None, code: str | 
                                             "and comes back when the VPS restarts"))
     return {"away": True, "always": always, "until": until, "relay": "on", "vps": target,
             "connected": connected(config, relay=relay)}
+
+
+def _which(status: dict[str, Any], relay: str | None, shown: str | None, say: Say) -> dict[str, str]:
+    """The relay a code is about to open, said, and what the gateway holds it to; nothing with one relay."""
+    found = relays.rows(status)
+    if len(found) < 2:
+        return {}
+    row = next((r for r in found if r["id"] == relay), None) if relay else found[0]
+    if row is None:
+        return {}
+    say(f"the relay is {relays.called(row)}")
+    url = shown or row.get("url")
+    return {"relay": str(row["id"]), **({"url": str(url)} if url else {})}
 
 
 def _of(status: dict[str, Any], relay: str | None) -> dict[str, Any]:

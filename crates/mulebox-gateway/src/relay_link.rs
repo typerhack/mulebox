@@ -17,15 +17,14 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
 use crate::audit::{self, Record};
-use crate::devices::{self, Devices};
 use crate::lock::{self, Lock};
-use crate::relays::{self, FIRST};
+use crate::relays::{self, FIRST, Relay};
 use crate::store::Store;
-use crate::{Error, Now, always};
+use crate::{Error, Now, always, table};
 
 pub const FILE: &str = "relay.json";
 
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct RelayConfig {
     /// The relay's address, as [`dial::parse`] gives it back.
     pub url: String,
@@ -59,8 +58,7 @@ impl RelayConfig {
 }
 
 /// Keeps the first relay's address and the home's token, replacing any kept before, but not its name. At
-/// another address it is another relay, where the devices' tokens must be new ones: the one before knows
-/// theirs.
+/// another address, or where none was set, the devices' tokens must be new ones: a relay before knows theirs.
 ///
 /// # Errors
 /// An address that is not a relay's (`remote.request_invalid`), a token that is not a home's, either of
@@ -73,15 +71,28 @@ pub fn set(store: &Store, url: &str, home_token: &str, by: &str, now: Now) -> Re
     record.detail = Some(&config.url);
     record.relay = Some(FIRST);
     audit::write(store, &record)?;
-    if was.is_some_and(|was| was.url != config.url) {
-        let mut table: Devices = store.read_json(devices::FILE)?.unwrap_or_default();
-        for device in table.all_mut() {
-            device.set_token_hash(FIRST, None);
-        }
-        store.write_json(devices::FILE, &table)?;
+    if was.is_none_or(|was| was.url != config.url) {
+        forget_tokens(store)?;
     }
     store.write_json(FILE, &config)?;
     Ok(config.public())
+}
+
+/// Drops the devices' tokens for the first relay, before another takes its place: also where none was set, as one
+/// that an older gateway forgot left them, and knows them. Each device asks for a new one at home.
+///
+/// # Errors
+/// A store that cannot be written.
+pub fn forget_tokens(store: &Store) -> Result<(), Error> {
+    let mut table = table::read(store)?;
+    let before = table.clone();
+    for device in table.all_mut() {
+        device.set_token_hash(FIRST, None);
+    }
+    if table != before {
+        table::keep(store, &table)?;
+    }
+    Ok(())
 }
 
 /// The first relay as [`set`] would keep it, with nothing written.
@@ -121,6 +132,32 @@ pub fn set_up(
     }
     kept["always"] = Lock::peek(store.dir(), FIRST)?.always.is_some().into();
     Ok(kept)
+}
+
+/// That a relay the owner gives a code for can be read, and is still at the address their page or command showed
+/// beside its name (`url`; an older one sends none): names can be changed with no code, so two swapped ones would
+/// lead the owner's own code to the wrong relay.
+///
+/// # Errors
+/// `remote.relay_changed`; `remote.store` for one that cannot be read.
+pub fn as_shown(relay: Option<&Relay>, url: Option<&str>) -> Result<(), Error> {
+    let there = relay.map(relays::readable).transpose()?;
+    if url.is_none() || there.map(|r| r.config.url.as_str()) == url {
+        return Ok(());
+    }
+    Err(Error::refused(
+        "remote.relay_changed",
+        there.map_or_else(
+            || "the relay you were shown is not there any more".to_owned(),
+            |r| {
+                format!(
+                    "the relay you were shown is another now: {} is at {}",
+                    r.name(),
+                    r.config.url
+                )
+            },
+        ),
+    ))
 }
 
 /// The relay as it is kept, its address and token checked, with nothing written: before a code is taken.

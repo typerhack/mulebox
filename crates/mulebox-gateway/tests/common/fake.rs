@@ -1,7 +1,7 @@
 //! A relay with a mind of its own, and the gateway's service and its one-shot request over a store.
 
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 
 use futures_util::{SinkExt as _, StreamExt as _};
@@ -28,7 +28,7 @@ pub async fn fake(proto: u32, until: Option<Now>, replaces: bool) -> Fake {
 }
 
 /// The same, which sends `after` on its control line once it was told the tokens; every line a home opens is
-/// taken, and none carries a device. What the homes sent is in `heard`.
+/// taken, and one that answers a device is closed at once, as there is none. What the homes sent is in `heard`.
 pub async fn fake_that(proto: u32, until: Option<Now>, replaces: bool, after: Vec<Value>) -> Fake {
     let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
     let url = format!("ws://{}", listener.local_addr().unwrap());
@@ -40,10 +40,12 @@ pub async fn fake_that(proto: u32, until: Option<Now>, replaces: bool, after: Ve
             count.fetch_add(1, Ordering::SeqCst);
             let (says, mut after) = (says.clone(), after.clone());
             tokio::spawn(async move {
+                let answers = AtomicBool::new(false);
                 #[allow(clippy::result_large_err, clippy::unnecessary_wraps)]
                 let take = |asked: &Request, mut response: Response| {
                     // A line that answers a device speaks version 1, as every relay's does.
                     let accepts = asked.headers().contains_key("mulebox-accept");
+                    answers.store(accepts, Ordering::SeqCst);
                     let proto = if accepts { 1 } else { proto };
                     let said = format!("mulebox-relay-{proto}").parse().unwrap();
                     response
@@ -54,6 +56,7 @@ pub async fn fake_that(proto: u32, until: Option<Now>, replaces: bool, after: Ve
                 let mut ws = tokio_tungstenite::accept_hdr_async(stream, take)
                     .await
                     .unwrap();
+                let answers = answers.load(Ordering::SeqCst);
                 let mut hello = json!({"t": "hello", "proto": proto, "relay": "1", "max_message": 65536,
                     "max_devices": 9, "ping_s": 20, "idle_s": 60, "accept_wait_s": 10, "from": "x"});
                 if proto > 1 {
@@ -61,6 +64,9 @@ pub async fn fake_that(proto: u32, until: Option<Now>, replaces: bool, after: Ve
                     hello["features"] = json!(["something-new"]);
                 }
                 ws.send(Message::text(hello.to_string())).await.unwrap();
+                if answers {
+                    let _ = ws.close(None).await; // no device behind it
+                }
                 if replaces {
                     let frame = CloseFrame {
                         code: 4001.into(),

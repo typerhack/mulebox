@@ -28,6 +28,7 @@ def shown(away: dict[str, Any]) -> list[dict[str, Any]] | None:
     if FEATURE not in (away.get("features") or []):
         return None
     return [{"id": row.get("id"), "name": row.get("name"), "named": bool(row.get("named")), "host": row.get("host"),
+             "url": row.get("url"), "broken": row.get("broken"),
              "away": {"on": bool(row.get("away")), "until": row.get("until"), "always": bool(row.get("always")),
                       "since": row.get("since"), "set_by": row.get("set_by")},
              "users": [{key: one.get(key) for key in ("name", "role", "backup")} for one in row.get("users") or []],

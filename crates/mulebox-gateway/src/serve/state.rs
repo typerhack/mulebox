@@ -11,12 +11,12 @@ use std::time::Duration;
 use mulebox_relay::wire::DeviceToken;
 use tokio::sync::watch;
 
-use crate::devices::{self, Device, Devices, Role, State};
+use crate::devices::{Device, Devices, Role, State};
 use crate::limits::{self, Limits};
 use crate::nodes;
 use crate::relays::{self, Relay};
 use crate::store::peek_json;
-use crate::{Error, Now, Settings};
+use crate::{Error, Now, Settings, table};
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Snapshot {
@@ -38,15 +38,25 @@ impl Snapshot {
     pub fn load(dir: &Path, now: Now, settings: &Settings) -> Self {
         match Self::read(dir, now, settings) {
             Ok(s) => s,
-            Err(e) => Self {
-                broken: Some(e.to_string()),
-                ..Self::default()
-            },
+            Err(e) => Self::unreadable(&e),
         }
     }
 
+    fn unreadable(why: &Error) -> Self {
+        Self {
+            broken: Some(why.to_string()),
+            ..Self::default()
+        }
+    }
+
+    /// What did not read: each relay by its id, or the store itself, as "".
+    fn unread(&self) -> impl Iterator<Item = &str> {
+        let relays = self.relays.iter().filter(|r| r.broken.is_some());
+        (self.broken.iter().map(|_| "")).chain(relays.map(|r| r.id.as_str()))
+    }
+
     fn read(dir: &Path, now: Now, settings: &Settings) -> Result<Self, Error> {
-        let devices: Devices = peek_json(dir, devices::FILE)?.unwrap_or_default();
+        let devices = table::peek(dir)?;
         let trusted = devices
             .all()
             .filter(|d| d.state(now, settings) == State::Trusted)
@@ -83,7 +93,8 @@ impl Snapshot {
         let first = self.relays.first().is_some_and(|r| r.id == id);
         let for_nodes =
             self.nodes_on && ((first && nodes.peek().is_none()) || nodes.any(|d| d.uses(id)));
-        self.broken.is_none() && self.relay(id).is_some_and(|r| r.open || for_nodes)
+        let relay = self.relay(id).filter(|r| r.broken.is_none());
+        self.broken.is_none() && relay.is_some_and(|r| r.open || for_nodes)
     }
 
     /// Whether the switch of `role` is on: the lock of the relay `id` for dev machines, the nodes' for nodes.
@@ -93,9 +104,9 @@ impl Snapshot {
     pub fn lets_in(&self, role: Role, id: &str) -> Result<(), Error> {
         let relay = self.relay(id);
         match role {
-            _ if relay.is_none() => Err(Error::refused(
+            _ if relay.is_none_or(|r| r.broken.is_some()) => Err(Error::refused(
                 "remote.away_off",
-                "this relay was removed on the node",
+                "this relay was removed on the node, or cannot be read there",
             )),
             Role::Device if !relay.is_some_and(|r| r.open) => Err(Error::refused(
                 "remote.away_off",
@@ -162,6 +173,7 @@ impl Snapshot {
         self.devices
             .all()
             .filter(|d| self.trusted.contains(&d.fingerprint) && d.uses(id))
+            .filter(|d| d.revoked_at.is_none()) // paired again with the same key
             .filter(|d| self.lets_in(d.role, id).is_ok())
             .filter_map(|d| {
                 d.token_hash(id).map(|hash| DeviceToken {
@@ -190,9 +202,22 @@ pub async fn keep_reading(
     let mut tick = tokio::time::interval(Duration::from_secs(1));
     loop {
         tick.tick().await;
-        let (dir, now) = (dir.clone(), clock());
-        let Ok(fresh) =
-            tokio::task::spawn_blocking(move || Snapshot::load(&dir, now, &settings)).await
+        let (dir, now, was) = (dir.clone(), clock(), tx.borrow().clone());
+        let Ok(fresh) = tokio::task::spawn_blocking(move || {
+            let fresh = Snapshot::load(&dir, now, &settings);
+            if was
+                .unread()
+                .all(|id| fresh.unread().any(|still| still == id))
+            {
+                return fresh;
+            }
+            // What reads again may have been shut meanwhile, with its files out of reach (lock.rs).
+            match super::settle(&dir) {
+                Ok(()) => Snapshot::load(&dir, now, &settings),
+                Err(e) => Snapshot::unreadable(&e),
+            }
+        })
+        .await
         else {
             continue;
         };

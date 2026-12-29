@@ -35,10 +35,10 @@ pub fn on(store: &Store, by: &str, now: Now) -> Result<Value, Error> {
 /// Switches it off at once. Lowers exposure, so it takes no code.
 ///
 /// # Errors
-/// A store that cannot be written.
+/// A file that cannot be removed; [`Error::Unrecorded`] when it is off and the log could not say so.
 pub fn off(store: &Store, by: &str, now: Now) -> Result<Value, Error> {
-    record(store, "nodes_off", by, now)?;
-    store.remove(FILE)?;
+    store.remove(FILE)?; // first, as a lock's (lock.rs): a full disk must not keep them in
+    record(store, "nodes_off", by, now).map_err(|e| Error::Unrecorded(e.to_string()))?;
     status(store)
 }
 

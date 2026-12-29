@@ -90,6 +90,12 @@ def host(url: Any) -> str:
     return _HOST.sub("", _HOST.sub("", str(url or ""), count=1))
 
 
+def called(row: dict[str, Any]) -> str:
+    """Its name, and its address where that is another: whoever gives a code for it reads both."""
+    name, there = str(row.get("name") or row.get("id")), str(row.get("host") or "")
+    return f"{name}, at {there}" if there and there != name else name
+
+
 def rows(away: dict[str, Any]) -> list[dict[str, Any]]:
     """The relays of an `away_status`, the first first; `id` is None from a gateway that knows one alone."""
     listed = away.get("relays")

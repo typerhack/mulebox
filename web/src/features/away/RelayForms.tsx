@@ -13,6 +13,7 @@ import { Button } from "../../ui/Button";
 import { CodeInput } from "../password/Fields";
 import { codeReady, Refused } from "../remote/CodeField";
 import { HowLong, useHowLong } from "../remote/HowLong";
+import { WhichRelay } from "../remote/WhichRelay";
 
 const PICKS: Pick[] = ["3h", "8h", "12h", "own", "always"];
 
@@ -20,9 +21,10 @@ export function Start({ body, id, now, onStarted, onCancel }: { body: RelayBody;
   const how = useHowLong("8h"), [code, setCode] = useState(""), [busy, setBusy] = useState(false), [problem, setProblem] = useState<string | null>(null);
   const { node, lock } = body, running = body.relay.state === "on";
   const opens = body.home && lock !== null && !lock.always, old = opens && how.pick === "always" && !lock.can_always;
+  const one = body.relays?.find((relay) => relay.id === id);
   const go = async () => {
     setBusy(true); setProblem(null);
-    const said = await startRelay(how.length!, opens ? code : "", id);
+    const said = await startRelay(how.length!, opens ? code : "", id, one?.url);
     setBusy(false); setCode("");
     if (said) setProblem(said.message); else onStarted();
   };
@@ -32,6 +34,7 @@ export function Start({ body, id, now, onStarted, onCancel }: { body: RelayBody;
       <HowLong how={how} picks={PICKS} now={now} disabled={busy} always={
         <p className="text-ink-2"><b className="font-semibold text-ink-1">Until you turn it off.</b> The relay runs until it is stopped here or on its VPS, and starts again when the VPS does.
           {opens ? ` ${node} stays connected to it, after a restart too.` : ""} It lets in only machines paired with {node}.</p>} />
+      {opens && one && <WhichRelay name={one.name} host={one.host} />}
       {opens && <CodeInput value={code} onChange={setCode} disabled={busy} hint={`Six digits. They open ${node}'s own lock for the same time.`} />}
       {old && <p role="alert" className="text-sm">{node}'s gateway is older and stays connected 7 days at most. Pick a time, or upgrade it.</p>}
       <div className="flex flex-wrap items-center gap-2">

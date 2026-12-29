@@ -23,6 +23,7 @@ import { TurnOn } from "./TurnOn";
 const LOOK: Record<RowLook, [LucideIcon, string]> = {
   off: [RouteOff, "text-ink-2"], trying: [LoaderCircle, "animate-spin text-running motion-reduce:animate-none"], timed: [CircleCheck, "text-passed"],
   always: [Always, "text-passed"], lost: [Unplug, "text-warning"], unknown: [CircleDashed, "text-ink-2"] };
+const UNREAD = { look: "lost" as const, word: "Shut", more: "The node cannot read its files." };
 const OFFERED = "mulebox.remote.always.offered", MOST = 4;
 type Open = { form: "on"; pick: Pick } | { form: "other" | "name" } | null;
 
@@ -87,7 +88,7 @@ export function RelayRow({ body: whole, relay, node, now, can, alone, busy: else
   const [open, setOpen] = useState<Open>(null), [busy, setBusy] = useState(false), [problem, setProblem] = useState<string | null>(null);
   const [offered, setOffered] = useState(() => localStorage.getItem(OFFERED) !== null);
   const body = bodyOf(whole, relay), id = useId(), on = Boolean(relay.away.on), always = Boolean(relay.away.always), knows = relay.id !== null;
-  const says = rowSays(body, now), [Icon, tone] = LOOK[says.look], sooner = stopsSooner(body, now), lost = says.look === "lost";
+  const broken = relay.broken ?? null, says = broken ? UNREAD : rowSays(body, now), [Icon, tone] = LOOK[says.look], sooner = stopsSooner(body, now), lost = says.look === "lost";
   const answered = () => { localStorage.setItem(OFFERED, "1"); setOffered(true); };
   const form = (next: Open) => { setProblem(null); setOpen(next); if (next?.form === "on" && next.pick === "always") answered(); };
   const off = async () => {
@@ -97,19 +98,20 @@ export function RelayRow({ body: whole, relay, node, now, can, alone, busy: else
   };
   const remove = async () => { const refused = await removeRelay(relay.id!); if (refused) throw new Error(refused); };
   const users = relay.users.length;
-  const items: MenuItem[][] = [[
+  const gone: MenuItem = { id: "remove", Icon: Trash2, label: "Remove this relay", hint: "Its address and home token, here on the node.", doing: "Removing it", danger: true, run: remove,
+    ask: { words: `Remove ${relay.name}? ${node} leaves it at once and forgets its token. ${users ? `${users === 1 ? "One machine uses" : `${users} machines use`} it and must be given another.` : "No machine uses it."} The relay on its VPS stays as it is.`, keep: "Keep it", go: "Remove it" } };
+  const items: MenuItem[][] = broken ? [[gone]] : [[
     ...(on ? [{ id: "time", Icon: Clock, label: always ? "Turn it off after a time" : "Change the time", hint: "How long it stays on, from now. Asks your code.", run: () => form({ form: "on", pick: "3h" }) }] : []),
     ...(always ? [] : [{ id: "always", Icon: Always, label: "Keep always connected", hint: "On until you turn it off, after a restart too. Asks your code.", run: () => form({ form: "on", pick: "always" }) }]),
   ], onUses ? [{ id: "uses", Icon: Users, label: "Who uses it", hint: "Each machine's relay and its backup.", run: onUses }] : [],
   knows ? [
     { id: "name", Icon: Pencil, label: "Rename", hint: "A name of your own, in place of its address.", run: () => form({ form: "name" }) },
-    { id: "remove", Icon: Trash2, label: "Remove this relay", hint: "Its address and home token, here on the node.", doing: "Removing it", danger: true, run: remove,
-      ask: { words: `Remove ${relay.name}? ${node} leaves it at once and forgets its token. ${users ? `${users === 1 ? "One machine uses" : `${users} machines use`} it and must be given another.` : "No machine uses it."} The relay on its VPS stays as it is.`, keep: "Keep it", go: "Remove it" } },
+    gone,
   ] : [{ id: "other", Icon: KeyRound, label: "Use another relay or token", hint: "Its address and home token, in place of these. Asks your code.", run: () => form({ form: "other" }) }]];
   const turning = open && (
     <div className="rly-in">
       {open.form === "name" ? <Rename relay={relay} onDone={() => setOpen(null)} />
-        : <TurnOn key={open.form === "on" ? open.pick : "other"} host={alone ? relay.host ?? relay.name : relay.name} relay={relay.id} node={node} now={now} first={open.form === "on" ? open.pick : "3h"}
+        : <TurnOn key={open.form === "on" ? open.pick : "other"} host={alone ? relay.host ?? relay.name : relay.name} relay={relay.id} url={relay.url} among={alone ? undefined : relay} node={node} now={now} first={open.form === "on" ? open.pick : "3h"}
             adding={open.form === "other"} sealed={whole.sealed} own={whole.protected === false} on={on && open.form === "on"} onDone={() => setOpen(null)} />}
     </div>
   );
@@ -126,14 +128,19 @@ export function RelayRow({ body: whole, relay, node, now, can, alone, busy: else
         <Uses relay={relay} node={node} alone={alone} />
         {can && (
           <span className="rly-end">
-            <Switch checked={on || open?.form === "on"} labelledBy={id} disabled={busy} onChange={(next) => (next ? form({ form: "on", pick: "3h" }) : on ? void off() : setOpen(null))} />
+            <Switch checked={on || open?.form === "on"} labelledBy={id} disabled={busy || broken !== null} onChange={(next) => (next ? form({ form: "on", pick: "3h" }) : on ? void off() : setOpen(null))} />
             <ActionMenu label={`Remote access through ${relay.name}`} groups={items}><IconButton small label={`More for ${relay.name}`}><MoreVertical aria-hidden className="size-icon-s" /></IconButton></ActionMenu>
           </span>
         )}
       </div>
       {under && (
         <div className="rly-under">
-          {lost && <Lost body={body} host={relay.host ?? relay.name} node={node} alone={alone} />}
+          {broken && (
+            <Note tone="warn" Icon={Unplug}>
+              <p><b className="font-semibold">Nobody comes in through this relay.</b> {node} cannot read its files: <span className="wrap-anywhere">{broken}</span>. The other relays go on. Remove it, then add it again with a new home token.</p>
+            </Note>
+          )}
+          {lost && !broken && <Lost body={body} host={relay.host ?? relay.name} node={node} alone={alone} />}
           {sooner && <Note tone="warn" Icon={Timer}><p><b className="font-semibold">{sooner}</b> How long the relay runs is changed on a dev machine:</p><Command text="mulebox dashboard open --relay" /></Note>}
           {turning}
           {offer && <Offer node={node} onYes={() => form({ form: "on", pick: "always" })} onNo={answered} />}

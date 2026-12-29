@@ -14,6 +14,9 @@
 //! {"command": "relays", "fingerprint": ..., "have": ["<hash>", ...]}   (a paired device, at home; relay_uses.rs)
 //! ```
 //!
+//! Those that open a lock take the address the owner was shown as `"url"`, and `device_relays` as `"urls"`, by id:
+//! a relay that is at another now is refused before the code is looked at (`relay_link.rs`, `as_shown`).
+//!
 //! Each but the last two takes `"relay": "<id>"`, as `away_status` gives it; without one it is about the first
 //! relay, as before there were several. Whatever opens a lock or adds a relay takes the owner's code, after all
 //! else was checked; what shuts or takes away takes none.
@@ -37,6 +40,9 @@ struct Named {
 struct Open {
     #[serde(default)]
     relay: Option<String>,
+    /// The address it was shown with to who gives the code.
+    #[serde(default)]
+    url: Option<String>,
     #[serde(default)]
     seconds: Option<i64>,
     #[serde(default)]
@@ -89,6 +95,7 @@ pub fn run(
             let ask = parse::<Open>(line)?;
             away::length(ask.seconds)?; // before the code, so a wrong length does not use it up
             let relay = asked(store, ask.relay.as_deref(), now)?;
+            as_shown(store, &relay, ask.url.as_deref(), now)?;
             let what = "turning away mode on";
             exposure::require_code(store, ask.code.as_deref(), what, by, now, s)?;
             opened(store, &relay, false, ask.seconds, by, now, s)?
@@ -96,6 +103,7 @@ pub fn run(
         "always_on" => {
             let ask = parse::<Open>(line)?;
             let relay = asked(store, ask.relay.as_deref(), now)?;
+            as_shown(store, &relay, ask.url.as_deref(), now)?;
             let what = "always connected";
             exposure::require_code(store, ask.code.as_deref(), what, by, now, s)?;
             opened(store, &relay, true, None, by, now, s)?
@@ -136,6 +144,11 @@ pub fn run(
         _ => return Ok(None),
     };
     Ok(Some(done))
+}
+
+fn as_shown(store: &Store, id: &str, url: Option<&str>, now: Now) -> Result<(), Error> {
+    let all = relays::load(store.dir(), now)?;
+    relay_link::as_shown(all.iter().find(|r| r.id == id), url)
 }
 
 /// Opens the lock of `relay`, whose code was taken: how things stand then.

@@ -77,7 +77,6 @@ impl World {
     ) -> Self {
         let store = TempStore::new();
         let key = device_key();
-        let paired = pair(&store.open(), "alice-laptop", &key, now());
         let relay = Relay::start(tag);
         let seen_as = match stalled {
             Some(stalled) => super::tamper::line(relay.addr, stalled).await,
@@ -85,6 +84,7 @@ impl World {
         };
         let url = format!("ws://{seen_as}");
         relay_link::set(&store.open(), &url, &relay.home_token, "test", now()).unwrap();
+        let paired = pair(&store.open(), "alice-laptop", &key, now());
         if away_on {
             away::on(&store.open(), FIRST, Some(3600), "test", now()).unwrap();
         }

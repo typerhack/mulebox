@@ -3,6 +3,7 @@
 //! any other.
 
 use std::sync::Arc;
+use std::time::Instant;
 
 use mulebox_remote::frames::Exit;
 use serde_json::{Value, json};
@@ -10,6 +11,7 @@ use serde_json::{Value, json};
 use super::Shared;
 use super::exec::refusal;
 use super::state::Snapshot;
+use crate::Error;
 use crate::devices::Device;
 use crate::relay_uses;
 use crate::remote_page::{self, Live, MAX_BYTES};
@@ -60,12 +62,21 @@ pub async fn answer(
         live(shared, &device.name, relay),
     );
     let (by, asks) = (relay.to_owned(), kind.to_owned());
+    let service = shared.clone();
     let done = tokio::task::spawn_blocking(move || {
         if asks == "relays" {
             let have = relay_uses::held(&body)?;
             let store = Store::open(&dir)?;
             // Under the store's lock, as a revoke is.
-            Snapshot::load(&dir, now, &settings).admits(&device, &by)?;
+            let snap = Snapshot::load(&dir, now, &settings);
+            snap.admits(&device, &by)?;
+            let lacks = relay_uses::lacks(snap.check(&device.fingerprint)?, &have);
+            if lacks && !service.flood.may_give(&device.name, Instant::now()) {
+                return Err(Error::refused(
+                    "remote.limit",
+                    "this machine was given new relay tokens too often today",
+                ));
+            }
             let told = relay_uses::tell(&store, &device.fingerprint, &have, now)?;
             return Ok((told, false));
         }

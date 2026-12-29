@@ -13,11 +13,10 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
 use crate::audit::{self, Record};
-use crate::devices::{self, Devices};
 use crate::lock::Lock;
 use crate::relays::{self, FIRST, file};
 use crate::store::Store;
-use crate::{DAY, Error, Now, Settings, always, limits, permission, remote_page, trust};
+use crate::{DAY, Error, Now, Settings, always, limits, permission, remote_page, table, trust};
 
 pub const FILE: &str = "away.json";
 /// What the service writes of its state (serve/status.rs).
@@ -103,7 +102,7 @@ pub fn status(store: &Store, now: Now, s: &Settings) -> Result<Value, Error> {
         None => Lock::peek(store.dir(), FIRST)?,
     };
     let service: Option<Value> = store.read_json(STATUS)?;
-    let table: Devices = store.read_json(devices::FILE)?.unwrap_or_default();
+    let table = table::read(store)?;
     let of = |id: &str| {
         let rows = service.as_ref()?["relays"].as_array()?;
         rows.iter().find(|r| r["id"] == id)

@@ -6,9 +6,9 @@
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use crate::audit::{self, Record};
+use crate::audit::Record;
 use crate::store::Store;
-use crate::{Error, Now};
+use crate::{Error, Now, reserve};
 
 pub const FILE: &str = "limits.json";
 
@@ -114,7 +114,11 @@ pub fn set(store: &Store, limits: Limits, by: &str, now: Now) -> Result<Limits, 
     let mut record = Record::new(now, "limits_set");
     record.by = Some(by);
     record.detail = Some(&text);
-    audit::write(store, &record)?;
-    store.write_json(FILE, &limits)?;
+    let write = || store.write_json(FILE, &limits);
+    if limits.raises(&load(store)?) {
+        reserve::give(store, &record, write)?;
+    } else {
+        reserve::take_away(store, &record, write)?;
+    }
     Ok(limits)
 }

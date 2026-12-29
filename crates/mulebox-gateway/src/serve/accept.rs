@@ -3,15 +3,15 @@
 //! against the name the relay gave its token, before its session (session.rs) begins.
 
 use std::sync::Arc;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use mulebox_remote::dial;
 use mulebox_remote::wsio::WsIo;
 
-use super::Shared;
 use super::log::{self, Line};
 use super::registry::{Count, Held};
 use super::session::{Session, bye, mark_used};
+use super::{Shared, flood};
 use crate::relays::Relay;
 
 /// A device a relay announced: the id it waits under, whose token it showed, and from where, as the relay
@@ -49,6 +49,49 @@ async fn reach(target: &dial::Target, token: &str, id: &str) -> Result<dial::Ws,
     }
 }
 
+/// A session refused, in both logs. Before a certificate is seen (no `fingerprint`) anyone may be behind it, the
+/// relay itself too, so those have a line now and then and a limit (flood.rs). `whose` is the device as the relay
+/// named it, from where, and that relay's name.
+async fn refuse(
+    shared: &Arc<Shared>,
+    id: &str,
+    whose: (&str, &str, Option<&str>),
+    fingerprint: Option<&str>,
+    why: &str,
+) {
+    let mut why = why.to_owned();
+    if fingerprint.is_none() {
+        let now = Instant::now();
+        let rests = shared.flood.failed(id, now);
+        let Some(count) = shared.flood.line(flood::Kind::Failed, id, rests, now) else {
+            return;
+        };
+        why = flood::counted(&why, count);
+        if rests {
+            why += "; it announced so many that it is not listened to for a minute";
+        }
+    }
+    let (label, from) = (whose.0.to_owned(), whose.1.to_owned());
+    let (relay, key) = (whose.2.map(str::to_owned), fingerprint.map(str::to_owned));
+    let shared = shared.clone();
+    // Written off the service's own threads, which wait for no disk here.
+    let _ = tokio::task::spawn_blocking(move || {
+        let line = Line {
+            at: shared.now(),
+            event: "session_refused",
+            device: Some(&label),
+            fingerprint: key.as_deref(),
+            from: Some(&from),
+            error: Some(&why),
+            relay: relay.as_deref(),
+            ..Line::default()
+        };
+        log::write(&shared.dir, &line);
+        log::say(&format!("refused a session as {label} from {from}: {why}"));
+    })
+    .await;
+}
+
 /// Answers the device that waits at `relay`. `pending` counts it as the relay's own until the certificate
 /// says whose it is.
 pub async fn accept(
@@ -62,37 +105,25 @@ pub async fn accept(
     // Named in the log once there are several.
     let several = shared.snapshot.borrow().relays.len() > 1;
     let through = several.then(|| relay.name());
-    let refused = |fingerprint: Option<&str>, why: &str| {
-        log::write(
-            &shared.dir,
-            &Line {
-                at: shared.now(),
-                event: "session_refused",
-                device: Some(&label),
-                fingerprint,
-                from: Some(&from),
-                error: Some(why),
-                relay: through.as_deref(),
-                ..Line::default()
-            },
-        );
-        log::say(&format!("refused a session as {label} from {from}: {why}"));
+    let refused = async |fingerprint: Option<&str>, why: &str| {
+        let whose = (label.as_str(), from.as_str(), through.as_deref());
+        refuse(&shared, &relay.id, whose, fingerprint, why).await;
     };
     let ws = match reach(&target, &relay.config.home_token, &id).await {
         Ok(ws) => ws,
-        Err(e) => return refused(None, &format!("the accept connection: {e}")),
+        Err(e) => return refused(None, &format!("the accept connection: {e}")).await,
     };
     let acceptor = tokio_rustls::TlsAcceptor::from(shared.tls());
     let mut tls = match tokio::time::timeout(HANDSHAKE_WAIT, acceptor.accept(WsIo::new(ws))).await {
         Ok(Ok(tls)) => tls,
-        Ok(Err(e)) => return refused(None, &format!("the inner TLS: {e}")),
-        Err(_) => return refused(None, "the inner TLS took too long"),
+        Ok(Err(e)) => return refused(None, &format!("the inner TLS: {e}")).await,
+        Err(_) => return refused(None, "the inner TLS took too long").await,
     };
     let (_, conn) = tls.get_ref();
     let fingerprint =
         match mulebox_tls::check_session(conn).and_then(|()| mulebox_tls::peer_fingerprint(conn)) {
             Ok(fp) => fp.text(),
-            Err(e) => return refused(None, &e.to_string()),
+            Err(e) => return refused(None, &e.to_string()).await,
         };
     let snap = shared.snapshot.borrow().clone();
     let checked = snap
@@ -103,11 +134,11 @@ pub async fn accept(
         Ok(d) => {
             let why = format!("the relay named {label}, the certificate {}", d.name);
             let _ = bye(&mut tls, "remote.not_paired", &why).await;
-            return refused(Some(&fingerprint), &why);
+            return refused(Some(&fingerprint), &why).await;
         }
         Err(e) => {
             let _ = bye(&mut tls, e.code(), &e.to_string()).await;
-            return refused(Some(&fingerprint), e.code());
+            return refused(Some(&fingerprint), e.code()).await;
         }
     };
     let limit = snap.limits.sessions;
@@ -116,7 +147,7 @@ pub async fn accept(
     let Some(held) = session else {
         let why = format!("{} holds all the sessions it may have", device.name);
         let _ = bye(&mut tls, "remote.limit", &why).await;
-        return refused(Some(&fingerprint), &why);
+        return refused(Some(&fingerprint), &why).await;
     };
     mark_used(&shared, &fingerprint);
     log::write(

@@ -18,8 +18,9 @@ export function RelayPick({ device, relays, can }: { device: Device; relays: Rel
   const [asking, setAsking] = useState<string[] | null>(null), [busy, setBusy] = useState(false), [problem, setProblem] = useState<string | null>(null);
   const uses = (device.relays ?? []).filter((id) => relays.some((one) => one.id === id)), [own = "", backup = ""] = asking ?? uses;
   const name = (id: string) => relays.find((one) => one.id === id)?.name ?? id, waits = unheard(device, relays);
+  const adds = relays.filter((one) => asking?.includes(one.id) && !uses.includes(one.id));
   const send = async (set: string[], code: string) => {
-    const refused = await setDeviceRelays(device.name, set, code);
+    const refused = await setDeviceRelays(device.name, set, code, Object.fromEntries(relays.flatMap((one) => (set.includes(one.id) && one.url ? [[one.id, one.url]] : []))));
     if (refused?.error === "remote.code_needed" && !code) { setAsking(set); return null; }
     if (!refused) setAsking(null);
     return refused?.message ?? null;
@@ -38,7 +39,7 @@ export function RelayPick({ device, relays, can }: { device: Device; relays: Rel
         {busy && <LoaderCircle aria-label="Saving" className="mb-2 size-icon animate-spin self-end text-running motion-reduce:animate-none" />}
       </fieldset>
       {asking && (
-        <CodeAsk code title={`Let ${device.name} in through ${asking.filter((id) => !uses.includes(id)).map(name).join(" and ")}?`} means="That relay is on, so it can come in through it at once."
+        <CodeAsk code title={`Let ${device.name} in through ${adds.map((one) => one.name).join(" and ")}?`} means={<>{adds.map((one) => <span key={one.id}>{one.name} is {one.host && one.host !== one.name && <>at <span className="font-mono text-ink-1">{one.host}</span> and </>}on, so this machine can come in through it at once. </span>)}</>}
           action="Give it" go={(code) => send(asking, code)} onKeep={() => setAsking(null)} />
       )}
       {!asking && waits.length > 0 && <p className="text-sm text-ink-2">It has not heard of {waits.map((one) => one.name).join(" and ")} yet: it asks by itself within a day, or at once with <code className="font-mono text-ink-1">mulebox remote status</code>.</p>}

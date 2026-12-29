@@ -67,7 +67,8 @@ def test_an_id_with_no_vps_named_here_reaches_no_ssh(page, two):  # noqa: F811
 
 
 def test_at_home_a_code_opens_the_lock_of_that_relay_alone(page, two):  # noqa: F811
-    rows = [{"id": i, "name": n, "away": False, "always": False, "until": None, "service": {}} for i, n in (
+    rows = [{"id": i, "name": n, "away": False, "always": False, "until": None, "service": {},
+             "host": f"{n}.example.com", "url": f"wss://{n}.example.com"} for i, n in (
         ("first", "home"), (TRAVEL, "travel"), (OTHER, "work"))]
     two.gateway = {"away_status": {"ok": True, "features": ["always-v1", "relays-v1"], "relays": rows, "away": False},
                    "away_on": {"ok": True, "until": 2_000_000_000, "relay_id": TRAVEL}}
@@ -76,9 +77,13 @@ def test_at_home_a_code_opens_the_lock_of_that_relay_alone(page, two):  # noqa: 
         said = await look(client)
         assert [(r["name"], r["use"], r["vps"], r["lock"]["on"]) for r in said["relays"]] == [
             ("home", "own", True, False), ("travel", "backup", True, False), ("work", None, False, False)]
-        assert (await act(client, {"act": "on", "seconds": 600, "code": "123456", "relay": TRAVEL})).status == 200
+        assert (said["relays"][1]["host"], said["relays"][1]["url"]) == ("travel.example.com", "wss://travel.example.com")
+        # What the page showed is what the gateway holds the code to, not what the node says by then.
+        assert (await act(client, {"act": "on", "seconds": 600, "code": "123456", "relay": TRAVEL,
+                                   "url": "wss://shown.example.com"})).status == 200
         assert (await act(client, {"act": "off", "lock": True, "relay": TRAVEL})).status == 200
     page(scene, way=HOME)
     opened = [a for a in two.asked if a["command"] in ("away_on", "away_off")]
-    assert opened == [{"command": "away_on", "relay": TRAVEL, "seconds": 600, "code": "123456"},
+    assert opened == [{"command": "away_on", "relay": TRAVEL, "url": "wss://shown.example.com", "seconds": 600,
+                       "code": "123456"},
                       {"command": "away_off", "relay": TRAVEL}]

@@ -48,6 +48,7 @@ def test_the_page_has_a_row_a_relay_and_who_uses_which(gateway, call):  # noqa: 
     body = call(go)
     assert [(r["id"], r["away"]["on"], r["service"]["at"]) for r in body["relays"]] == [
         ("first", True, NOW - 3), (TRAVEL, False, NOW - 3)]
+    assert (body["relays"][1]["url"], body["relays"][1]["broken"]) == ("wss://0011.example.com", None)
     assert body["relays"][1]["users"] == [{"name": "alice-laptop", "role": "device", "backup": True}]
     assert body["devices"][0]["relays_heard"] == ["first"] and "never shown" not in str(body)
     gateway[0]["away_status"].update(features=["always-v1"])
@@ -58,21 +59,25 @@ def test_each_act_names_its_relay(gateway, lan):  # noqa: F811
     replies, asked = gateway
     for command in ("relay_probe", "always_on", "away_off", "relay_name", "relay_forget", "device_relays", "relay_add"):
         replies[command] = {"ok": True, "was_always": True}
-    for path, body in (("probe", {"relay": TRAVEL}), ("on", {"relay": TRAVEL, "always": True, "code": "123456"}),
+    for path, body in (("probe", {"relay": TRAVEL}), ("on", {"relay": TRAVEL, "always": True, "code": "123456",
+                                                               "url": "wss://t.example.com"}),
                        ("away-off", {"relay": TRAVEL}), ("away-off", {}),
                        ("relay-name", {"relay": TRAVEL, "name": " travel "}), ("relay-name", {"relay": TRAVEL}),
                        ("relay-remove", {"relay": TRAVEL}),
-                       ("device-relays", {"name": "alice-laptop", "set": [TRAVEL, "first"], "code": "123456"}),
+                       ("device-relays", {"name": "alice-laptop", "set": [TRAVEL, "first"], "code": "123456",
+                                          "urls": {TRAVEL: "wss://t.example.com"}}),
                        ("relay", {"add": True, "name": "travel", "url": "t.example.com", "token": HOME_TOKEN,
                                   "always": True, "code": "123456"})):
         code, said, _ = post(lan, f"/api/remote/{path}", body)
         assert code == 200 and said["was_always"] is True
     assert asked == [
-        ("relay_probe", {"relay": TRAVEL}), ("always_on", {"relay": TRAVEL, "code": "123456", "wait_s": 20}),
+        ("relay_probe", {"relay": TRAVEL}), ("always_on", {"relay": TRAVEL, "code": "123456", "wait_s": 20,
+                                                              "url": "wss://t.example.com"}),
         ("away_off", {"relay": TRAVEL}), ("away_off", {}),
         ("relay_name", {"relay": TRAVEL, "name": "travel"}), ("relay_name", {"relay": TRAVEL}),
         ("relay_forget", {"relay": TRAVEL}),
-        ("device_relays", {"name": "alice-laptop", "set": [TRAVEL, "first"], "code": "123456"}),
+        ("device_relays", {"name": "alice-laptop", "set": [TRAVEL, "first"], "code": "123456",
+                           "urls": {TRAVEL: "wss://t.example.com"}}),
         ("relay_add", {"url": "wss://t.example.com", "token": HOME_TOKEN, "name": "travel", "wait_s": 20,
                        "always": True, "code": "123456"})]
 
@@ -81,7 +86,10 @@ def test_each_act_names_its_relay(gateway, lan):  # noqa: F811
     ("probe", {"relay": "m.example.com"}), ("on", {"relay": "../x", "always": True}), ("away-off", {"relay": 1}),
     ("relay-remove", {}), ("relay-name", {"name": "x"}), ("relay-name", {"relay": TRAVEL, "name": 5}),
     ("device-relays", {"name": "a", "set": "first"}), ("device-relays", {"name": "a", "set": ["wss://x"]}),
-    ("device-relays", {"name": "a", "set": ["first", TRAVEL, "0" * 16]})])
+    ("device-relays", {"name": "a", "set": ["first", TRAVEL, "0" * 16]}),
+    ("device-relays", {"name": "a", "set": ["first"], "urls": {TRAVEL: "wss://x"}}),
+    ("device-relays", {"name": "a", "set": ["first"], "urls": {"first": 5}}),
+    ("on", {"relay": TRAVEL, "always": True, "code": "123456", "url": ""})])
 def test_what_is_no_id_reaches_no_gateway(gateway, lan, path, body):  # noqa: F811
     assert post(lan, f"/api/remote/{path}", body)[0] == 400
     assert gateway[1] == []

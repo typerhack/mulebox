@@ -23,6 +23,7 @@ use super::state::Snapshot;
 use crate::devices::Device;
 use crate::relays::Relay;
 use crate::store::Store;
+use crate::table;
 
 mod audit;
 mod ending;
@@ -49,10 +50,9 @@ pub(super) fn mark_used(shared: &Arc<Shared>, fingerprint: &str) {
     );
     tokio::task::spawn_blocking(move || {
         let done = Store::open(&dir).and_then(|store| {
-            let mut table: crate::devices::Devices =
-                store.read_json(crate::devices::FILE)?.unwrap_or_default();
+            let mut table = table::read(&store)?;
             table.admit(&fp, now, &settings)?;
-            store.write_json(crate::devices::FILE, &table)
+            table::keep(&store, &table)
         });
         if let Err(e) = done {
             log::say(&format!("could not mark a device used: {e}"));

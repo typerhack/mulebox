@@ -14,6 +14,9 @@ trial.rs); the page only asks:
     POST /api/remote/device-relays  {"name": a device or node, "set": [its relay, its backup], "code" when the
                              relay it is given is on}
 
+`on` takes "url", and `device-relays` "urls" by id: the address the page showed beside each relay's name before it
+asked the code. The gateway refuses when the relay is at another now, as a name is changed with no code.
+
 `probe`, `on` and away-off take "relay", an id of `GET /api/remote`, and without one mean the first there is.
 The home token is taken over HTTPS or from this machine alone, where `mulebox dashboard open` ends: over plain
 HTTP anybody on the network could read it on its way (`sealed`). The page then has no field for it, and
@@ -67,6 +70,12 @@ def relay_of(said: dict[str, Any], shape: str) -> dict[str, str]:
     return {"relay": found}
 
 
+def _shown(url: Any, shape: str) -> str:
+    if not isinstance(url, str) or not 0 < len(url) <= 300:
+        raise web.HTTPBadRequest(text=shape)
+    return url
+
+
 def sealed(request: web.Request) -> bool:
     """Whether nobody on the network reads what this page sends: HTTPS, or a connection from this machine
     itself, as the ssh tunnel of `mulebox dashboard open` makes."""
@@ -87,6 +96,8 @@ async def probe(request: web.Request) -> web.Response:
 async def turn_on(request: web.Request) -> web.Response:
     said = await remote_change.said_of(request, _ON)
     how, code = length(said, _ON), {**relay_of(said, _ON), **remote_change.code_of(said, _ON)}
+    if "url" in said:
+        code["url"] = _shown(said["url"], _ON)
     wait = {} if said.get("anyway") is True else {"wait_s": LINE_WAIT_S}
     if "always" in how:
         command, how, what = "always_on", {}, "always connected"
@@ -148,8 +159,12 @@ async def uses(request: web.Request) -> web.Response:
             or len(listed) > relay_files.MOST
             or not all(isinstance(one, str) and RELAY_ID.fullmatch(one) for one in listed)):
         raise web.HTTPBadRequest(text=_USES)
+    urls = said.get("urls", {})
+    if not isinstance(urls, dict) or set(urls) - set(listed):
+        raise web.HTTPBadRequest(text=_USES)
+    shown = {"urls": {one: _shown(url, _USES) for one, url in urls.items()}} if urls else {}
     return remote_change.done(await asyncio.to_thread(
-        remote_route.ask, "device_relays", name=name, set=listed, **remote_change.code_of(said, _USES)),
+        remote_route.ask, "device_relays", name=name, set=listed, **shown, **remote_change.code_of(said, _USES)),
         f"{name}'s relays set")
 
 

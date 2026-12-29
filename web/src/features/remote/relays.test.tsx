@@ -13,7 +13,7 @@ const NOW = 1_800_000_000, STUDIO = "3f1c9a5b7d2e4860";
 const service = { running: true, at: NOW, connected: true, connected_since: NOW - 60, sessions: [] };
 const laptop = { name: "alice-laptop", state: "trusted", relays: ["first"], relays_heard: ["first"], projects: [] } as unknown as Device;
 const main: Relay = { id: "first", name: "main", named: true, host: "m.example.com", away: { on: true, until: NOW + 7200 }, users: [{ name: "alice-laptop", role: "device" }], service };
-const studio: Relay = { id: STUDIO, name: "studio", named: true, host: "relay.example.net", away: { on: false }, users: [], service: { ...service, connected: false } };
+const studio: Relay = { id: STUDIO, name: "studio", named: true, host: "relay.example.net", url: "wss://relay.example.net", away: { on: false }, users: [], service: { ...service, connected: false } };
 const body = (more: Partial<RemoteBody> = {}): RemoteBody => ({ installed: true, sealed: true, features: ["always-v1", "relays-v1"], relay: "wss://m.example.com", route: null, devices: [laptop], nodes: [],
   far: null, away: main.away, service, relays: [main, studio], ...more });
 let sent: [string, unknown][], refuse: Record<string, object>;
@@ -39,9 +39,11 @@ describe("several relays", () => {
     await press("switch", "main");
     expect(sent).toEqual([["away-off", { relay: "first" }]]);
     await press("switch", "studio");
+    // The address beside the name, and with the code: a name is changed with none.
+    expect(screen.getByText(/^This code opens the relay/).textContent).toBe("This code opens the relay studio at relay.example.net.");
     type(/^Code from/, "123456");
     await press("button", "Turn on");
-    expect(sent.slice(1)).toEqual([["probe", { relay: STUDIO }], ["on", { relay: STUDIO, seconds: 10800, code: "123456" }]]);
+    expect(sent.slice(1)).toEqual([["probe", { relay: STUDIO }], ["on", { relay: STUDIO, url: "wss://relay.example.net", seconds: 10800, code: "123456" }]]);
   });
 
   it("asks before it removes one, saying who is left without it, and renames it by its id", async () => {
@@ -76,11 +78,20 @@ describe("several relays", () => {
     await press("menuitem", /^Who uses it/);
     const row = within(screen.getByRole("group", { name: "The relays of alice-laptop" }));
     await act(async () => { fireEvent.change(row.getByLabelText("Backup"), { target: { value: STUDIO } }); });
-    expect(sent).toEqual([["device-relays", { name: "alice-laptop", set: ["first", STUDIO] }]]);
+    expect(sent).toEqual([["device-relays", { name: "alice-laptop", set: ["first", STUDIO], urls: { [STUDIO]: "wss://relay.example.net" } }]]);
+    expect(screen.getByText(/^studio is at/).textContent).toMatch(/^studio is at relay\.example\.net and on, so/);
     refuse = {};
     type(/^Six digit code/, "123456");
     await press("button", "Give it");
-    expect(sent.at(-1)).toEqual(["device-relays", { name: "alice-laptop", set: ["first", STUDIO], code: "123456" }]);
+    expect(sent.at(-1)).toEqual(["device-relays", { name: "alice-laptop", set: ["first", STUDIO], urls: { [STUDIO]: "wss://relay.example.net" }, code: "123456" }]);
+  });
+
+  it("says that one it cannot read is shut, and lets it only be removed", async () => {
+    open({ relays: [main, { ...studio, broken: "always.json: expected value" }] });
+    expect(screen.getByText(/^Nobody comes in through this relay/).parentElement!.textContent).toMatch(/always\.json: expected value.*The other relays go on/);
+    expect((screen.getByRole("switch", { name: "studio" }) as HTMLButtonElement).disabled).toBe(true);
+    await menu("studio");
+    expect(screen.getAllByRole("menuitem").map((one) => one.textContent)).toEqual([expect.stringMatching(/^Remove this relay/)]);
   });
 });
 

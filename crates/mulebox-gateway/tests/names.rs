@@ -4,7 +4,7 @@
 mod common;
 
 use common::{T0, TempStore, app_code, device_key, open_for, pair, protected};
-use mulebox_gateway::devices::{self, Device, Devices};
+use mulebox_gateway::devices::Device;
 use mulebox_gateway::relays::FIRST;
 use mulebox_gateway::store::Store;
 use mulebox_gateway::{Error, Now, projects, remote_page, request};
@@ -30,14 +30,14 @@ fn paired(t: &TempStore) -> (Store, Device) {
 }
 
 fn row(store: &Store) -> Device {
-    let table: Devices = store.read_json(devices::FILE).unwrap().unwrap();
+    let table = mulebox_gateway::table::read(store).unwrap();
     table.live("alice-laptop").unwrap().clone()
 }
 
 fn put(store: &Store, change: impl FnOnce(&mut Device)) {
-    let mut table: Devices = store.read_json(devices::FILE).unwrap().unwrap();
+    let mut table = mulebox_gateway::table::read(store).unwrap();
     change(table.live_mut("alice-laptop").unwrap());
-    store.write_json(devices::FILE, &table).unwrap();
+    mulebox_gateway::table::keep(store, &table).unwrap();
 }
 
 fn send(store: &Store, device: &Device, body: &Value, now: Now) -> Result<bool, Error> {

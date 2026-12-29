@@ -9,7 +9,7 @@ pub enum Error {
     Refused { code: &'static str, message: String },
     /// The store could not be read or written, or is not safe to keep keys in.
     Store(String),
-    /// The lock was shut, but the audit log could not say so (lock.rs): a disk that is full.
+    /// Something was taken away, but the audit log could not say so (reserve.rs): a disk that is full.
     Unrecorded(String),
     /// A key or certificate could not be made.
     Tls(mulebox_tls::Error),
@@ -41,8 +41,8 @@ impl fmt::Display for Error {
             Self::Store(e) => write!(f, "the gateway's store: {e}"),
             Self::Unrecorded(e) => write!(
                 f,
-                "the node's lock is shut, but that could not be written to its log ({e}): look at the disk of \
-                 the node"
+                "that is done, but it could not be written to the node's log ({e}): look at the disk of the \
+                 node"
             ),
             Self::Tls(e) => write!(f, "{e}"),
         }

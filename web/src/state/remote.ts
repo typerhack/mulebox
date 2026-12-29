@@ -83,12 +83,13 @@ async function ask(url: string, body: unknown): Promise<Refusal | null> {
 }
 const of = (relay: string | null) => (relay ? { relay } : {});  // null: the one relay of an older gateway
 export const probeRelay = (relay: string | null = null) => ask("/api/remote/probe", of(relay));
-export const turnRemoteOn = (length: Length, code: string, anyway: boolean, relay: string | null = null) => ask("/api/remote/on", { ...of(relay), ...length, code, ...(anyway ? { anyway } : {}) });
+export const turnRemoteOn = (length: Length, code: string, anyway: boolean, relay: string | null = null, url: string | null = null) => ask("/api/remote/on", { ...of(relay), ...(relay && url ? { url } : {}), ...length, code, ...(anyway ? { anyway } : {}) });
 export const setRelay = (url: string, token: string, length: Length, code: string) => ask("/api/remote/relay", { url, token, ...length, code });
 export const addRelay = (name: string, url: string, token: string, length: Length, code: string) => ask("/api/remote/relay", { add: true, ...(name ? { name } : {}), url, token, ...length, code });
 export const renameRelay = (relay: string, name: string) => act("/api/remote/relay-name", { relay, name: name || null });
 export const removeRelay = (relay: string) => act("/api/remote/relay-remove", { relay });
-export const setDeviceRelays = (name: string, set: string[], code: string) => ask("/api/remote/device-relays", { name, set, ...(code ? { code } : {}) });
+// `urls`: the address each was shown with, by id.
+export const setDeviceRelays = (name: string, set: string[], code: string, urls: Record<string, string> = {}) => ask("/api/remote/device-relays", { name, set, ...(Object.keys(urls).length ? { urls } : {}), ...(code ? { code } : {}) });
 
 export const revokeDevice = (name: string) => act("/api/remote/revoke", { name });
 export const letNodesOut = () => act("/api/remote/nodes-off", {});

@@ -46,8 +46,9 @@ pub fn on(store: &Store, relay: &str, by: &str, now: Now) -> Result<(), Error> {
     store.write_json(&file(relay, FILE), &always)
 }
 
-/// Takes `always.json` of `relay` away if the lock's last word in the audit log is another: one said to an
-/// older gateway, which left the file where it was. Whether it did.
+/// Takes away what `relay`'s lock still has against its last word in the audit log: one said to an older
+/// gateway, which left the files it does not know where they were, `always.json` and both of each further
+/// relay. Whether it did.
 ///
 /// An older gateway names no relay in its lines and knows the first alone: what it opened was the first's.
 /// What it shut, or the relay it forgot, was all it had of remote access, so that is taken for every relay.
@@ -55,7 +56,12 @@ pub fn on(store: &Store, relay: &str, by: &str, now: Now) -> Result<(), Error> {
 /// # Errors
 /// A store that does not read, or cannot be written.
 pub fn settle(store: &Store, relay: &str) -> Result<bool, Error> {
-    if store.read(&file(relay, FILE))?.is_none() {
+    let (always, timed) = (file(relay, FILE), file(relay, away::FILE));
+    let (always_on, timed_on) = (
+        store.read(&always)?.is_some(),
+        store.read(&timed)?.is_some(),
+    );
+    if !always_on && !timed_on {
         return Ok(false);
     }
     let log = store.read(audit::FILE)?.unwrap_or_default();
@@ -69,14 +75,15 @@ pub fn settle(store: &Store, relay: &str) -> Result<bool, Error> {
         };
         (about && (shuts || [EVENT, "away_on"].contains(&event))).then(|| event.to_owned())
     });
-    let stale = last.is_some_and(|event| event != EVENT);
-    if stale {
-        store.remove(&file(relay, FILE))?;
+    match last.as_deref() {
+        None | Some(EVENT) => Ok(false),
+        Some("away_on") if !always_on => Ok(false),
+        Some("away_on") => store.remove(&always).map(|()| true),
+        Some(_) => lock::clear(store, relay).map(|()| true),
     }
-    Ok(stale)
 }
 
-/// What the service says as it starts: each lock that is open with no end though an older gateway ran since,
+/// What the service says as it starts: each lock that is open, always or for a time, though an older gateway ran since,
 /// which knew nothing of it and stood shut. `status.json` tells, as that one wrote it without the words.
 ///
 /// # Errors
@@ -93,12 +100,19 @@ pub fn open_again(dir: &Path, now: Now) -> Result<Vec<String>, Error> {
     Ok((relays::load(dir, now)?.into_iter())
         .filter(|r| !knew(&r.id))
         .filter_map(|r| {
-            let since = r.lock.always.as_ref()?.since;
+            let how = match (&r.lock.always, &r.lock.away) {
+                (Some(always), _) => format!("always connected since {}", when(always.since)),
+                (None, Some(away)) if r.open && r.id != FIRST => format!(
+                    "for a time since {}, until {}",
+                    when(away.set_at),
+                    when(away.until)
+                ),
+                _ => return None, // the first's own time every gateway knew
+            };
             Some(format!(
-                "the node is open again through {}, always connected since {}: an older gateway that ran here \
-                 meanwhile did not know of it",
-                r.name(),
-                when(since)
+                "the node is open again through {}, {how}: an older gateway that ran here meanwhile did not \
+                 know of it",
+                r.name()
             ))
         })
         .collect())

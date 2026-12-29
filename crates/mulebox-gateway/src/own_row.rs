@@ -3,17 +3,17 @@
 //! back, with none. The device is the one of the session's certificate, so no message names whose
 //! row it is. Adding a project is projects.rs's `add_from_away`, as a submit's.
 
-use crate::audit::{self, Record};
-use crate::devices::{self, Device, Devices, Role};
+use crate::audit::Record;
+use crate::devices::{Device, Role};
 use crate::store::Store;
-use crate::{Error, Now, Settings, exposure, pairing};
+use crate::{Error, Now, Settings, exposure, pairing, reserve, table};
 
 /// The live dev machine of `fingerprint`.
 ///
 /// # Errors
 /// `remote.not_paired`, or a store that does not read.
 pub fn load(store: &Store, fingerprint: &str) -> Result<Device, Error> {
-    let table: Devices = store.read_json(devices::FILE)?.unwrap_or_default();
+    let table = table::read(store)?;
     table
         .by_fingerprint(fingerprint)
         .filter(|d| d.revoked_at.is_none() && d.role == Role::Device)
@@ -108,18 +108,23 @@ fn keep(
     now: Now,
     change: impl FnOnce(&mut Device),
 ) -> Result<(), Error> {
-    let mut table: Devices = store.read_json(devices::FILE)?.unwrap_or_default();
+    let mut table = table::read(store)?;
     let row = table
         .live_mut(&device.name)
         .filter(|d| d.fingerprint == device.fingerprint)
         .ok_or_else(|| Error::refused("remote.not_paired", "this key is not paired"))?;
+    let had = row.compose.len();
     change(row);
+    let gives = row.compose.len() > had;
     let by = exposure::from_away(&device.name);
     let mut record = Record::new(now, event);
     record.device = Some(&device.name);
     record.fingerprint = Some(&device.fingerprint);
     record.by = Some(&by);
     record.detail = Some(project);
-    audit::write(store, &record)?;
-    store.write_json(devices::FILE, &table)
+    if gives {
+        reserve::give(store, &record, || table::keep(store, &table))
+    } else {
+        reserve::take_away(store, &record, || table::write(store, &table))
+    }
 }
