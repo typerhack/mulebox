@@ -4,18 +4,32 @@ no worker made in a test lists or removes the machine's own simulators. Tests of
 their own folders."""
 
 import itertools
+import logging
 import sys
 from pathlib import Path
 
 import pytest
 
-from mulebox.common import off_mark, rust_release, ssh_mux
+from mulebox.common import log, off_mark, rust_release, ssh_mux
 from mulebox.coordinator import fresh_day, remote_entry
 from mulebox.worker import internet, tool_path, xcode
 
 sys.path.insert(0, str(Path(__file__).parent))
 import ready_store  # noqa: E402
 import unsynced  # noqa: E402
+
+
+@pytest.fixture(autouse=True)
+def logging_put_back():
+    """A command called in a test sets up mulebox's own logging, some for warnings alone, which hid the lines a later test of
+    the same process looked for (2026-12-29)."""
+    logger = logging.getLogger("mulebox")
+    saved = (list(logger.handlers), logger.level, logger.propagate)
+    yield
+    log._remove_own_handlers(logger)
+    logger.handlers[:] = saved[0]
+    logger.setLevel(saved[1])
+    logger.propagate = saved[2]
 
 
 @pytest.fixture(autouse=True)
