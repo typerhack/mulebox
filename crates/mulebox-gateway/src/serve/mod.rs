@@ -30,7 +30,6 @@ use std::time::Duration;
 use rustls::ServerConfig;
 use tokio::sync::{Notify, watch};
 
-use crate::relays::{self, FIRST};
 use crate::store::Store;
 use crate::{Error, Now, Settings, always, authority, reserve};
 use decoys::Decoys;
@@ -103,21 +102,12 @@ fn server_config(dir: &Path, now: Now) -> Result<Arc<ServerConfig>, Error> {
     )?)
 }
 
-/// Each lock as it was last said, whoever wrote it down: one that an older gateway shut, or that could not be
-/// listed as every lock was shut, is shut. One relay that does not read is shut anyway, and stops no other.
+/// Every lock settled (always.rs, `settle_all`), with what that changed in the journal.
 fn settle(dir: &Path) -> Result<(), Error> {
     let store = Store::open(dir)?;
     reserve::keep(&store);
-    for id in relays::every_place(dir)? {
-        let of = if id == FIRST { "the first relay" } else { &id };
-        match always::settle(&store, &id) {
-            Ok(false) => {}
-            Ok(true) => log::say(&format!(
-                "the lock of {of} was shut, or set for a time, while its files stayed: it is as was last said"
-            )),
-            Err(e) if id == FIRST => return Err(e),
-            Err(e) => log::say(&format!("{of} does not read, so it is shut: {e}")),
-        }
+    for line in always::settle_all(&store)? {
+        log::say(&line);
     }
     Ok(())
 }

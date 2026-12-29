@@ -102,7 +102,8 @@ async fn it_never_gets_a_session_and_many_tries_are_one_notice() {
     drop(world.session().await);
 
     // Seen, it stays away until it is used again.
-    let seen = json!({"command": "decoy_seen", "through": 12});
+    let seen =
+        json!({"command": "decoy_seen", "through": 12, "generation": used(&said)["generation"]});
     let said = request::answer(
         &world.store(),
         &seen.to_string(),

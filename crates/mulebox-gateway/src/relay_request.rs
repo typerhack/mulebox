@@ -69,6 +69,9 @@ struct RelayAsk {
 #[derive(Deserialize)]
 struct Through {
     through: u64,
+    /// The notice's own; an older dashboard sends none.
+    #[serde(default)]
+    generation: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -152,7 +155,15 @@ pub fn run(
         }
         "decoy_seen" => {
             let relay = asked(store, parse::<Named>(line)?.relay.as_deref(), now)?;
-            decoy::mark_seen(store, &relay, parse::<Through>(line)?.through, by, now)?;
+            let ask = parse::<Through>(line)?;
+            decoy::mark_seen(
+                store,
+                &relay,
+                ask.through,
+                ask.generation.as_deref(),
+                by,
+                now,
+            )?;
             away::status(store, now, s)?
         }
         "device_relays" => relay_uses::set(store, &parse::<relay_uses::Uses>(line)?, by, now, s)?,
@@ -188,10 +199,7 @@ fn opened(
     };
     let mut said = away::status(store, now, s)?;
     // The answer to who names no relay is the first one's; `until` here is of the one that was asked.
-    let own = lock::Lock::peek(store.dir(), relay)?;
-    said["away"] = own.on(now).into();
-    said["always"] = own.always.is_some().into();
-    said["until"] = own.until(now).into();
+    lock::Lock::peek(store.dir(), relay)?.tell(&mut said, now);
     said["was_always"] = was_always.into();
     said["relay_id"] = relay.into();
     Ok(said)

@@ -8,6 +8,7 @@
 //! word, which its audit log has: [`settle`], as the service starts, keeps the file only while
 //! nothing was said after it.
 
+use std::collections::BTreeMap;
 use std::path::Path;
 
 use serde::{Deserialize, Serialize};
@@ -16,12 +17,15 @@ use serde_json::Value;
 use crate::audit::{self, Record};
 use crate::relays::{self, FIRST, file};
 use crate::store::{self, Store};
-use crate::{Error, Now, away, lock};
+use crate::{Error, Now, away, lock, reserve};
 
 pub const FILE: &str = "always.json";
 /// Named in `away_status`, in the entry's header and in `remote_read`'s answer.
 pub const FEATURE: &str = "always-v1";
 const EVENT: &str = "always_on";
+/// The further relays whose lock could not be settled ([`settle_all`]), each with why: shut for whoever reads the
+/// relays (relays.rs), whatever their own files say, until it can. The service alone writes it.
+pub const UNSETTLED: &str = "unsettled.json";
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Always {
@@ -81,6 +85,49 @@ pub fn settle(store: &Store, relay: &str) -> Result<bool, Error> {
         Some("away_on") => store.remove(&always).map(|()| true),
         Some(_) => lock::clear(store, relay).map(|()| true),
     }
+}
+
+/// The relays in [`UNSETTLED`].
+///
+/// # Errors
+/// A file that does not read.
+pub fn unsettled(dir: &Path) -> Result<BTreeMap<String, String>, Error> {
+    Ok(store::peek_json(dir, UNSETTLED)?.unwrap_or_default())
+}
+
+/// Each lock as it was last said, whoever wrote it down: one that an older gateway shut, or that could not be
+/// listed as every lock was shut, is shut. A further relay where that fails is kept shut by [`UNSETTLED`], and
+/// stops no other. The lines for the journal: a failure once, not at each try.
+///
+/// # Errors
+/// The first relay's files, a folder that cannot be listed, or [`UNSETTLED`] that cannot be written: no relay may
+/// be used then.
+pub fn settle_all(store: &Store) -> Result<Vec<String>, Error> {
+    let was = unsettled(store.dir()).unwrap_or_default(); // written anew below
+    let (mut now, mut lines) = (BTreeMap::new(), Vec::new());
+    for id in relays::every_place(store.dir())? {
+        let of = if id == FIRST { "the first relay" } else { &id };
+        match settle(store, &id) {
+            Ok(false) => {}
+            Ok(true) => lines.push(format!(
+                "the lock of {of} was shut, or set for a time, while its files stayed: it is as was last said"
+            )),
+            Err(e) if id == FIRST => return Err(e),
+            Err(e) => {
+                let why = format!("its lock could not be set to what was last said of it: {e}");
+                if was.get(&id) != Some(&why) {
+                    lines.push(format!("{of} is kept shut until it can be settled: {why}"));
+                }
+                now.insert(id, why);
+            }
+        }
+    }
+    if now.is_empty() {
+        store.remove(UNSETTLED)?;
+    } else if now != was {
+        reserve::spend(store, || store.write_json(UNSETTLED, &now))?;
+    }
+    Ok(lines)
 }
 
 /// What the service says as it starts: each lock that is open, always or for a time, though an older gateway ran since,

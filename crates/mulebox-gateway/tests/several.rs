@@ -263,10 +263,28 @@ async fn a_device_asks_by_any_of_its_relays_and_is_told_the_owners_pick_alone() 
     let shut = rpc_line("remote_change", &json!({"change": "lock"}));
     let (_, exit) = call(&mut session, "rpc", &[], &shut).await;
     assert_eq!(exit.code, 0, "{exit:?}");
-    let open: Vec<bool> = (two.world.status()["relays"].as_array().unwrap().iter())
-        .map(|r| r["away"] == true)
-        .collect();
-    assert_eq!(open, [false, false, true]);
+    let status = two.world.status();
+    let rows = status["relays"].as_array().unwrap().iter();
+    let open: Vec<_> = rows.filter(|r| r["away"] == true).collect();
+    assert_eq!(open.len(), 1, "{status}");
+    assert_eq!(open[0]["id"], hidden.as_str());
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_device_gets_so_many_new_tokens_a_day_whatever_it_asks_for_at_once() {
+    let two = Two::start("day").await;
+    let given = || {
+        let all = common::audit_events(&two.world.store());
+        all.iter().filter(|e| *e == "relay_token_given").count()
+    };
+    let (before, ask) = (given(), rpc_line("relays", &json!({"have": []})));
+    let mut session = two.session().await;
+    for _ in 0..12 {
+        assert_eq!(call(&mut session, "rpc", &[], &ask).await.1.code, 0);
+    }
+    let (_, exit) = call(&mut session, "rpc", &[], &ask).await;
+    assert_eq!(exit.error.as_deref(), Some("remote.limit"));
+    assert_eq!(given() - before, 24);
 }
 
 #[tokio::test(flavor = "multi_thread")]

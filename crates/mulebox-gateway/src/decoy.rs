@@ -8,7 +8,7 @@
 //!
 //! ```text
 //! {"command": "relay_decoy", "by": "...", "relay": "<id>", "decoy": "<hash>", "code": ...}   (always a code)
-//! {"command": "decoy_seen", "by": "...", "relay": "<id>", "through": 12}   (no code; a later use is told again)
+//! {"command": "decoy_seen", "by": "...", "relay": "<id>", "through": 12, "generation": "..."}   (no code; told again when used)
 //! ```
 //!
 //! Its uses are the service's to write (`decoy-used.json`), what was seen of them the requests'
@@ -60,6 +60,15 @@ struct Seen {
 #[derive(PartialEq, Eq, Serialize, Deserialize)]
 struct Watched {
     url: String,
+}
+
+/// Which decoy a notice is about, for the answer to it: one that replaced it has another. Not the hash itself,
+/// which is never said back.
+#[must_use]
+pub fn generation(hash: &str) -> String {
+    let mut whole = token::hash(&format!("decoy generation {hash}"));
+    whole.truncate(16);
+    whole
 }
 
 /// The one line `mulebox relay home add` gives, taken apart: the home's token, and the decoy's hash after
@@ -155,7 +164,7 @@ pub fn shown(dir: &Path, relay: &Relay, service: Option<&Value>) -> Value {
         .filter(|used| used.count > through)
         .map(|used| {
             json!({"count": used.count - through, "through": used.count, "first": used.first,
-                   "last": used.last, "from": used.from})
+                   "last": used.last, "from": used.from, "generation": generation(hash)})
         });
     json!({"listed": service.map(|line| &line["decoy_listed"]),
            "refused": service.is_some_and(|line| line["decoy_refused"] == true),
@@ -229,15 +238,33 @@ pub fn set(store: &Store, relay: &Relay, hash: &str, by: &str, now: Now) -> Resu
     store.write_json(&file(&relay.id, relay_link::FILE), &config)
 }
 
-/// Puts the notice away: the uses up to `through` were seen.
+/// Puts the notice away: the uses up to `through` of the decoy it was about were seen. One about a decoy that was
+/// replaced since changes nothing, and the answer has the notice of the one there is.
 ///
 /// # Errors
-/// `remote.relay_unset`, or a store that cannot be written.
-pub fn mark_seen(store: &Store, id: &str, through: u64, by: &str, now: Now) -> Result<(), Error> {
+/// `remote.relay_unset`; `remote.request_invalid` without `said`, the notice's [`generation`], as from an older
+/// page: it could hide a new decoy's uses; or a store that cannot be written.
+pub fn mark_seen(
+    store: &Store,
+    id: &str,
+    through: u64,
+    said: Option<&str>,
+    by: &str,
+    now: Now,
+) -> Result<(), Error> {
     let relay = relays::one(store.dir(), id, now)?;
     let Some(hash) = relay.config.decoy else {
         return Ok(());
     };
+    let Some(said) = said else {
+        return Err(Error::refused(
+            "remote.request_invalid",
+            "this page is older than the node's gateway and does not say which decoy it means: load it again",
+        ));
+    };
+    if said != generation(&hash) {
+        return Ok(());
+    }
     // Never past what there was: a use to come is not seen.
     let there = used(store.dir(), id, &hash).unwrap_or_default();
     let through = through.min(there.count);

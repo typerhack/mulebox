@@ -18,10 +18,11 @@ use serde_json::{Value, json};
 use crate::audit::{self, Record};
 use crate::devices::Device;
 use crate::lock::Lock;
+use crate::relay_link::{self, RelayConfig};
 use crate::relays::{self, asked, file};
 use crate::serve::hello;
 use crate::store::{Store, peek_json};
-use crate::{Error, Now, Settings, always, away, lock, probe, relay_link, request, table};
+use crate::{Error, Now, Settings, always, away, lock, probe, request, table};
 
 /// The longest a request waits for the line.
 const MOST_S: u64 = 30;
@@ -85,59 +86,58 @@ pub fn answer(
     };
     let written = Kept::read(&store, relay)?;
     drop(store);
-    match reached(dir, relay, begun, Duration::from_secs(wait.min(MOST_S))) {
+    let came = reached(dir, relay, begun, Duration::from_secs(wait.min(MOST_S)));
+    let store = Store::open(dir)?;
+    let stands = Kept::read(&store, relay)?;
+    // The line may stand for another reason than this request's lock, as for the nodes' switch.
+    let why = match came.and_then(|()| stands.still(&written, clock())) {
         Ok(()) => {
-            let mut now = away::status(&Store::open(dir)?, clock(), settings)?;
+            let mut now = away::status(&store, clock(), settings)?;
             now["ok"] = true.into();
-            for kept in ["away", "always", "until", "was_always", "relay_id"] {
-                now[kept] = said[kept].clone(); // of the relay that was asked, as in the answer above
+            for kept in ["was_always", "relay_id"] {
+                now[kept] = said[kept].clone();
             }
-            Ok(now)
+            stands.lock().tell(&mut now, clock()); // of the relay that was asked, as it is now
+            return Ok(now);
         }
-        Err(why) => {
-            let store = Store::open(dir)?;
-            let stands = Kept::read(&store, relay)? == written;
-            let back = stands && before.no_wider(&written, clock());
-            if back {
-                before.write(&store, relay, clock(), why.code())?;
-                if before.0[2].is_some() && relay == relays::FIRST {
-                    give_back(&store, relay, &given)?;
-                }
-            }
-            let mut refused = request::reply_error(&why);
-            refused["step"] = "connect".into();
-            refused["put_back"] = back.into();
-            let left = Lock::peek(dir, relay)?;
-            refused["away"] = left.on(clock()).into();
-            refused["always"] = left.always.is_some().into();
-            refused["until"] = left.until(clock()).into();
-            Ok(refused)
+        Err(why) => why,
+    };
+    let back = stands == written && before.no_wider(&written, clock());
+    if back {
+        before.write(&store, relay, clock(), why.code())?;
+        let moved = before.config().map(|c| c.url) != written.config().map(|c| c.url);
+        if moved && before.0[2].is_some() && relay == relays::FIRST {
+            give_back(&store, relay, &given)?;
         }
     }
+    let mut refused = request::reply_error(&why);
+    refused["step"] = "connect".into();
+    refused["put_back"] = back.into();
+    Lock::peek(dir, relay)?.tell(&mut refused, clock());
+    Ok(refused)
 }
 
 /// The lock and the relay as the store has them, to put back.
 #[derive(Default, PartialEq)]
 struct Kept([Option<String>; 3]);
 
-/// The devices' tokens for `relay` by their names: another address takes them away (`relay_link::set`).
+/// The live devices' tokens for `relay` by their keys: another address takes them away (`relay_link::set`).
 fn tokens(store: &Store, relay: &str) -> Result<BTreeMap<String, String>, Error> {
     let table = table::read(store)?;
-    let of = |d: &Device| Some((d.name.clone(), d.token_hash(relay)?.clone()));
-    Ok(table.all().filter_map(of).collect())
+    let of = |d: &Device| Some((d.fingerprint.clone(), d.token_hash(relay)?.clone()));
+    let live = table.all().filter(|d| d.revoked_at.is_none());
+    Ok(live.filter_map(of).collect())
 }
 
-/// Gives back those that were taken away and not made anew since.
+/// The tokens as they were at the address that is put back. One that a device was given meanwhile, through its
+/// backup, was for the address that did not answer and goes with it: the device asks for a new one.
 fn give_back(store: &Store, relay: &str, had: &BTreeMap<String, String>) -> Result<(), Error> {
     let mut table = table::read(store)?;
     let before = table.clone();
     for device in table.all_mut() {
-        if let Some(hash) = had
-            .get(&device.name)
-            .filter(|_| device.token_hash(relay).is_none())
-        {
-            device.set_token_hash(relay, Some(hash.clone()));
-        }
+        let hash = (had.get(&device.fingerprint))
+            .filter(|_| device.revoked_at.is_none() && device.uses(relay));
+        device.set_token_hash(relay, hash.cloned());
     }
     if table != before {
         table::keep(store, &table)?;
@@ -162,6 +162,32 @@ impl Kept {
                 .as_deref()
                 .and_then(|t| serde_json::from_str(t).ok()),
         }
+    }
+
+    fn config(&self) -> Option<RelayConfig> {
+        serde_json::from_str(self.0[2].as_deref()?).ok()
+    }
+
+    /// Whether what a request wrote still holds once its line came: the same relay, with its lock open, though
+    /// another request may have set it for another time.
+    ///
+    /// # Errors
+    /// `remote.relay_changed` or `remote.away_off`.
+    fn still(&self, written: &Self, now: Now) -> Result<(), Error> {
+        let (is, was) = (self.config(), written.config());
+        if !is.zip(was).is_some_and(|(is, was)| is.same_line(&was)) {
+            return Err(Error::refused(
+                "remote.relay_changed",
+                "another request changed or removed this relay while the node connected to it",
+            ));
+        }
+        if !self.lock().on(now) {
+            return Err(Error::refused(
+                "remote.away_off",
+                "another request turned remote access through this relay off while the node connected to it",
+            ));
+        }
+        Ok(())
     }
 
     /// Whether this lock is open for no longer than `other`'s.

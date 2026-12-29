@@ -9,7 +9,7 @@ use std::net::IpAddr;
 use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
-use mulebox_relay::wire::{DeviceToken, close};
+use mulebox_relay::wire::{DeviceToken, FromHome, MAX_CONTROL, close};
 
 use super::state::Snapshot;
 use super::{Shared, log};
@@ -65,6 +65,13 @@ fn due(one: &One) -> bool {
     one.kept_at.is_none_or(|at| at.elapsed() >= EVERY)
 }
 
+/// Whether the message with the list of `devices` and `decoy` is one a relay takes (mulebox-relay, control.rs).
+fn fits(devices: &[DeviceToken], decoy: &DeviceToken) -> bool {
+    let tokens = devices.iter().chain([decoy]).cloned().collect();
+    let text = serde_json::to_string(&FromHome::Devices { tokens });
+    text.is_ok_and(|text| text.len() <= MAX_CONTROL)
+}
+
 #[derive(Default)]
 struct Inner {
     uses: BTreeMap<String, One>,
@@ -94,15 +101,17 @@ impl Decoys {
         has && self.token(snap, id, &snap.tokens(id)).is_none()
     }
 
-    /// None the relay refused before, nor one whose hash is a device's, which comes first.
+    /// None the relay refused before, nor one whose hash is a device's, which comes first, nor one that would make
+    /// the list longer than a relay takes: it closes that line each time.
     fn token(&self, snap: &Snapshot, id: &str, devices: &[DeviceToken]) -> Option<DeviceToken> {
         let hash = snap.relay(id)?.config.decoy.clone()?;
         let taken = devices.iter().any(|t| t.hash == hash)
             || (self.lock().refused).contains(&(id.to_owned(), hash.clone()));
-        (!taken).then(|| DeviceToken {
+        let decoy = DeviceToken {
             id: decoy::LABEL.to_owned(),
             hash,
-        })
+        };
+        (!taken && fits(devices, &decoy)).then_some(decoy)
     }
 
     /// The relay closed the line with `code` while it had `decoy`. One that would not take the list, as when
@@ -204,7 +213,53 @@ impl Shared {
 
 #[cfg(test)]
 mod tests {
-    use super::{Duration, Instant, Pace};
+    use super::{Decoys, Duration, FromHome, Instant, MAX_CONTROL, Pace, Snapshot};
+    use crate::devices::Device;
+    use crate::lock::Lock;
+    use crate::relay_link::RelayConfig;
+    use crate::relays::{FIRST, Relay};
+
+    /// An open relay with a decoy, and `count` trusted devices with names of 59 characters.
+    fn many(count: usize) -> Snapshot {
+        let mut snap = Snapshot::default();
+        for n in 0..count {
+            let key = format!("{n:0>64}");
+            let device: Device = serde_json::from_value(serde_json::json!({
+                "name": format!("{n:0>59}"), "fingerprint": key, "algorithm": "ed25519", "projects": [],
+                "paired_at": 0, "last_used": 0, "cert_until": 0, "revoked_at": null, "revoked_why": null,
+                "relay_hash": key}))
+            .unwrap();
+            snap.trusted.insert(key);
+            snap.devices.devices.push(device);
+        }
+        snap.relays.push(Relay {
+            id: FIRST.to_owned(),
+            config: RelayConfig {
+                decoy: Some("d".repeat(64)),
+                ..RelayConfig::default()
+            },
+            lock: Lock::default(),
+            open: true,
+            broken: None,
+        });
+        snap
+    }
+
+    #[test]
+    fn a_list_with_no_room_left_goes_without_the_decoy() {
+        let decoys = Decoys::default();
+        let length = |snap: &Snapshot| {
+            let (tokens, decoy) = decoys.listed(snap, FIRST);
+            let text = serde_json::to_string(&FromHome::Devices { tokens }).unwrap();
+            (text.len(), decoy.is_some())
+        };
+        let (full, less) = (many(458), many(457));
+        let (long, told) = length(&full);
+        assert!((MAX_CONTROL - 100..=MAX_CONTROL).contains(&long), "{long}");
+        assert!(!told && decoys.left_out(&full, FIRST), "and says so");
+        let (long, told) = length(&less);
+        assert!(long <= MAX_CONTROL && told && !decoys.left_out(&less, FIRST));
+    }
 
     /// The lines that uses `every` so often give over a day.
     fn lines(every: Duration) -> usize {

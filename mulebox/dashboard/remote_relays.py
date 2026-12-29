@@ -31,7 +31,7 @@ def decoys_used(away: dict[str, Any]) -> list[dict[str, Any]]:
         uses = (row.get("decoy") or {}).get("used")
         if uses:
             found.append({"relay": row.get("id"), "name": row.get("name"), "host": row.get("host"),
-                          **{key: uses.get(key) for key in ("count", "through", "first", "last", "from")}})
+                          **{key: uses.get(key) for key in ("count", "through", "generation", "first", "last", "from")}})
     return found
 
 

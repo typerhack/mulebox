@@ -18,7 +18,7 @@ use crate::devices::Devices;
 use crate::lock::{self, Lock};
 use crate::relay_link::{self, RelayConfig};
 use crate::store::{Store, peek_json};
-use crate::{Error, Now, decoy, reserve, table};
+use crate::{Error, Now, always, decoy, reserve, table};
 
 /// The id of the relay whose files are the store's own.
 pub const FIRST: &str = "first";
@@ -36,8 +36,8 @@ pub struct Relay {
     pub lock: Lock,
     /// Worked out at the time it was read: whether its lock is open.
     pub open: bool,
-    /// Why one of its files does not read, if so: it is shut then, whatever the others say, and nobody comes by
-    /// it. Of a further relay alone; the store's own files must read.
+    /// Why one of its files does not read, or its lock could not be settled (always.rs), if so: it is shut then,
+    /// whatever the others say, and nobody comes by it. Of a further relay alone; the store's own files must read.
     pub broken: Option<String>,
 }
 
@@ -118,31 +118,36 @@ fn list(folder: &Path, found: &mut Vec<String>) -> Result<(), Error> {
 }
 
 /// Every relay, the first one first, then in the order they were added; read without the store's lock. A further
-/// one whose files do not read is there, shut and `broken`, and takes none of the others with it.
+/// one whose files do not read, or whose lock is not settled (always.rs), is there, shut and `broken`, and takes none
+/// of the others with it.
 ///
 /// # Errors
 /// A file of the first relay that does not read, or a folder that cannot be listed.
 pub fn load(dir: &Path, now: Now) -> Result<Vec<Relay>, Error> {
-    let mut found = Vec::new();
+    let (mut found, unsettled) = (Vec::new(), always::unsettled(dir)?);
     for id in every_place(dir)? {
-        match read(dir, &id, now) {
-            Ok(Some(relay)) => found.push(relay),
-            Ok(None) => {}
-            Err(e) if id != FIRST => found.push(Relay {
-                config: peek_json(dir, &file(&id, relay_link::FILE))
-                    .ok()
-                    .flatten()
-                    .unwrap_or_default(),
-                lock: Lock::default(),
-                open: false,
-                broken: Some(e.to_string()),
-                id,
-            }),
-            Err(e) => return Err(e),
+        match (read(dir, &id, now), unsettled.get(&id)) {
+            (Ok(Some(_)), Some(why)) if id != FIRST => found.push(shut_as(dir, id, why.clone())),
+            (Ok(Some(relay)), _) => found.push(relay),
+            (Ok(None), _) => {}
+            (Err(e), _) if id != FIRST => found.push(shut_as(dir, id, e.to_string())),
+            (Err(e), _) => return Err(e),
         }
     }
     found.sort_by_key(|r| (r.id != FIRST, r.config.set_at, r.id.clone()));
     Ok(found)
+}
+
+/// A relay that is shut whatever its lock says, and why.
+fn shut_as(dir: &Path, id: String, why: String) -> Relay {
+    let config = peek_json(dir, &file(&id, relay_link::FILE)).ok().flatten();
+    Relay {
+        config: config.unwrap_or_default(),
+        lock: Lock::default(),
+        open: false,
+        broken: Some(why),
+        id,
+    }
 }
 
 fn read(dir: &Path, id: &str, now: Now) -> Result<Option<Relay>, Error> {

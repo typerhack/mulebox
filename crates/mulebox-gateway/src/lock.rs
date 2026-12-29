@@ -4,6 +4,8 @@
 
 use std::path::Path;
 
+use serde_json::Value;
+
 use crate::always::{self, Always};
 use crate::audit::{self, Record};
 use crate::away::{self, Away};
@@ -43,6 +45,13 @@ impl Lock {
     pub fn until(&self, now: Now) -> Option<Now> {
         let timed = self.always.is_none() && self.on(now);
         self.away.as_ref().filter(|_| timed).map(|a| a.until)
+    }
+
+    /// Puts how it stands at `now` into an answer about its relay.
+    pub fn tell(&self, said: &mut Value, now: Now) {
+        said["away"] = self.on(now).into();
+        said["always"] = self.always.is_some().into();
+        said["until"] = self.until(now).into();
     }
 
     /// How far it is open at `now`, to compare two: 0 while shut, `Now::MAX` with no end.

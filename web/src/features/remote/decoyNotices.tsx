@@ -24,7 +24,7 @@ function Used({ used }: { used: DecoyUsed }) {
   const token = useStore(tokenStore), [busy, setBusy] = useState(false), [problem, setProblem] = useState<string | null>(null);
   const seen = async () => {
     setBusy(true);
-    setProblem(await decoySeen(used.relay, used.through));
+    setProblem(await decoySeen(used));
     setBusy(false);
   };
   return (

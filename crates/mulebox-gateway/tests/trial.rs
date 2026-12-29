@@ -9,7 +9,7 @@ use std::time::Duration;
 use common::fake::{fake, nobody, said, service};
 use common::{HOME_TOKEN, TempStore, app_code, audit_events, device_key, pair, status};
 use mulebox_gateway::relays::FIRST;
-use mulebox_gateway::{DAY, always, away, lock, now, relay_link};
+use mulebox_gateway::{DAY, always, away, lock, now, relay_link, relay_uses};
 use serde_json::{Value, json};
 
 /// A store with 2FA set up, by a code from before the ones the tests use.
@@ -234,6 +234,79 @@ async fn a_relay_put_back_has_its_devices_tokens_again() {
     let url = nobody().await;
     relay_link::set(&t.open(), &url, HOME_TOKEN, "test", now()).unwrap();
     assert_eq!(tokens(), None);
+}
+
+/// Until the request in `dir` has opened the first relay's lock, and waits for the line.
+async fn opened(t: &TempStore) {
+    for _ in 0..100 {
+        if lock::Lock::peek(&t.dir, FIRST).unwrap().on(now()) {
+            return;
+        }
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    }
+    panic!("the lock was not opened");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_token_given_for_a_relay_that_is_not_kept_goes_with_it() {
+    let t = TempStore::new();
+    relay_link::set(&t.open(), "ws://127.0.0.1:9", HOME_TOKEN, "test", now()).unwrap();
+    for (name, ago) in [("alice-laptop", 180), ("bob-desktop", 90)] {
+        pair(&t.open(), name, &device_key(), now() - ago);
+    }
+    let read = || mulebox_gateway::table::read(&t.open()).unwrap().devices;
+    let before = read();
+    let line = json!({"command": "relay_set", "url": nobody().await, "seconds": 600, "wait_s": 2,
+                      "token": HOME_TOKEN, "code": app_code(&t.open(), now())});
+    let dir = t.dir.clone();
+    let trying = tokio::spawn(async move { said(&dir, line).await });
+    opened(&t).await;
+    // Through her backup, alice's laptop asks for what it lacks; bob's machine is revoked.
+    let told = relay_uses::tell(&t.open(), &before[0].fingerprint, &[], now()).unwrap();
+    assert!(told["relays"][0]["token"].is_string());
+    mulebox_gateway::admin::revoke(&t.open(), "bob-desktop", "test", now()).unwrap();
+    let failed = trying.await.unwrap();
+    assert_eq!(failed["put_back"], true, "{failed}");
+    let after = read();
+    assert_eq!(after[0].relay_hash, before[0].relay_hash);
+    assert_eq!(after[1].relay_hash, None, "nothing comes back to it");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_line_that_came_is_no_success_once_the_lock_was_shut() {
+    for shut in [true, false] {
+        let t = paired();
+        relay_link::set(&t.open(), "ws://127.0.0.1:9", HOME_TOKEN, "test", now()).unwrap();
+        let on = json!({"command": "always_on", "code": app_code(&t.open(), now()), "wait_s": 10});
+        let dir = t.dir.clone();
+        let trying = tokio::spawn(async move { said(&dir, on).await });
+        opened(&t).await;
+        let store = t.open();
+        if shut {
+            lock::shut(&store, None, "another", now()).unwrap();
+        } else {
+            away::on(&store, FIRST, Some(600), "another", now()).unwrap();
+        }
+        // The line stands all the same, as for nodes in other places.
+        let kept: Value = store.read_json(relay_link::FILE).unwrap().unwrap();
+        let line = json!({"id": FIRST, "connected": true, "relay_set_at": kept["set_at"]});
+        let says = json!({"running": true, "at": now() + 1, "relays": [line]});
+        store.write_json(away::STATUS, &says).unwrap();
+        drop(store);
+        let done = trying.await.unwrap();
+        assert_eq!(
+            (&done["ok"], &done["away"], &done["always"]),
+            (&json!(!shut), &json!(!shut), &json!(false)),
+            "{done}"
+        );
+        assert_eq!(done["until"].is_i64(), !shut);
+        if shut {
+            assert_eq!(
+                (&done["error"], &done["put_back"]),
+                (&json!("remote.away_off"), &json!(false))
+            );
+        }
+    }
 }
 
 #[test]

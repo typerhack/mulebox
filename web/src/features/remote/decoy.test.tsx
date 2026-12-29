@@ -12,7 +12,7 @@ import { decoyNotices, decoyOffNotices } from "./decoyNotices";
 import { RelayRow } from "./RelayRow";
 
 const NOW = Date.now() / 1000, HASH = "ab".repeat(32);
-const used = (more: Partial<DecoyUsed> = {}): DecoyUsed => ({ relay: "first", name: "travel", count: 3, through: 9, first: NOW - 600, last: NOW - 60, from: "192.0.2.44", ...more });
+const used = (more: Partial<DecoyUsed> = {}): DecoyUsed => ({ relay: "first", name: "travel", count: 3, through: 9, generation: "0f0f0f0f0f0f0f0f", first: NOW - 600, last: NOW - 60, from: "192.0.2.44", ...more });
 let sent: [string, unknown][], refuse: object | null;
 beforeEach(() => {
   sent = []; refuse = null; tokenStore.set("t");
@@ -36,7 +36,7 @@ describe("the notice", () => {
     expect(document.body.textContent).toMatch(/ 3 times since (today|yesterday) .*, from 192\.0\.2\.44\. It let nobody in/);
     expect(screen.getByRole("link", { name: "Go to its switch" }).getAttribute("href")).toBe("#/remote");
     await press("button", "Seen");
-    expect(sent).toEqual([["decoy-seen", { relay: "first", through: 9 }]]);
+    expect(sent).toEqual([["decoy-seen", { relay: "first", through: 9, generation: "0f0f0f0f0f0f0f0f" }]]);
     cleanup(); render(<>{two.content}</>);
     expect(document.body.textContent).toMatch(/ Once, .*, from an unknown address\./);
   });

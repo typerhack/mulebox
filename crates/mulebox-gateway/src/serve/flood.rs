@@ -41,7 +41,7 @@ struct Failing {
 struct Inner {
     told: HashMap<(Kind, String), Told>,
     failing: HashMap<String, Failing>,
-    /// By device: since when, and how many times it was given relay tokens.
+    /// By device: since when, and how many relay tokens it was given.
     given: HashMap<String, (Instant, u32)>,
 }
 
@@ -83,16 +83,21 @@ impl Flood {
         })
     }
 
-    /// Whether `device` may be given new relay tokens from away: each writes a line in the audit log, which is
-    /// never cut, so a paired machine that asks for ever gets [`TOKENS`] a day.
-    pub fn may_give(&self, device: &str, now: Instant) -> bool {
+    /// Whether `device` may be given `count` new relay tokens from away, all or none: each writes a line in the audit
+    /// log, which is never cut, so a paired machine that asks for ever gets [`TOKENS`] a day. Counted anew when the
+    /// service starts, which no device can bring about by asking.
+    pub fn may_give(&self, device: &str, count: u32, now: Instant) -> bool {
         self.with(|inner| {
             let given = inner.given.entry(device.to_owned()).or_insert((now, 0));
             if now - given.0 >= DAY {
                 *given = (now, 0);
             }
-            given.1 += 1;
-            given.1 <= TOKENS
+            let all = given.1.saturating_add(count);
+            if all > TOKENS {
+                return false;
+            }
+            given.1 = all;
+            true
         })
     }
 
@@ -156,9 +161,11 @@ mod tests {
     #[test]
     fn new_tokens_from_away_are_so_many_a_day() {
         let (flood, mut now) = (Flood::default(), Instant::now());
-        assert!((0..TOKENS).all(|_| flood.may_give("alice-laptop", now)));
-        assert!(!flood.may_give("alice-laptop", now) && flood.may_give("bob-desktop", now));
+        assert!((1..TOKENS).all(|_| flood.may_give("alice-laptop", 1, now)));
+        assert!(!flood.may_give("alice-laptop", 2, now), "one is left");
+        assert!(flood.may_give("alice-laptop", 1, now));
+        assert!(!flood.may_give("alice-laptop", 1, now) && flood.may_give("bob-desktop", 2, now));
         now += DAY;
-        assert!(flood.may_give("alice-laptop", now));
+        assert!(flood.may_give("alice-laptop", 2, now));
     }
 }

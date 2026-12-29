@@ -9,6 +9,11 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.221.4 - 2026-12-29 - patch
+- The gateway, after Astra's review: a relay whose lock cannot be written stays shut while the others go on; a relay change that is put back drops the
+  tokens given meanwhile; a lock shut during a connection check is no success; a decoy never makes the device list too long for the relay, and
+  an answer to an old alarm hides no new one; a device's daily limit counts each token
+
 ## 1.221.3 - 2026-12-29 - patch
 - Remote access from a dev machine, after Astra's review: `away off` fails and names every relay it knows that may still be open, in place of saying
   that nothing reaches the node; a relay that does not start shuts only its own lock; a relay that may come back with its VPS is not said to be

@@ -11,7 +11,7 @@ from .test_remote_api import HOME_TOKEN, gateway  # noqa: F401  (the fixture)
 from .test_remote_relays import TRAVEL, relay, status
 
 HASH = "ab" * 32
-USED = {"count": 3, "through": 7, "first": NOW - 600, "last": NOW - 60, "from": "192.0.2.44"}
+USED = {"count": 3, "through": 7, "generation": "0f" * 8, "first": NOW - 600, "last": NOW - 60, "from": "192.0.2.44"}
 
 
 def with_decoys(*used):
@@ -36,6 +36,10 @@ def test_every_page_hears_of_a_use_and_of_which_relay(gateway, store, staging): 
     replies["away_status"] = with_decoys(None, {**USED, "count": 4, "through": 8})
     clock[0] += 11
     assert machines.fingerprint(data.machines(NOW)) != before, "open pages are told"
+    before = machines.fingerprint(data.machines(NOW))
+    replies["away_status"] = with_decoys(None, {**USED, "count": 4, "through": 8, "generation": "1e" * 8})
+    clock[0] += 11
+    assert machines.fingerprint(data.machines(NOW)) != before, "another decoy, used as often"
     replies["away_status"] = with_decoys(None, None)
     data.access_changed()  # as Seen does
     assert data.machines(NOW)["decoys_used"] == []
@@ -81,10 +85,12 @@ def test_the_hash_and_seen_go_to_the_gateway(gateway, lan):  # noqa: F811
     replies["relay_decoy"] = replies["decoy_seen"] = {"ok": True}
     for path, body in (("decoy", {"relay": "first", "hash": f" {HASH}\n"}),
                        ("decoy", {"relay": TRAVEL, "hash": HASH, "code": "123456"}),
-                       ("decoy-seen", {"relay": TRAVEL, "through": 7})):
+                       ("decoy-seen", {"relay": TRAVEL, "through": 7, "generation": USED["generation"]}),
+                       ("decoy-seen", {"relay": TRAVEL, "through": 7})):  # an older page, which the gateway refuses
         assert post(lan, f"/api/remote/{path}", body)[0] == 200
     assert asked == [("relay_decoy", {"decoy": HASH, "relay": "first"}),
                      ("relay_decoy", {"decoy": HASH, "relay": TRAVEL, "code": "123456"}),
+                     ("decoy_seen", {"through": 7, "generation": USED["generation"], "relay": TRAVEL}),
                      ("decoy_seen", {"through": 7, "relay": TRAVEL})]
 
 
@@ -92,6 +98,7 @@ def test_the_hash_and_seen_go_to_the_gateway(gateway, lan):  # noqa: F811
     ("decoy", {"relay": "first", "hash": HOME_TOKEN}), ("decoy", {"relay": "first", "hash": f"mbd1_{HASH}"}),
     ("decoy", {"relay": "first"}), ("decoy", {"hash": HASH}), ("decoy", {"relay": "first", "hash": HASH, "code": 1}),
     ("decoy-seen", {"relay": "first"}), ("decoy-seen", {"relay": "first", "through": True}),
+    ("decoy-seen", {"relay": "first", "through": 1, "generation": "a b"}),
     ("decoy-seen", {"relay": "../x", "through": 1}), ("decoy-seen", {"through": 1})])
 def test_a_token_in_its_place_goes_nowhere(gateway, lan, caplog, path, body):  # noqa: F811
     caplog.set_level("DEBUG")

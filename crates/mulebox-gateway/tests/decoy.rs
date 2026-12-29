@@ -47,6 +47,10 @@ fn uses(t: &TempStore, id: &str, hash: &str, count: u64) {
     decoy::keep(&t.dir, id, &used).unwrap();
 }
 
+fn seen_line(through: u64, hash: &str) -> Value {
+    json!({"command": "decoy_seen", "through": through, "generation": decoy::generation(hash)})
+}
+
 #[test]
 fn one_line_gives_the_home_token_and_the_decoy_and_neither_is_said_again() {
     let hash = hash_of("a");
@@ -149,7 +153,7 @@ fn seen_puts_it_away_until_the_next_use_and_no_further() {
     let t = node(&both(&hash));
     uses(&t, FIRST, &hash, 5);
     let seen = |through: u64| {
-        let said = ask(&t, &json!({"command": "decoy_seen", "through": through}));
+        let said = ask(&t, &seen_line(through, &hash));
         assert_eq!(said["ok"], true, "{said}");
         said["relays"][0]["decoy"]["used"].clone()
     };
@@ -174,11 +178,40 @@ fn seen_puts_it_away_until_the_next_use_and_no_further() {
 }
 
 #[test]
+fn a_notice_of_the_decoy_before_puts_away_nothing_of_the_new_one() {
+    let (old, new) = (hash_of("a"), hash_of("b"));
+    let t = node(&both(&old));
+    uses(&t, FIRST, &old, 7);
+    let notice = row(&t, 0)["used"].clone();
+    assert!(!old.contains(notice["generation"].as_str().unwrap()));
+    decoy::set(
+        &t.open(),
+        &relays::load(&t.dir, T0).unwrap()[0],
+        &new,
+        "test",
+        T0,
+    )
+    .unwrap();
+    uses(&t, FIRST, &new, 1);
+    let mut line = json!({"command": "decoy_seen", "through": notice["through"],
+                          "generation": notice["generation"]});
+    let said = ask(&t, &line);
+    assert_eq!(said["ok"], true, "{said}");
+    assert_eq!(said["relays"][0]["decoy"]["used"]["count"], 1);
+    // An older page does not say which it means: told, and nothing is hidden.
+    line.as_object_mut().unwrap().remove("generation");
+    assert_eq!(ask(&t, &line)["error"], "remote.request_invalid");
+    assert_eq!(row(&t, 0)["used"]["count"], 1);
+    ask(&t, &seen_line(1, &new));
+    assert_eq!(row(&t, 0)["used"], Value::Null);
+}
+
+#[test]
 fn no_use_passes_for_seen_when_the_count_went_back() {
     let hash = hash_of("a");
     let t = node(&both(&hash));
     uses(&t, FIRST, &hash, 12);
-    ask(&t, &json!({"command": "decoy_seen", "through": 12}));
+    ask(&t, &seen_line(12, &hash));
     // An older count put back, or none, as after another decoy was used and this one set again.
     uses(&t, FIRST, &hash, 5);
     let next = |t: &TempStore| decoy::used(&t.dir, FIRST, &hash).unwrap().count + 1;

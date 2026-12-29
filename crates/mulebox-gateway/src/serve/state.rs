@@ -6,7 +6,7 @@
 use std::collections::BTreeSet;
 use std::path::Path;
 use std::sync::Arc;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use mulebox_relay::wire::DeviceToken;
 use tokio::sync::watch;
@@ -16,7 +16,7 @@ use crate::limits::{self, Limits};
 use crate::nodes;
 use crate::relays::{self, Relay};
 use crate::store::peek_json;
-use crate::{Error, Now, Settings, table};
+use crate::{Error, Now, Settings, always, table};
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Snapshot {
@@ -192,6 +192,9 @@ impl Snapshot {
     }
 }
 
+/// How often a lock that could not be settled is tried again: each try reads the whole audit log.
+const SETTLE_EVERY: Duration = Duration::from_secs(5);
+
 /// Reads the store every second and publishes it when it changed.
 pub async fn keep_reading(
     dir: Arc<Path>,
@@ -200,15 +203,19 @@ pub async fn keep_reading(
     tx: watch::Sender<Arc<Snapshot>>,
 ) {
     let mut tick = tokio::time::interval(Duration::from_secs(1));
+    let mut settled = Instant::now();
     loop {
         tick.tick().await;
+        let again = settled.elapsed() >= SETTLE_EVERY;
+        if again {
+            settled = Instant::now();
+        }
         let (dir, now, was) = (dir.clone(), clock(), tx.borrow().clone());
         let Ok(fresh) = tokio::task::spawn_blocking(move || {
             let fresh = Snapshot::load(&dir, now, &settings);
-            if was
-                .unread()
-                .all(|id| fresh.unread().any(|still| still == id))
-            {
+            let waits = again && !always::unsettled(&dir).is_ok_and(|ids| ids.is_empty());
+            let mut unread = was.unread();
+            if !waits && unread.all(|id| fresh.unread().any(|still| still == id)) {
                 return fresh;
             }
             // What reads again may have been shut meanwhile, with its files out of reach (lock.rs).

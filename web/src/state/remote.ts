@@ -9,6 +9,7 @@ import { useEffect } from "react";
 import { getJson, post, problemText } from "../lib/api";
 import type { Length } from "../lib/howLong";
 import { when, type Limits, type RemoteBody } from "../lib/remote";
+import type { DecoyUsed } from "../lib/relays";
 import type { AuditPage } from "../lib/remoteAudit";
 import { createStore, useStore } from "../lib/store";
 import { watched } from "../lib/watched";
@@ -91,7 +92,7 @@ export const removeRelay = (relay: string) => act("/api/remote/relay-remove", { 
 // `urls`: the address each was shown with, by id.
 export const setDeviceRelays = (name: string, set: string[], code: string, urls: Record<string, string> = {}) => ask("/api/remote/device-relays", { name, set, ...(Object.keys(urls).length ? { urls } : {}), ...(code ? { code } : {}) });
 export const setDecoy = (relay: string, hash: string, code: string) => ask("/api/remote/decoy", { relay, hash, code });
-export const decoySeen = (relay: string, through: number) => act("/api/remote/decoy-seen", { relay, through });
+export const decoySeen = ({ relay, through, generation }: DecoyUsed) => act("/api/remote/decoy-seen", { relay, through, ...(generation ? { generation } : {}) });
 
 export const revokeDevice = (name: string) => act("/api/remote/revoke", { name });
 export const letNodesOut = () => act("/api/remote/nodes-off", {});

@@ -70,8 +70,8 @@ pub async fn answer(
             // Under the store's lock, as a revoke is.
             let snap = Snapshot::load(&dir, now, &settings);
             snap.admits(&device, &by)?;
-            let lacks = relay_uses::lacks(snap.check(&device.fingerprint)?, &have);
-            if lacks && !service.flood.may_give(&device.name, Instant::now()) {
+            let lacks = relay_uses::lacks(snap.check(&device.fingerprint)?, &have, &snap.relays);
+            if lacks > 0 && !(service.flood).may_give(&device.name, lacks, Instant::now()) {
                 return Err(Error::refused(
                     "remote.limit",
                     "this machine was given new relay tokens too often today",

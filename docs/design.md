@@ -5758,9 +5758,12 @@ After a security review (2026-12-29):
 - **Put back only towards shut** (trial.rs): a lock that stood open for longer than what was asked now stays as asked when the line does not come,
   with `put_back: false`, and the page says how it stands.
 - **After an older gateway** was put back for a while, the first start settles which of its files counts by the audit log, a forgotten relay
-  included, and a relay found always connected gets a line in the journal.
+  included, and a relay found always connected gets a line in the journal. A further relay where that fails, as its folder cannot be written, is
+  kept shut (`unsettled.json`, `always::settle_all`), its row and the journal say why, and it is tried again every 5 s; the others go on.
 - **`relay_probe`** dials a relay once in 10 s at most, looks at the lock again just before, and is a line in the audit log.
-- **The line's success** counts only from a report no older than the request.
+- **The line's success** counts only from a report no older than the request, and only while what was asked still holds: when another
+  request shut the lock or changed the relay meanwhile, the answer is `remote.away_off` or `remote.relay_changed` with how it stands. Another length
+  set meanwhile is said as it is.
 
 - **One lock, one value**: off, on until a time, or always. `always.json` (`since`, `by`) stands beside `away.json`, and writing one
   removes the other, so the last word wins and `away on --for 8h` ends always connected in 8 hours, which the command says. A file of
@@ -5833,6 +5836,7 @@ As built (2026-12-29; the gateway's relays.rs, lock.rs, relay_uses.rs and serve/
   Such a token admits to the relay alone; the node still wants the device's certificate.
 - **A code for a device's relay** is asked only when that relay's lock is open. When it is shut, opening it asks.
 - **The first relay's address changed, or that relay removed**: its devices need a new token and get it at home, or through their backup.
+  An address that is put back, as its line did not come, has the tokens of before again; one given meanwhile was for the other address and is dropped.
 - **A node in another place** asks once a day too. When its only relay is gone, `mulebox remote add-node` again, at home, brings it the new one.
 - **The backup** is not tried after a broken TLS handshake or a wrong certificate: that is somebody else at the other end, not a relay that is off.
 - **From away, "Shut the lock"** shuts the locks of all relays the device uses, or it would come back by the other.
@@ -5847,7 +5851,7 @@ After a security review of it (2026-12-29; reserve.rs, table.rs, serve/flood.rs,
   with no space: `mulebox away off`, and `mulebox remote nodes off` for a node.
 - **A relay that announces without end.** Refusals before a certificate is seen are one line for each relay in 10 s, with a count. After 30 in a
   minute that relay is not listened to for a minute, and only that one: its other sessions, and the other relays, go on. A device from
-  away gets 24 new relay tokens a day.
+  away gets 24 new relay tokens a day, one for each relay it asks for, all or none of a request; the count begins anew when the service starts.
 - **The logs.** `requests.jsonl` is cut to its newest 8 MiB when it passes 16 MiB. `audit.jsonl` is never cut, as what counts after an older gateway is
   read from it: its lines come from the owner, from codes (locked after five wrong), and from requests with a limit of their own.
 - **After an older gateway.** It writes `devices.json` without what it does not know, and it knows the first relay alone: while it runs a
@@ -6074,7 +6078,8 @@ dashboard has a notice under To answer: when, how often, from which address, and
   is on, or raises it. No code: `relay decoy` at the node's terminal, by the gateway's user, who holds the store itself; and the one line, whose
   own code covers it. Until then nothing is said of it but in that menu.
 - **One a home.** A relay takes a hash from one home only, and closes the line of the second that lists it, so the file has a token for each home. A
-  gateway whose line is closed that way leaves its decoy out until its next start: the alarm never costs the connection. The page then has a notice under To know (`refused`). `relay
+  gateway whose line is closed that way leaves its decoy out until its next start: the alarm never costs the connection. The page then has a notice under To know (`refused`). So has
+  a relay whose device list is so long that the decoy would take it over the 64 KiB a relay reads: it is left out before it is sent. `relay
   home remove` drops the home's token with it: its gateway may still list that hash, and the relay would refuse it from the next home.
 - **No device.** It is in no table: not in a list, not counted, not to be paired, named or revoked. The relay is told it is called `.backup`, which
   no device can be, as names never begin with a dot. A new home token or address, or a relay removed, takes the hash with it.
@@ -6083,7 +6088,9 @@ dashboard has a notice under To answer: when, how often, from which address, and
   The plan names the file, never the token, which is made as it is written and is in no log, answer or command.
 - **A relay that makes uses up** fills nothing: a number in one small file, written once in 5 seconds at most; a line in the audit log and the journal at
   once, then a minute apart and ever more rarely, down to one an hour, until no use came for an hour. What it says for an address is kept only when it is one.
-- **Seen** puts the notice away until the next use. The service writes the uses and the request what was seen of them, each a file of its own, so a use
+- **Seen** puts the notice away until the next use. It names the decoy the notice was about (`generation`, made from the hash, never the hash
+  itself), so one that is late puts nothing of a new decoy's away; without it, as from a page loaded before an upgrade, the gateway refuses and says to load
+  the page again. The service writes the uses and the request what was seen of them, each a file of its own, so a use
   between the two is never lost; both outlast a restart. It takes no code, so a job could say it too: the relay's row therefore keeps the number of
   all uses and the last one, whatever was marked seen. The count is never taken for less than what was seen, so an older file of uses put back,
   or a new one, hides none that come after.

@@ -132,15 +132,18 @@ pub fn held(body: &Value) -> Result<Vec<String>, Error> {
     Ok(have)
 }
 
-/// Whether [`tell`] would make `device` a new token, as it does not hold one of its relays'.
+/// The relay `id` of `all`, when a device can be told of it.
+fn told<'a>(all: &'a [Relay], id: &str) -> Option<&'a Relay> {
+    all.iter().find(|r| r.id == id && r.broken.is_none())
+}
+
+/// How many new tokens [`tell`] would make `device`: one for each of its relays where it holds none that fits.
 #[must_use]
-pub fn lacks(device: &Device, have: &[String]) -> bool {
-    let holds = |id| {
-        device
-            .token_hash(id)
-            .is_some_and(|hash| have.contains(hash))
-    };
-    !device.picked().into_iter().all(holds)
+pub fn lacks(device: &Device, have: &[String], all: &[Relay]) -> u32 {
+    let holds = |id: &str| (device.token_hash(id)).is_some_and(|hash| have.contains(hash));
+    (device.picked().into_iter())
+        .filter(|id| told(all, id).is_some() && !holds(id))
+        .fold(0, |count, _| count + 1)
 }
 
 /// What the live device or node of `fingerprint` is told of its relays, in the order it uses them: each
@@ -157,7 +160,7 @@ pub fn tell(store: &Store, fingerprint: &str, have: &[String], now: Now) -> Resu
     let all = relays::load(store.dir(), now)?;
     let (mut rows, mut made) = (Vec::new(), false);
     for id in &picked {
-        let Some(relay) = all.iter().find(|r| r.id == *id && r.broken.is_none()) else {
+        let Some(relay) = told(&all, id) else {
             continue;
         };
         let device = table.live_mut(&name).ok_or_else(not_paired)?;
