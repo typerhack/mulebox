@@ -98,7 +98,7 @@ it needs no sign-in, and its controls are not gated.
 | When each waiting job should start | What a machine offers, label by label |
 | ![Settings on Light jobs: each node's light place with its switch, and the jobs that run beside the slots with what their last runs used](images/light-jobs-light.png) | ![Settings on Docker mirrors, every node's list: Docker Hub, then a mirror, with a field to add another and who changed the list](images/mirrors-dark.png) |
 | Light jobs, found by mulebox itself | Where Docker images come from, in order |
-| ![Settings on Where jobs go: the nodes in the order they are tried, how long a job waits before the next may take it, and what agents may pick](images/where-jobs-go-light.png) | ![The Remote access page: dev machines away and nodes in other places as lines into the relay and home, what moves through it now, and the paired devices](images/remote-dark.png) |
+| ![Settings on Where jobs go: the nodes in the order they are tried, how long a job waits before the next may take it, and what agents may pick](images/where-jobs-go-light.png) | ![The Remote access page: the relay with its switch, dev machines away and nodes in other places as lines into the relay and home, and the paired devices](images/remote-dark.png) |
 | Which node a job goes to first | Remote access, and what moves through it |
 | ![Settings on Bar icon: build-1, which serves the page, with switches for its icon and notifications; build-2 hidden and mac-1 not installed, each with the command to run there](images/bar-icon-light.png) | ![mulebox's panel in GNOME's top bar: running jobs, the waiting list, History, the list to cancel from and what needs you, dark and light](images/bar-panel.png) |
 | The bar icon of every machine | The queue from your desktop's bar |
@@ -171,24 +171,54 @@ it is back a toast and a line under Done lately say how long it was out.
 
 ## Remote access
 
-A mark in the header, left of the internet cloud, leads to the Remote access page. It draws the
-relay's own icon, the one a job card sent through the relay carries:
+The page behind the mark left of the internet cloud, at home. [Away from home](away.md) says how to set
+remote access up; this is what you see of it.
 
-- remote access off: the relay icon crossed out, grey, no words: the page's settings, audit log and
-  settings history stay one click away;
-- turned on, the relay connecting: the relay icon, grey, "Connecting";
-- on and connected: the relay icon in ink, "Away until 21:30", or "Always connected";
-- several relays on: their number, "2 relays on", and in amber "2 relays on, 1 not reached" when one is out of reach;
-- the relay out of reach: the amber unplugged plug, "Relay unreachable", with the fix as a notice.
+![Remote access on the node's dashboard: the relay with how long it is on and its switch, the route from each machine through the relay to home, what moves now, and the paired devices](images/remote-dark.png)
 
-On a phone the mark is its icon alone; its words are its tooltip. With remote access off and nodes in other places let in, the mark is the grey relay icon,
-and turns amber the same way. The page begins with your relay, or a row for each when there are [several](away.md#more-than-one-relay), with a switch: on for a time or until you turn it off, with your
-code, off at once with none ([away.md](away.md#always-connected-and-the-relays-switch)). Under it is the route, a lines board: each dev machine away and
-each node in another place has a line into the relay, with beads on it only while bytes move, under
-the switch that lets it in; one link leads home. Under that are what moves through the relay now, the paired devices and nodes with
-their projects and revoke, the settings and their history, and the gateway's audit log. A job or an upgrade asked
-from away has the relay icon on its card, the device in its tooltip. The relay on the VPS is
-started from a dev machine (`mulebox dashboard open --relay` or `mulebox away on`), as the node has no way into the VPS.
+The mark says how things stand on every page:
+
+- **a grey, crossed-out relay icon**: remote access is off;
+- **grey, "Connecting"**: it is on and the relay does not answer yet;
+- **"Away until 21:30"** or **"Always connected"**: on and connected;
+- **"2 relays on"**: [several](away.md#more-than-one-relay), in amber when one is out of reach;
+- **amber, "Relay unreachable"**: the fix is under Notices.
+
+On a phone the mark is its icon alone.
+
+The page, from the top:
+
+- **Your relay, with a switch.** On for a time or until you turn it off, with your code; off at once, with
+  none. The relay on the VPS is started from a dev machine, as the node has no way into the VPS
+  ([Always connected, and the relay's switch](away.md#always-connected-and-the-relays-switch)).
+- **The route.** Each dev machine away and each node in another place has a line into the relay, with beads
+  on it only while bytes move. One line leads home.
+- **Active now**: what moves through the relay at this moment.
+- **Tabs**: Devices, with what each may do and Revoke; Device history; Settings, the limits; the Audit log;
+  and Settings history.
+
+A job or an upgrade asked from away has the relay icon on its card, with the machine in its tooltip.
+
+Some of it waits for you under Notices:
+
+- **To answer**: a question from a machine away, and the alarm that somebody used the
+  [decoy](relay.md#a-decoy) on a relay's VPS.
+- **To know**: what you allowed from away, with Take back; a pairing that ends soon; a relay that is no longer
+  watched for a break-in.
+
+![The notices panel: under To answer, somebody used the decoy token of two relays' VPSes, with when, from which address and what to do](images/relay-alarm-light.png)
+
+Away from home, `mulebox dashboard open` serves the page from your dev machine, with a [Remote access page of
+its own](away.md#the-dashboard-from-away): what this machine may do, and the relay's switch.
+
+## When there is nothing to show
+
+When the page has no queue to show, it says why, and gives the one step that helps: the node is updating, mulebox is
+turned off there, the relay is off, this machine is no longer paired. Where two reasons are possible it
+names both. A page that has a queue keeps it on screen and says that it is not connected. An address
+or a job that does not exist, and too many wrong passwords, have a page of their own too.
+
+![A dashboard opened away from home while the relay is off: what is off, that jobs go on, and Start the relay](images/relay-off-light.png)
 
 ## Storage and space
 

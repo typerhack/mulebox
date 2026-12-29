@@ -31,7 +31,7 @@ export const questionsAndProject = `<section class="wrap rows" id="faq">
   </div>
   <div>
     <h2>Built in the open</h2>
-    <p>Since November 2026, mulebox has shipped 80 releases, each with a
+    <p>Since November 2026, mulebox has shipped more than 80 releases, each with a
     <a href="${url('releasing')}#signed-tags">signed tag</a>. Ahead of 2.0, we’re moving
     mulebox to Rust piece by piece.</p>
     <p>Read the <a href="${repo}/blob/main/PROJECT_LOG.md">changelog</a> or

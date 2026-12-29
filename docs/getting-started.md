@@ -141,4 +141,6 @@ same error and a non-zero exit code you would get locally, and undo it.
 | The live view in a browser | [install.md, Using the dashboard](install.md#using-the-dashboard) |
 | Containers, package caches, browser tests | [agents.md, 2a to 2b](agents.md#2a-projects-that-need-containers-compose) |
 | GitHub Actions on the node | [agents.md, section 3](agents.md#3-moving-github-actions-to-mulebox-runners) |
+| Your node, away from home | [away.md](away.md) |
+| Every command | [commands.md](commands.md), or `mulebox --help` |
 | Something went wrong | [troubleshooting.md](troubleshooting.md) |

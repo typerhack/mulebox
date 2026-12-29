@@ -198,23 +198,28 @@ export const home = `<!doctype html>
       in fresh containers. ${link('install', 'Read the security model', '#security-model')}.</p></div>
     <div id="away"><h3>Working away from home?</h3>
       <div>
-        ${ask('Turn on away mode for 12 hours.')}
-        <p>Before you leave, your agent can turn on ${link('away', 'away mode')}.
-        Your home node connects out to a ${link('relay', 'relay on your VPS')} over HTTPS.
-        No port forwarding at home. Jobs from away run in containers cut off from your home network.</p>
+        ${ask('Set up remote access.')}
+        <p>Your home node connects out to a ${link('relay', 'relay on your VPS')} over HTTPS, with no port
+        forwarding at home. ${link('away', 'The same commands and the dashboard')} then work from anywhere,
+        for as long as you turn it on or until you turn it off. Jobs from away run in containers cut off
+        from your home network.</p>
+        <p>A job you haven’t allowed from away becomes one question with a link. Answer it with an
+        authenticator code and the job starts. When the relay is off, your dev machine can start it.</p>
       </div></div>
     <div><h3>You stay in control</h3>
       <div>
         <p>At setup your agent asks once for any steps that need a password or <code>sudo</code>.
-        For decisions like pairing a device at home, enabling away mode or changing queue rules,
-        you enter an authenticator code at your terminal. Your agent never sees the code.</p>
-        <p>Revoking a device cuts it off immediately, even during a job.</p>
+        For decisions like pairing a device at home, turning on remote access or changing queue rules,
+        you enter an authenticator code at your terminal or in the dashboard.</p>
+        <p>Revoking a device cuts it off immediately, even during a job. And <code>mulebox off</code> stops
+        all of mulebox on a machine until you ${link('install', 'turn it on again', '#turn-mulebox-off-and-on')}.</p>
       </div></div>
     <div><div><h3>Can the relay read my code?</h3>
         ${relay}
       </div>
       <div>
         <p>The connection is encrypted from your dev machine to the coordinator, so the relay can’t read your code or results.
+        It can see ${link('away', 'which machines connect, when and how much', '#what-the-relay-can-see')}.
         A post-quantum key exchange helps protect them even if someone records the traffic
         today and tries to decrypt it years later.</p>
         <p><a href="${repo}/blob/main/docs/design.md#post-quantum-the-users-decision-2026-12-06">How the key exchange works</a></p>

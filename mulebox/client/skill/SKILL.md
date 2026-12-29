@@ -116,5 +116,5 @@ Ask first, naming what would change. Silence, or a yes to something else, is no 
   a `remote.` or `relay.` error.
 - `remote-setup`: the user wants remote access, a relay, or the node upgraded from away.
 - `storage`: disk space, a branch's folder, a project the user is done with.
-- `owner`: the dashboard's password, 2FA, the icon in the desktop's bar.
+- `owner`: the dashboard's password, 2FA, mulebox off and on, the icon in the desktop's bar.
 - `errors`: a failure the last lines do not explain, or mulebox itself at fault.

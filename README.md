@@ -81,7 +81,8 @@ or [let your coding agent set mulebox up](docs/setup.md#let-your-coding-agent-in
 
 - [Run only the tests your edits affect](docs/features.md#related-tests)
 - [Run GitHub Actions on your own nodes](docs/install.md#github-runners)
-- [Use your nodes away from home](docs/away.md)
+- [Use your nodes away from home](docs/away.md), through a relay on a VPS of your own
+- [Turn mulebox off for a while](docs/install.md#turn-mulebox-off-and-on), and on again as it was
 - [In your desktop's bar](docs/desktop-bar.md): the queue's state as an icon on a Mac or a Linux
   desktop, or as text in Waybar
 - [Commands](docs/commands.md) and [troubleshooting](docs/troubleshooting.md)

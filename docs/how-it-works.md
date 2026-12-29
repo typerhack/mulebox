@@ -68,7 +68,7 @@ pointing it at a machine that holds anything else. Day to day, mulebox reaches a
 that gives no shell; only setup, upgrades and owner settings use your own ssh login. That key steers
 only the jobs its dev machine sent; the order rules and a third lift in a row ask your 2FA code. A plain GitHub runner takes private repositories
 only; a public one needs an isolated runner, a fresh confined container per job
-([why](features.md#github-actions-on-the-same-machines)). Remote access is off until you turn away mode on: a
-dev machine is paired at home with a 2FA code, the relay on your VPS sees only ciphertext, and a
+([why](features.md#github-actions-on-the-same-machines)). There is no remote access until you
+set up a relay on a VPS of your own: a dev machine is paired at home with a 2FA code, the relay sees only ciphertext, and a
 device from away runs and reads only its own projects' jobs, each walled off from your home network,
 image builds included ([Away from home](away.md#away-from-home)).

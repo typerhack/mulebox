@@ -15,7 +15,10 @@ const views = [
   ['starts', 'Start times', 'See when each waiting job should start and what would start it sooner.'],
   ['light-jobs', 'Light jobs', 'See which jobs run beside the full slots because they hardly use the node.'],
   ['waiting-downloads', 'Downloads', 'See how far each waiting job’s download is, before it takes a slot.'],
-  ['remote', 'Remote access', 'Follow what moves through your relay and revoke a lost dev machine.'],
+  ['remote', 'Remote access', 'Turn remote access on or off, follow what moves through your relay and revoke a lost dev machine.'],
+  ['away-remote', 'From away', 'On a dev machine away from home, see and change what it may do there.'],
+  ['question', 'Permission', 'Answer the one question that a job from away waits for.'],
+  ['relay-switch', 'Relay switch', 'Start the relay from your dev machine, even when the node can’t be reached.'],
   ['password', 'Password', 'Set one shared password for the dashboard, change it or sign everyone else out.'],
   ['phone', 'Phone', 'Enable LAN access to check node resources from your phone on the same network.'],
 ];

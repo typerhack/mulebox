@@ -331,7 +331,7 @@ Both can be typed twice; if a step fails, it says which, and the same command ag
   and the dashboard from away. `check`, `run`, `warm`, `hold`, `setup` and `dashboard open` are refused
   with `dev.off`; the commands that only read still work.
 - **What stays**: `mulebox-slices` and `mulebox-gateway`, where you installed them. They belong to root, use a
-  few MB and hold nothing for a job. Away mode stays as it is; `mulebox away off` closes it.
+  few MB and hold nothing for a job. Remote access stays as it is; `mulebox away off` closes it.
 
 An upgrade never turns a machine on: `mulebox setup`, `mulebox service install` and `restart`, and adding or
 changing a runner are refused while it is off, and while `mulebox off` or `on` is at work. Turn it on first.
@@ -883,21 +883,23 @@ mulebox 2fa status             # whether it is on
 
 ## Remote access, in order
 
-Using mulebox away from home takes these steps, once, in this order. Each names who does it; an
-agent may run every read-only step and check alone, and shows the user the rest.
+[away.md](away.md) is the short path, with what works from away and what stays at home. This section is every
+step on its own, once, in this order. An agent may run every read-only step and check alone, and shows the
+user the rest.
 
 | # | Step | Where | Who |
 | --- | --- | --- | --- |
 | 1 | The relay: plan, install, DNS and the check ([relay.md](relay.md), sections 1 to 6) | the VPS | plan and check: an agent; install (sudo), DNS and Cloudflare: the owner |
-| 2 | A home token for the coordinator: `sudo mulebox relay home add home` ([relay.md](relay.md), section 7), shown once; the whole line | the VPS | the owner |
+| 2 | The line for the node: `sudo mulebox relay home add home` ([relay.md](relay.md), section 7), shown once; keep the whole line | the VPS | the owner |
 | 3 | `mulebox setup <node>` at the current version, which puts `mulebox-gateway` and `mulebox-link` in place (The binaries, below) | the dev machine | anyone |
 | 4 | The gateway's own user and 2FA: the sudo step in [The gateway's own user](#pairing-a-dev-machine-for-remote-access), its last line at the node's own terminal with the authenticator app | the node | the owner |
 | 5 | The gateway's upgrader, once ([The gateway upgrades itself](#the-gateway-upgrades-itself)) | the node | the owner (one sudo line) |
-| 6 | The gateway's service and the relay's address with the home token of step 2 ([The gateway's service](#the-gateways-service-remote-access-from-away)) | the node | the owner (sudo) |
+| 6 | The gateway's service, and the relay's address with the line of step 2 ([The gateway's service](#the-gateways-service-remote-access-from-away)) | the node | the owner (sudo) |
 | 7 | Pair each dev machine: `mulebox remote pair` ([Pairing](#pairing-a-dev-machine-for-remote-access)) | the dev machine, at home | the owner (a 2FA code) |
-| 8 | Start the relay: `mulebox away on --vps vps-1` (a first relay's node is always connected already; else 12 hours, `--for`, or `--always`) | the dev machine, at home | the owner (a 2FA code, none where the node is always connected) |
-| 9 | Away: nothing to change, job commands go through the relay ([Using it from away](#the-gateways-service-remote-access-from-away)) | the dev machine | anyone |
-| 10 | Back home, or when in doubt: `mulebox away off` (no code) | the dev machine | anyone, an agent included |
+| 8 | Start the relay: `mulebox away on --vps vps-1`. The node is always connected since step 6, so this asks no code | the dev machine, at home | the owner |
+
+Then there is nothing to change: away from home, job commands go through the relay by themselves. When in
+doubt, `mulebox away off`, from anywhere and with no code.
 
 **Or let `mulebox remote setup` drive steps 3 to 7** (after the relay, steps 1 and 2): run at
 home on the dev machine, by you or your agent, it looks at every step and says what it found and
@@ -912,11 +914,11 @@ sudo sh -c 'set -e; t=$(mktemp); ... sha256sum -c --quiet; sh "$t"'
 That line checks the script against the SHA-256 the dev machine computed, and the script checks
 the gateway and its upgrader against the release's signed manifest, so a job that changed a file
 in your home folder gets nothing run as root. The script makes the gateway's user, store and sudo
-rule, installs the gateway and its upgrader, makes the entry folder, asks you for the relay's home
-token (typed, never shown), starts the gateway's service, and sets up 2FA with the QR code. Each
+rule, installs the gateway and its upgrader, makes the entry folder, asks you for the line of
+step 2 (typed or pasted, never shown), starts the gateway's service, and sets up 2FA with the QR code. Each
 part does only what is missing, so the line can run again. Then `mulebox remote setup` again
 restarts the coordinator so it opens its remote entry, and `--code <code>` pairs this dev machine
-with one code from your app. It ends with `ready`, or the one step left and who does it.
+with one code from your app. It ends with `ready`, or the one step left and who does it. Step 8 is yours.
 
 Steps 6 and 7 must come in this order: a device gets the relay's address and its own relay token
 at pairing, so one paired before step 6 pairs again. At home, `mulebox away status --json` and
@@ -1127,7 +1129,7 @@ the service at its version, and setup says so; run it again later.
 
 ### Upgrading the node from away
 
-Away from home, with away mode on, a paired dev machine asks the node to upgrade itself:
+Away from home, with remote access on, a paired dev machine asks the node to upgrade itself:
 
 ```sh
 mulebox remote upgrade 1.161.4 --code -     # the code from your authenticator app, on stdin
@@ -1157,13 +1159,13 @@ comes back to it; `--node <name>` picks a node when there are several.
 ### The gateway's service (remote access from away)
 
 With the relay installed ([relay.md](relay.md)) and the sudo step above done, the gateway runs as
-a service of its own, as the `mulebox-gateway` user. While away mode is on it holds one
+a service of its own, as the `mulebox-gateway` user. While remote access is on it holds one
 connection out to the relay (nothing listens on the node), takes each paired device's connection
 through it, checks the device's certificate against its table on every request, and passes what
 is open from away (docs/design.md, The gateway as built) to the coordinator's remote entry: a
 socket in `/var/lib/mulebox-remote`, which the coordinator's own service holds. It needs neither
 the node user's shell nor its SSH key. Once more on the coordinator's node, as its user (`alice`
-here), with the relay's address and the home token `mulebox relay home add` gave on the VPS:
+here), with the relay's address and the whole line that `mulebox relay home add` gave on the VPS:
 
 ```
 sudo install -d -o alice -g mulebox-gateway -m 2750 /var/lib/mulebox-remote
@@ -1177,37 +1179,41 @@ sudo systemctl daemon-reload && sudo systemctl enable --now mulebox-gateway
   other user of the node reaches the coordinator through it. The coordinator's service starts
   its entry there when it starts, hence the restart. (`~/.mulebox/bin/mulebox` by its full path,
   as a shell over ssh that runs one command may not have it on its PATH.)
-- The first `relay set` turns remote access on, always connected; `--for-a-time` after the address leaves it off until
-  `mulebox away on`. A gateway that had a relay keeps what it had. The node's dashboard sets a relay too, with your code:
-  Remote access, Add a relay ([away.md](away.md#always-connected-and-the-relays-switch)); the token is typed there only over HTTPS or
-  through `mulebox dashboard open`.
-- `relay set` is the first relay. `relay add --name studio --url wss://relay.example.net` adds another beside it, from the same prompt for its own
-  token, and the dashboard says who uses which ([More than one relay](away.md#more-than-one-relay)).
-- `relay decoy` (`--name studio` for another than the first) takes the hash of the [decoy](relay.md#a-decoy) on the VPS of a relay set before there was
-  one. The line of `relay home add` brings it with the home token. It asks no code, as the gateway's user holds the store itself; the
-  dashboard always does. `relay set` with a home token alone says so when it takes an alarm away.
-- `relay set` asks for the home token at the terminal, with nothing shown as you type (or reads
-  it from stdin); it is never on a command line, in a log or in an answer, and lives only in the
-  gateway's store (`relay.json`, mode 0600). Set the first relay **before pairing**: a device gets its
-  own relay token, and the relay's address, at pairing, and keeps them in
-  `~/.mulebox/remote/relay.json`; the node keeps only the token's hash. A device paired before
-  1.70.0, or before the relay was set, pairs again.
+- `relay set` asks for the line of `relay home add` at the terminal, with nothing shown as you type (or
+  reads it from stdin). It is never on a command line, in a log or in an answer, and lives only in the
+  gateway's store (`relay.json`, mode 0600).
+- The first `relay set` turns remote access on, always connected; `--for-a-time` after the address leaves
+  it off until `mulebox away on`. A gateway that had a relay keeps what it had.
+- Set the relay **before pairing**: a device gets the relay's address and a relay token of its own at
+  pairing, and keeps them in `~/.mulebox/remote/relay.json`; the node keeps only the token's hash. A
+  device paired before the relay was set, or before 1.70.0, pairs again.
+- The node's dashboard sets a relay too, with your code: Remote access, **Add a relay**. The line is typed
+  there only over HTTPS or through `mulebox dashboard open`, where nobody on the network can read it. A page
+  over plain HTTP says so in place of the field.
+- For later: `relay add --name studio --url wss://relay.example.net` adds [another
+  relay](away.md#more-than-one-relay), and `relay decoy` takes the hash of the [decoy](relay.md#a-decoy) on
+  the VPS of a relay set before there was one (`--name studio` for another than the first). Neither asks a
+  code, as the gateway's user holds the store itself; the dashboard always does.
 - The unit runs the gateway with a read-only system, no home folders, and write access to its
   store and the entry's folder only. `journalctl -u mulebox-gateway` shows what it does; no
   request's content and no token is logged.
 
-**Away mode** ends by itself at its time, or stays until you turn it off (`--always`, always connected).
-From the dev machine, at home, both locks at once (from 1.79.0; the relay's VPS needs `relay install` of 1.79.0 or later, which
-writes the sudo rule that lets it switch with no password, relay.md, On and off):
+**Away mode** is the gateway's lock. It stays open until you turn it off (always connected), or ends by
+itself at its time. `mulebox away`, on the dev machine at home, switches it and the relay together:
 
 ```
-mulebox away on --for 12h --vps vps-1   # the VPS's ssh name, given once; asks your code
-mulebox away on --always               # until you turn it off, after restarts too
+mulebox away on --vps vps-1             # the VPS's ssh name, given once; starts the relay. On a node
+                                        # that is not always connected: 12 hours, with your code
+mulebox away on --for 3h                # for a time, 7 days at most; ends always connected too
+mulebox away on --always                # until you turn it off, after restarts too
 mulebox away status                     # on or off, until when, the relay, and whether the
                                         # gateway reached it (--json)
 mulebox away off                        # both off now, no code (the relay stays on
                                         # for nodes in other places, if you let them in)
 ```
+
+The relay's VPS needs `relay install` of 1.79.0 or later, which writes the sudo rule that lets it switch
+with no password ([relay.md](relay.md), section 7).
 
 `away on` turns the gateway's lock on first (a wrong code changes nothing on the VPS), then gives
 the relay the same end time and starts it; a relay that will not start turns the gateway off
@@ -1215,8 +1221,8 @@ again. Both end by themselves at that time, but the relay runs on while nodes in
 other places are let in. Each switch is in the dashboard's settings history.
 `on` and `status` reach the node over your own ssh, so they work at home only. From away, `away
 off` still stops the relay, which ends every remote session at once, and passes (exit 0, `"gateway":
-"not reached"` in `--json`): it says the node's lock could not be reached and ends at its time, or
-with `away off` at home. The gateway's lock alone, on the node:
+"not reached"` in `--json`): it says the node's lock could not be reached, and that it ends at its time or
+with `away off` at home. To start the relay from away, `mulebox dashboard open --relay`. The gateway's lock alone, on the node:
 
 ```
 mulebox remote-gateway away on --for 12h   # 12h if left out, 7 days at most; --always until turned off
@@ -1326,9 +1332,7 @@ serving its ports 80 and 443. [relay.md](relay.md) is the whole procedure, writt
 follow it: what to ask the user, `mulebox relay plan` (read-only: every change, with the full text
 of every file), `mulebox relay install` (the owner's yes; all put back if a step fails),
 `mulebox relay check` (DNS, HTTPS, the 404s, and the relay's own side), DNS and Cloudflare's
-settings, and undo for nginx and for Caddy. The gateway's side is above (The gateway's service).
-On a paired dev machine, job commands go through the relay by themselves when the node does not
-answer at home (Using it from away, above).
+settings, upgrading it, and undo for nginx and for Caddy.
 
 ## Security model
 
@@ -1381,6 +1385,9 @@ mulebox is for one owner and the projects that owner trusts. It is not a sandbox
   from the machine's GitHub runners included.
 
 ## Upgrade
+
+With remote access, the relay's VPS goes first: [Upgrade a setup you have](away.md#upgrade-a-setup-you-have)
+has the whole order.
 
 Update the dev machine's own client to the newest release on PyPI, with the tool that installed it
 (`uv tool upgrade mulebox` or `pipx upgrade mulebox`; from a clone, `git pull` and the same

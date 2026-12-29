@@ -51,8 +51,8 @@ tray off` does.
 Off until `mulebox tray notify on`; `mulebox tray notify off` turns them off again. You get one for
 each failed job sent from this dev machine and one for each question an agent asks you, never twice,
 and none for what waited before you turned them on or what you already saw in the menu. A click opens
-the job's page and marks it seen. More than three at once are said as one. Away from home a click opens
-nothing, as the dashboard is only served at home. The icon has to be in the bar: with no tray, or with
+the job's page and marks it seen. More than three at once are said as one. Away from home the click opens
+the page from this machine itself, [through the relay](away.md#the-dashboard-from-away). The icon has to be in the bar: with no tray, or with
 the icon hidden, nothing is asked and nothing is told. What came of "Cancel a job" is always told, on or
 off, as it answers your click. On a Mac there are none yet.
 

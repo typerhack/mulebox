@@ -1,159 +1,216 @@
 # Away from home
 
-At home your dev machine reaches the node over ssh. Away, the same commands go through a relay on
-a VPS you already have, by themselves, when the node does not answer at home. The relay only
-joins connections and moves bytes it cannot read: every message is encrypted end to end between
-your dev machine and the node, with keys made at pairing. SSH never leaves your network, and
-nothing listens for the internet at home: the node connects out to the relay, and only while
-remote access is on or you let [nodes in other places](install.md#a-node-in-another-place) in.
+At home your dev machine reaches the node over ssh. Away from home the same commands go through a
+relay, a small program on a VPS you already have. They change over by themselves when the node does
+not answer at home. SSH never leaves your network, and nothing at home listens for the internet: the
+node connects out to the relay.
 
-Once, in this order ([install.md, Remote access, in order](install.md#remote-access-in-order)
-has every step, with who does it):
+The relay only joins connections and moves bytes it cannot read. [What the relay can
+see](#what-the-relay-can-see) says what that leaves it.
 
-1. **The relay, on your VPS**, behind the nginx or Caddy already there, or [another web server](relay.md#which-setup-do-you-have). `mulebox relay plan`
-   shows every change first; `mulebox relay install` makes them, and puts all back if a step
-   fails; `mulebox relay check m.example.com --vps vps-1` checks it from outside. Then a home
-   token for your node, shown once: `sudo mulebox relay home add home`. An agent can follow
-   [relay.md](relay.md) from nothing; the sudo steps and DNS are yours.
-2. **The node's gateway.** `mulebox setup <node>` puts it in place; one sudo step gives it a user
-   of its own and the 2FA secret for your authenticator app, and another its service with the
-   relay's address and the home token.
-3. **Pair each dev machine, at home**: `mulebox remote pair`, with a code from your authenticator
-   app. Pairing goes over the ssh you already trust, never through the relay.
+You need a VPS with a web server on it, a node that already runs your jobs, and an authenticator app on
+your phone. This page has the usual case, one relay. [More than one](#more-than-one-relay) comes last.
 
-Or let your agent run `mulebox remote setup` for steps 2 and 3: it does what needs no root, puts
-the rest into one sudo line for you to run on the node (where you type the relay's token and scan
-the 2FA code), then pairs with one code from your app.
+## Set it up, once
 
-Then, for one trip or for good:
+Do this at home, in this order.
+
+1. **Put the relay on your VPS.** `mulebox relay plan` there shows every change first, and
+   `mulebox relay install` makes them. Then `sudo mulebox relay home add home` prints a line for your
+   node, once: keep it for the next step. [relay.md](relay.md) has each command, and what to do for
+   [another web server or none](relay.md#which-setup-do-you-have).
+2. **Set up the node.** On the dev machine, `mulebox remote setup` does what needs no root and gives you
+   one sudo line for the rest. Run that line at the node's own terminal. It asks for the line of step 1
+   and shows a QR code for your authenticator app.
+3. **Pair the dev machine.** `mulebox remote setup --code <code>`, with a code from the app. Every other
+   dev machine is paired with `mulebox remote pair`, at home too.
+4. **Start the relay.** `mulebox away on --vps vps-1`, with the VPS's ssh name, which is asked for only
+   this once.
+
+Your agent can do most of it: steps 1 and 2 read and check by themselves, and the sudo lines, DNS and
+codes are yours. [install.md](install.md#remote-access-in-order) has every step on its own, by hand,
+with who does it.
+
+A node is **always connected** from its first relay on: it keeps its line to the relay open until you
+turn it off. If you would rather open it for each trip, `mulebox away off` now and
+`mulebox away on --for 12h` before you leave.
+
+## Away
 
 ```sh
-mulebox away on --always --vps vps-1    # at home, with a 2FA code: on until you turn it off
-mulebox away on --for 12h --vps vps-1   # or for a time
-mulebox check                           # away: as at home, through the relay
-mulebox dashboard open                  # away: the dashboard, served by this machine to itself
-mulebox away off                        # back home, or whenever in doubt; no code
+mulebox doctor              # what works from here, what to allow first
+mulebox check               # as at home, through the relay; it says so
+mulebox dashboard open      # the dashboard, served by this machine to itself
+mulebox remote status       # what is allowed, which relay is in use
 ```
+
+These work from away:
+
+- **Your own jobs.** `check`, `run`, `wait`, `status`, `logs`, `cancel` and `fetch`. Uploads and
+  downloads go on after a dropped connection, as fast as the node's own upload allows. When the network
+  changes under a command that waits, it finds its way again, home first.
+- **Reading.** The queue, history and machines, for the projects this machine may use.
+- **[The dashboard](#the-dashboard-from-away)**, and [upgrading the node](#upgrade-the-node-from-away).
+
+These work only at home:
+
+- **Steering.** Moving, pausing and boosting jobs, `hold`, settings, storage and statistics.
+- **Pairing**, and opening the node's lock.
+- **Apple jobs.** Every job from away runs in a container [walled off from your home
+  network](#why-a-job-from-away-is-walled). A Mac has none for an Apple build.
+
+### What you allow
+
+A dev machine may use from away only the projects on its list. A project's compose jobs are allowed on
+their own, as they start more. Both ask a code from your app; taking either back asks none.
+
+At home, `mulebox remote projects` does it, or the dashboard under Remote access, Devices. Away, there are
+two ways:
+
+- **A question with a link.** A job you have not allowed is not just refused. The agent gives you one
+  question and a command, `mulebox dashboard open --ask <id>`. It opens a page with that question alone.
+  Type a code and press **Allow**, and the job that waited starts by itself. It waits 10 minutes. The
+  question stands for 7 days, and **Not now** refuses the same for 7 days. `mulebox remote ask` asks
+  before a job is sent.
+- **The Remote access page** of the dashboard you opened away.
+
+What you allowed from away is shown on the node's dashboard until you have seen it, with **Take back**.
+
+![A question about a project, with a field for the code, Allow and Not now](images/question-dark.png)
+
+### The dashboard from away
+
+`mulebox dashboard open`, or "Open the dashboard" in the icon's menu, works away from home too. Your
+dev machine serves the page to itself, on an address only it can reach. The node's facts come through
+the relay encrypted, and the VPS never has the page.
+
+It shows the queue, live logs, the machines with their graphs, and the history, for this machine's
+projects. You can cancel the jobs you sent from this machine. The page's server ends by itself 15
+minutes after the last page closed.
+
+Its **Remote access** page shows what this machine may do and allows more. It also revokes another dev
+machine you lost, with a code. Revoking this one, or shutting the node's lock, asks none.
+
+![Remote access on a dev machine away from home: the relay's switch, what is allowed, and the other devices](images/away-remote-dark.png)
+
+### Upgrade the node from away
+
+`mulebox remote upgrade <version> --code -` has the node upgrade itself to a released version, with one
+code. The node downloads it from GitHub and installs it only if the owner's signature on the release matches and
+the version is newer than its own. It waits for running jobs, and puts the version before back if the
+new one does not hold for its first minute. The node is silent while its services restart; `--follow <job>`
+comes back to it. [install.md](install.md#upgrading-the-node-from-away) has the rest.
 
 ## Always connected, and the relay's switch
 
-Two things must be on: the node's own lock (its gateway) and the relay on the VPS. Each has its place:
+Two things must be on: the **node's lock**, which the commands call away mode, and the **relay** on the
+VPS. Each has its place:
 
 | Where | What it switches | Code |
 | --- | --- | --- |
-| The node's dashboard, at home: Remote access | the node's lock, for a time or until you turn it off; adds, renames and removes relays, and says who uses which | to turn on; never to turn off |
-| `mulebox dashboard open --relay` on a dev machine, or "Relay" in the icon's menu | the relay on the VPS, over your own ssh, at home and away, also while the relay is off; at home the lock with it | only at home, for the lock |
-| `mulebox away on`, `off`, at home | both | to turn on |
-| `sudo mulebox relay on`, `off` on the VPS | the relay | none |
+| `mulebox away on` and `off`, at home | both | to turn on, unless the lock is open already |
+| The node's dashboard, Remote access, at home | the node's lock, for a time or until you turn it off | to turn on |
+| `mulebox dashboard open --relay` on a dev machine, or "Relay" in the icon's menu | the relay, at home and away, also while it is off; at home the lock with it | only for the lock |
+| `sudo mulebox relay on` and `off`, on the VPS | the relay | none |
 
-**Always connected** ("Until I turn it off", `--always`) keeps the node's line to the relay open, after a restart of
-the node or the VPS too. Your commands still try your home network first. What it gives up: the
-node's lock no longer ends by itself, so what keeps others out is each dev machine's certificate, its list of projects
-and the walls around its jobs. The relay itself is then stopped only from a dev machine or over ssh to the VPS. A node starts always connected
-when its first relay is set; one that had a relay before this keeps what it had, and the page offers it once.
+Turning off never asks a code. When in doubt, `mulebox away off`: at home it shuts both, and away it
+stops the relay, which ends every remote session at once.
 
-Turning on from the node's dashboard asks the relay first, so no code is spent on one that is off. If the node's line does not come
-within 20 seconds the lock goes back to what it was, and the page says which step failed. The node cannot start the
-relay, as it has no way into the VPS; a dev machine can. The page also says when the relay stops before the node's lock does.
+![The relay's switch on a dev machine: the relay is off, with how long to run it and Start the relay](images/relay-switch-dark.png)
 
-The home token is typed on that page only when nobody on the network can read it: over HTTPS, or opened with `mulebox dashboard open`,
-which goes through ssh. A page that came over plain HTTP says so in place of the field, and names the node's own terminal as the other way.
-When turning on fails, the lock goes back to what it was, but never from shut to open; the page then says how it stands.
+- **Always connected** (`--always`, or "Until I turn it off") lasts through a restart of the node or the
+  VPS. What you give up: the lock no longer ends by itself. What then keeps others out is each
+  machine's certificate, its list of projects and the wall around its jobs. A node that had a relay
+  before 1.218 keeps the times it had; its page offers this once.
+- **For a time** (`--for 12h`, 7 days at most) ends both by themselves. On a node that is always
+  connected it puts an end to that too.
+- **The relay stopped, and you are away.** `mulebox dashboard open` then opens on the relay's switch.
+  Starting it needs this machine's own ssh login to the VPS, and no code. The node is back in about a
+  minute, if its lock was left open.
+- **The lock shut, and you are away.** Only home opens it. So "Shut the lock too", beside Stop, means no
+  way back until then.
+- **The node cannot start the relay**, as it has no way into the VPS. Its dashboard asks the relay
+  before it takes your code. If the node does not connect within 20 seconds, the lock goes back to what
+  it was and the page says which step failed.
 
-Stopping the relay from away cuts that page off too, with every other machine away and your nodes in other places. Start
-brings all back in about a minute, as the lock was left as it was, unless you ticked "Shut the lock too".
+Nodes [in other places](install.md#a-node-in-another-place) use the relay too. While you let them in,
+`mulebox away off` at home shuts your dev machines out and leaves the relay running for them.
 
-A pairing lasts 90 days at most, or 30 unused. Two weeks before, the dev machine says so with its commands from
-away and the node has a notice: pair again at home, with `mulebox remote pair`.
+**A pairing ends** after 30 days unused, or 90 in all. Two weeks before the 90 days, the dev machine
+says so with its commands, and the node's dashboard has a notice. Pair again at home, with
+`mulebox remote pair`.
+
+## What the relay can see
+
+Every message is encrypted from your dev machine to the node, with keys made when you paired. The
+relay, the web server in front of it, the VPS's owner and a CDN can see which machines connect, from
+which address, when and how much. They can delay or cut a connection. They cannot read a job, a log
+or a file, change one, or make one up. The relay keeps no traffic, and answers 404 to everything
+else.
+
+The node checks each request against the certificate of the machine that sent it, and writes it down:
+Remote access, Audit log. `mulebox remote revoke <name>` ends a lost machine's access at once, also in
+the middle of a transfer.
+
+**If somebody breaks into the VPS**, your jobs and files stay closed, and you may be told. The VPS
+holds a decoy, a token that none of your machines has. When anybody uses it, the node's dashboard has a
+notice with what to do. It is an alarm for one thing only: no notice does not mean that nobody was in.
+[relay.md](relay.md#a-decoy) has the steps, and how a relay installed earlier gets one.
+
+### Why a job from away is walled
+
+A stolen dev machine, or a copied key, could send a job from anywhere. So a job from away always runs
+in a container of its own. Its only way out is a proxy that reaches public addresses, never your home
+network, the router or the node's own services. A compose job runs behind the same wall, services
+included, and an image it builds is [built there too](install.md#builds-from-away).
+
+On Linux, Docker makes that wall. A Mac has no macOS containers, and Xcode and the simulators need the
+real machine. An Apple job runs as the node's user, with its files, its keychain and your home network
+in reach. That is why it stays at home.
+
+## Upgrade a setup you have
+
+Each part goes on working with the one before it, so nothing breaks half-way. Do it at home, in this
+order:
+
+1. **The VPS.** [Upgrade the relay](relay.md#upgrading-the-relay-the-user): the new mulebox, then install
+   again with the options you used. Never `relay home add` again: a new token cuts the node off.
+2. **The node.** On a dev machine, `uv tool upgrade mulebox` (or `pipx upgrade mulebox`), then
+   `mulebox setup build-1`. Setup sends the dev machine's own version, so that is upgraded first.
+3. **Every other dev machine**: the same two commands.
+
+Then, on the node's dashboard under Remote access, each with one code and only if you want it:
+**Keep always connected**, and **Watch for a break-in** in the relay's three dots, with the hash that
+step 1 ended with.
 
 ## More than one relay
 
-One relay on one VPS is one thing that can fail. A node can have up to 8, each on a VPS of its own, each with its own name, home token, time
-and switch; with one relay every page and command is as described above.
+One relay on one VPS is one thing that can fail. A node can have up to 8, each on a VPS of its own, with
+its own name, token, time and switch.
 
-1. Set the other relay up on its VPS as the first ([relay.md](relay.md)), and make a home token there.
-2. On the node's dashboard, Remote access, **Add a relay**: its address, the token, a name of your own (such as `studio`), how long, and your
-   code. At the node's terminal: `mulebox-gateway ... relay add --name studio --url wss://relay.example.net`.
-3. **Who uses it**, in a relay's three dots, or a machine on the Devices tab: each dev machine and each node in another place has its relay and, if
-   you like, a backup. Giving a machine a relay that is on asks your code; taking one away asks none.
-4. The machine asks for its new relay by itself once a day, and at once with `mulebox remote status` there, at home or away. A node in another
-   place asks by itself within a day.
+![Two relays on the node's dashboard, each with its name, how long it is on and its switch](images/remote-several-dark.png)
 
-At home nothing changes: the node's ssh is always tried first. Away a command goes by the machine's relay, and by its backup when that one is
-stopped or does not answer within 3 seconds. It stays there for 10 minutes and then tries its own again. `mulebox remote status` and this page say
-which is in use. A request that may have reached the node is never sent again by the other relay, and a refusal by the node (a code, a limit, a
-project) is the same by either, so the backup is not tried for it.
+1. Set the other relay up on its VPS like the first ([relay.md](relay.md)), and make a home token there.
+2. On the node's dashboard, Remote access, **Add a relay**: its address, the token, a name of your own
+   such as `studio`, how long, and your code.
+3. **Who uses it**, in a relay's three dots: each dev machine, and each node in another place, has its
+   relay and, if you like, a backup. Giving a machine a relay that is on asks your code; taking one away
+   asks none.
+4. On that machine, `mulebox remote status`. It fetches the new relay at once; without it, within a day.
+5. Give each relay's VPS once, for its switch: `mulebox away status --relay studio --vps vps-2`.
 
-- `mulebox away on` opens and starts the relay this machine uses, `--relay studio` another. It says the relay's address
-  beside its name before it asks your code, as the pages do: a name is changed with no code, and if the relay is at another address by then, nothing opens. `away off` closes them all, `--relay studio` that one alone.
-- `--vps` is given once for each relay: `mulebox away status --relay studio --vps vps-2`. A dev machine's own page then has a row for each,
-  with Start and Stop.
-- Shutting one relay's lock ends only what came by that relay. Shutting the lock from away shuts it at every relay that machine uses.
-- **Remove this relay** has the node leave it and forget its token at once, with no code. The machines that used it alone need another, and hear of
-  it at home. The relay on its VPS stays; [uninstall it there](relay.md#undo).
-- If the node cannot read one relay's files, that relay alone is shut, and the page says why: remove it and add it again.
-- No relay knows of another: each is told only the tokens of the machines that use it, and one relay's token is good for nothing at the next.
+At home nothing changes. Away, a command goes by the machine's own relay. When that is stopped, or
+silent for 3 seconds, it goes by the backup, stays there for 10 minutes and then tries its own again.
+Two things never go to the backup: a request that may have reached the node already, and one the node
+refused.
 
-## If somebody breaks into the VPS
-
-The relay reads nothing that passes, so your jobs and files stay closed. You may be told of it: the VPS holds a decoy, a token none of
-your machines has, and the node's dashboard has a notice when anybody uses it, with what to do. No notice proves nothing.
-[relay.md, A decoy](relay.md#a-decoy) has the steps, and how a relay installed earlier gets one.
-
-## What holds from away
-
-- **Your own jobs, nothing more.** On a paired dev machine, `check`, `run`, `wait`, `status`,
-  `logs`, `cancel` and `fetch` reach the node through the relay with nothing to change, and the
-  queue and history of its own projects can be read; uploads and downloads go on after a dropped
-  connection, as fast as the node's own upload allows. `fetch` brings only the files of jobs
-  that device sent. Steering the line, holds,
-  settings and the owner's commands stay at home.
-- **The dashboard, on your own machine.** `mulebox dashboard open`, or "Open the dashboard" in the icon's menu, opens
-  the live dashboard away from home too. Your dev machine serves the page to itself, on an address only it can reach, and the
-  node's facts come through the relay encrypted; the VPS never has the page. It shows the queue, live logs, the machines
-  with their graphs, and the history, all of this machine's projects alone, and cancels the jobs you sent from this machine. Its Remote access page
-  shows what this machine may do from away and, with one 2FA code each, allows it a project or a project's compose jobs, or revokes another
-  dev machine you lost; taking a permission back, revoking this machine and shutting the lock ask no code. The node checks
-  each code itself. Settings,
-  storage, statistics and steering the line stay at home. The relay's mark in the page's header says that you are away, and why
-  when the node does not answer. The page's server ends by itself 15 minutes after the last page closed.
-- **A question for you, with a link.** A job from away that you have not allowed (a project not on the machine's list, or
-  its compose jobs) is not just refused: the agent gives you one question and a command, `mulebox dashboard open --ask
-  <id>`. It opens a page with that question alone; you type a code from your authenticator app and press Allow, and the
-  job that waited, 10 minutes at most, starts by itself. Not now refuses the same for 7 days. The question also stands in
-  the notices, at home and away, under To answer. What you allowed from away is shown at home until you have seen it,
-  with Take back, which asks no code. `mulebox remote ask` asks before a job is sent.
-- **Upgrading the node.** `mulebox remote upgrade <version> --code -` has the node upgrade itself
-  to a released version, with one 2FA code: it downloads the release from GitHub, installs it only
-  if your signature on the release matches and the version is newer than the one it runs, waits
-  for running jobs, and keeps the 60-second trial that puts the version before back. The relay
-  carries only the request and its progress, never a file. A version that is not newer is refused
-  before any code is asked; one not signed yet is downloaded, refused before anything is
-  installed, and the node runs on as it was. The node is silent while its services restart;
-  `--follow <job>` comes back to an upgrade later. At home, `mulebox setup` upgrades as before
-  ([install.md](install.md#upgrading-the-node-from-away)).
-- **Projects you picked.** A device uses from away only the projects on its list (`mulebox remote
-  projects`, or the Remote access page, from away too); adding one asks your 2FA code once, taking one off asks none.
-- **Walled jobs.** A job sent from away always runs in a container of its own, walled off from your
-  home network: its only way out is a proxy of mulebox's that reaches public addresses, never your
-  LAN, router or the node's own services. A compose job runs from away walled the same way,
-  services included, for projects on its list that you allow (`mulebox remote projects
-  --compose-on` at home, or the Remote access page from anywhere, with a code); a service that builds its image is built in a builder of the job's
-  own, behind the same wall ([install.md](install.md#builds-from-away)); Apple jobs stay at home.
-- **Why Apple jobs stay at home.** The wall exists because a stolen dev machine, or a copied key,
-  could send a job from anywhere. On Linux, Docker gives that wall. A Mac cannot do the same for an
-  Apple build: there are no macOS containers, and Xcode and the simulators need the real Mac, so an
-  Apple job runs directly on it as the node's user, with its files, its keychain and your home
-  network in reach. Allowing that from away would turn a stolen device into a door into your home,
-  so Apple jobs run at home only. The relay would carry them like any other job; it is the job,
-  not the connection, that cannot be walled off ([install.md](install.md#the-gateways-service-remote-access-from-away)).
-- **Paired at home only**, over the SSH it already trusts, never through the relay, with a 2FA code
-  from your authenticator app. The trust root and the 2FA secret live on the node under a user of
-  their own, out of jobs' reach. A device's trust ends after 30 days unused or 90 in all, and
-  `mulebox remote revoke` ends it at once, mid-stream too.
-- **A relay that reads nothing**: it only joins connections and moves bytes wrapped in mulebox's
-  own mutual TLS, which it cannot read or change; it keeps no payload, and answers 404 to everything else ([docs/relay.md](relay.md)).
-- **A gateway that dials out**: on the node, the gateway runs as its own user and connects out to
-  the relay only while remote access is on or nodes in other places are let in; nothing listens for the internet. Each request is checked
-  against the device's certificate and written to an audit log, within limits you set
-  (`mulebox remote-gateway limits` on the node).
+- `mulebox away on` opens the relay this machine uses, and `--relay studio` another. It says the relay's
+  address beside its name before it asks your code, as a name can be changed without one. `away off` at home
+  closes them all; with `--relay studio`, that one alone.
+- Shutting one relay's lock ends only what came by it. Shutting the lock from away shuts it at every
+  relay that machine uses.
+- **Remove this relay** has the node forget it at once, with no code. A machine that used it alone needs
+  another, and hears of it at home. The relay on its VPS stays until you [uninstall it](relay.md#undo).
+- If the node cannot read one relay's files, that one alone is shut, and the page says why: remove it and
+  add it again.
+- No relay knows of another. A token of one is good for nothing at the next.

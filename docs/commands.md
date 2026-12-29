@@ -3,7 +3,11 @@
 `mulebox --help` shows the commands of most days, by what you want to do; `mulebox help all` every one, with
 those typed on a node or the VPS apart; `mulebox help <word>` one command, one part (`steer`, `away`) or whatever
 has that word; `mulebox <command> --help` its options. `<node>` is a node's ssh name, `<id>` a job's id, which every job gets and every
-command prints. The ones you and your agents use:
+command prints.
+
+![mulebox --help: the commands of most days under Run jobs, Follow them, Steer the line, Machines, Away from home and Help](images/help-dark.png)
+
+The ones you and your agents use:
 
 ## Run jobs
 
@@ -53,6 +57,8 @@ command prints. The ones you and your agents use:
 | `mulebox history` | finished jobs, newest first, each with its kind: this project's unless `--all`, with `--result`, `--job`, `--search`, `--kind` (gate, related, ordinary, ci, upgrade, hold, or job for every agent job), `--period` (today, yesterday, 7d, 30d, first saying the count) and `--json`; a node too old for `--kind` gate, related, ordinary, upgrade or hold, or for `--period`, is said so with no rows (exit 1) |
 | `mulebox usage` | the peak cores and memory each job really used, and a size that fits it |
 
+![mulebox status with no job, on a dev machine: mulebox is on, what runs here, the node with what runs and waits, and the relay](images/status-dark.png)
+
 ## Steer the line
 
 | Command | What it does |
@@ -92,6 +98,7 @@ command prints. The ones you and your agents use:
 | `mulebox device add`, `list`, `remove` | mulebox's own key on this dev machine, made by `setup`; `remove` cuts it off |
 | `mulebox dashboard open` | the dashboard in your browser: at home through an ssh tunnel, away from it through the relay, served by this machine to itself ([away](away.md)) |
 | `mulebox dashboard open --relay` | this dev machine's own page at the relay's switch: start or stop the relay on its VPS, also while the node cannot be reached ([away](away.md#always-connected-and-the-relays-switch)) |
+| `mulebox dashboard open --ask <id>` | the page with one question alone: a permission a job from away lacks. The job's command names it ([away](away.md#what-you-allow)) |
 | `mulebox dashboard password`, `firewall`, `cert` | on the node: sign-in, firewall and HTTPS for `lan` mode; `password --remove` asks for none any more |
 | `mulebox dashboard password --ask "<why>"`, `--asked` | from a dev machine, for agents: ask the owner to set the password on the dashboard, and what came of it |
 | `mulebox runner register`, `unregister` | add or remove a GitHub Actions runner; `--isolated` for a fresh container per job |
@@ -105,7 +112,7 @@ command prints. The ones you and your agents use:
 
 ## Remote access
 
-See [Away from home](away.md) for setup.
+[Away from home](away.md) says how to set it up. On the VPS, `sudo mulebox` works once the relay is installed.
 
 | Command | What it does |
 | --- | --- |
@@ -116,10 +123,11 @@ See [Away from home](away.md) for setup.
 | `mulebox remote nodes on`, `off`, `status` | let your nodes in other places in through the relay, or not, apart from away mode |
 | `mulebox remote ask [PROJECT] [--compose]` | from away: the question your user answers to allow a project, or its compose jobs, and the command that opens it (`--json`) |
 | `mulebox remote upgrade <version> --code -` | from away: the node upgrades itself to a signed release when idle (`--node`, `--detach`, `--follow <job>`, `--json`) |
-| `mulebox away on`, `off`, `status` | at home, from the dev machine: remote access on for a time or, with `--always`, until you turn it off (the node's gateway and the relay together, with your 2FA code), off at once (no code), and where it stands; with several relays `--relay <name>` is that one alone, its address said before the code is asked ([more than one](away.md#more-than-one-relay)) |
+| `mulebox away on`, `off`, `status` | from the dev machine, at home: remote access on for a time (`--for 12h`) or until you turn it off (`--always`), the node's gateway and the relay together, with your 2FA code; off at once, with none (away it stops the relay alone); and where it stands; with several relays `--relay <name>` is that one alone, its address said before the code is asked ([more than one](away.md#more-than-one-relay)) |
 | `mulebox remote-gateway away on`, `off`, `status`, `nodes`, `limits` | on the node: the gateway's lock alone, for dev machines or for nodes in other places, and the limits per device; turning it on or raising a limit asks your 2FA code |
 | `mulebox relay plan`, `install`, `check`, `uninstall` | on your VPS: every change before it is made, then the relay behind its nginx or Caddy; check it end to end ([docs/relay.md](relay.md)) |
-| `mulebox relay on`, `off`, `status`, `home` | on your VPS, with `sudo`: switch the relay by hand (`on --for 3h`: it stops by itself), see who is connected, add, list or remove a home's token |
+| `mulebox relay on`, `off`, `status` | on your VPS, on and off with `sudo`: switch the relay by hand (`on --for 3h`: it stops by itself), and see who is connected |
+| `mulebox relay home add`, `list`, `remove` | on your VPS, with `sudo`: the line that lets a node in at the relay, shown once; which nodes it lets in; and shut one out |
 | `mulebox relay cloudflare-ips` | on your VPS: bring Cloudflare's address list up to date |
 
 The rest of `mulebox --help` (`rpc`, `worker`, `coordinator`, `runner-hook` and others) is what

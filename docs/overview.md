@@ -65,3 +65,4 @@ to collect the result. Two agents checking the same files can share a running jo
 - [Set up a coding agent](how-it-works.md#for-coding-agents)
 - [Configure jobs in .mulebox.yml](agents.md#2-setting-up-a-project-muleboxyml)
 - [Add GitHub Actions runners](install.md#github-runners)
+- [Use your nodes away from home](away.md)

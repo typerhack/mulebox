@@ -403,14 +403,10 @@ From the CLI or the dashboard:
   `mulebox doctor` and `mulebox status` say it too, so a failed download is not taken for a bug.
 - **On your own machines**: jobs travel over ssh to machines you own, or through a relay on your
   own VPS; no cloud service, no port open to the internet.
-- **Walled jobs from away, builds included**: a job sent from away runs in a container whose only
-  way out is mulebox's proxy to public addresses; a compose project's services are walled the same
-  way, for projects you allow, and a service with `build:` is built in a builder of the job's own
-  behind the same wall, never by the node's Docker ([install.md](install.md#builds-from-away)).
-- **Upgrade the node from away**: `mulebox remote upgrade <version> --code -` asks the node, through
-  the relay and with one 2FA code, to upgrade itself to a release; it downloads it from GitHub,
-  installs it only when your signature matches and the version is newer, when no job runs, with
-  the trial that puts the version before back ([away.md](away.md)).
+- **Off and on**: `mulebox off` stops all of mulebox on a machine to spare its resources, after the
+  running jobs ended, and it stays off over a restart. `mulebox on` brings back what was on. `mulebox
+  status` with no job says what runs on this machine and what it uses
+  ([install.md](install.md#turn-mulebox-off-and-on)).
 - **A key of its own**: `mulebox setup` gives the dev machine a key for mulebox alone, limited on
   the node to mulebox's own requests and the dashboard's port: no shell, no other port, no owner
   settings. Your own ssh key and config stay as they are and are used only for setup, upgrades
@@ -425,3 +421,28 @@ From the CLI or the dashboard:
   for links and mounts. Jobs run under systemd with limits on Linux, in a process group of their
   own on a Mac, and nothing is left behind.
 - **Old logs go by themselves** after 30 days; job records stay.
+
+## Away from home
+
+- **The same commands**: when the node does not answer at home, a command goes through the relay by itself,
+  and changes back when it does. A network that drops or changes under a command that waits does not
+  stop it. ([away.md](away.md))
+- **On for good, or for a time**: a node stays connected to the relay until you turn it off, or for the hours
+  you say. You turn it on with a 2FA code and off without one.
+- **The dashboard comes along**: your dev machine serves it to itself. It shows this machine's projects, and
+  what the machine may do from away. When the relay is off, its switch is the first thing you see.
+- **Asked, not just refused**: a job from away that you have not allowed becomes one question with a link. You
+  type a code, and the job that waited starts.
+- **Walled jobs from away, builds included**: a job sent from away runs in a container whose only
+  way out is mulebox's proxy to public addresses; a compose project's services are walled the same
+  way, for projects you allow, and a service with `build:` is built in a builder of the job's own
+  behind the same wall, never by the node's Docker ([install.md](install.md#builds-from-away)).
+- **Upgrade the node from away**: `mulebox remote upgrade <version> --code -` asks the node, through
+  the relay and with one 2FA code, to upgrade itself to a release; it downloads it from GitHub,
+  installs it only when your signature matches and the version is newer, when no job runs, with
+  the trial that puts the version before back ([away.md](away.md#upgrade-the-node-from-away)).
+- **More than one relay**: a node can have several, each on a VPS of its own, and each machine a backup that takes
+  over by itself ([away.md](away.md#more-than-one-relay)).
+- **An alarm for the VPS**: a token that none of your machines has lies on the relay's VPS. If anybody uses
+  it, your dashboard tells you. No alarm does not mean that nobody was in
+  ([relay.md](relay.md#a-decoy)).

@@ -1,4 +1,4 @@
-# The dashboard's password, 2FA and the icon
+# The dashboard's password, 2FA, off and on, and the icon
 
 ## The dashboard's password
 
@@ -17,6 +17,14 @@
   - `mulebox 2fa setup --on-page` ends in the dashboard's Settings, 2FA.
 - Run by you, it changes nothing and gives the one sudo line for them.
 - Never ask for the QR code, its secret or the one-time key.
+
+## mulebox off and on
+
+- `mulebox status`, with no job, is yours to run: whether mulebox is on here and on the node, and what runs.
+- `mulebox off [<node>] --reason "<why>"` and `mulebox on [<node>]`: only when the user asks for that very
+  thing, never to fix or free something. A node lets its running jobs end first; `--now` interrupts them, so
+  name that before you use it.
+- `dev.off`: ask the user, or run the project's own checks directly. `node.off`: only the user turns it on.
 
 ## The icon in the desktop's bar
 

@@ -1,16 +1,15 @@
 # A relay on a VPS
 
-Remote access goes through a relay on a VPS you already have, on port 443 (design.md, Remote
-access through a relay). This page is the order to set it up in, written so an agent can follow
-it from nothing and a person can check what it did. Examples use the relay's name
-`m.example.com`, the VPS's ssh name `vps-1`, its address `203.0.113.7` and the user `alice`.
+Remote access goes through a relay on a VPS you already have, on port 443. This page sets the relay up, in
+order. An agent can follow it from nothing, and a person can check what it did. The examples use the relay's
+name `m.example.com`, the VPS's ssh name `vps-1`, its address `203.0.113.7` and the user `alice`.
 
-The relay is one of three parts. The coordinator's gateway connects out to it while away mode is
-on (install.md, The gateway's service), and a paired dev machine's commands go through it by
-themselves when the node does not answer at home (install.md, Using it from away). Installing the
-relay changes nothing for mulebox at home. This page is steps 1 and 2 of the whole path;
-[install.md, Remote access, in order](install.md#remote-access-in-order) has the rest, on the node
-and the dev machine.
+The relay is the first of three parts. The node connects out to it, and a paired dev machine goes through it
+when the node does not answer at home. Installing it changes nothing for mulebox at home. The other two
+parts come after it: [away.md](away.md#set-it-up-once) has the short path, and [install.md, Remote access, in
+order](install.md#remote-access-in-order) every step.
+
+A relay you have already is brought up to date with [Upgrading the relay](#upgrading-the-relay-the-user).
 
 ## What runs where
 
@@ -18,7 +17,7 @@ and the dev machine.
 | --- | --- | --- |
 | The VPS | `mulebox-relay`, a service under a system user of its own, or its image in Docker (In Docker, below), on `127.0.0.1:8478` only | joins a dev machine's connection to its home's coordinator, moves the bytes |
 | The VPS | one site for the relay's name in the web server already there, nginx or Caddy | HTTPS on 443; the relay's one address passed to it, all else a 404 |
-| The coordinator's node | `mulebox-gateway` (paired devices, keys, 2FA) | connects out to the relay while away mode is on |
+| The coordinator's node | `mulebox-gateway` (paired devices, keys, 2FA) | connects out to the relay while remote access is on |
 | The dev machine | `mulebox-link` | connects to the relay away from home |
 
 What protects remote access is mulebox's own mutual TLS inside, end to end between the dev machine
@@ -31,8 +30,8 @@ hop to the VPS.
 The relay keeps on disk only each home's token hash (`/var/lib/mulebox-relay/homes.json`, mode
 0600). Install puts a decoy beside it, which the relay never reads ([A decoy](#a-decoy)). Device token hashes, which the coordinator lists, and live connections are in memory only.
 Its log (`journalctl -u mulebox-relay`) has which home and device connected, from which address,
-how many bytes and for how long, never a byte of what passed. It is **off** unless switched on:
-installed, it is not started, and it does not start at boot.
+how many bytes and for how long, never a byte of what passed. It is **off** until somebody switches it on:
+install does not start it.
 
 ## Which setup do you have
 
@@ -56,7 +55,8 @@ machine, with the node's facts brought through the relay ([away.md](away.md)).
 | `mulebox relay check`, `check --vps`, `status` | an agent, alone | no |
 | `mulebox relay home list` | read-only, but the homes file is root's: the owner, or an agent with the owner's yes | yes |
 | `mulebox away off` (from the dev machine) | an agent, alone: it only lowers exposure | no |
-| `mulebox away on`, `away status` (from the dev machine, at home) | on: the owner, or an agent with the owner's code; status: an agent, alone | no |
+| `mulebox away on`, `away status` (from the dev machine, at home) | on: the owner, or an agent with the owner's yes and code; status: an agent, alone | no |
+| `mulebox dashboard open --relay` (from the dev machine, at home or away) | the owner: its page starts and stops the relay | no |
 | `mulebox relay off` | it only lowers exposure, but needs sudo: an agent uses `mulebox away off` instead | yes |
 | `install`, `uninstall`, `on`, `home add|remove`, `cloudflare-ips` | the owner, or an agent with the owner's yes | yes |
 | DNS records and Cloudflare's settings | the owner only | - |
@@ -227,51 +227,85 @@ loopback or of Cloudflare means the real address is lost. Every failure has its 
 `--json` gives `{"ok", "checks": [...]}`. The relay is off after install, so its own path is
 checked only once the user switched it on.
 
-## 7. On and off, and the homes (the user)
+## 7. The home's token, and the switch (the user)
 
 ```
-sudo mulebox relay home add home    # your coordinator's token, shown once
+sudo mulebox relay home add home    # the line for your node, shown once
 mulebox relay status                # installed, on or off, homes connected (--json)
 sudo mulebox relay on               # start it, until switched off
 sudo mulebox relay on --for 3h      # start it; it stops by itself (30m, 3h, 2d; at most 7d)
 sudo mulebox relay off              # stop it: all remote access ends at once
 ```
 
-`sudo mulebox` works as install links your mulebox at `/usr/local/bin/mulebox`, where sudo looks; before
+`sudo mulebox` works because install links your mulebox at `/usr/local/bin/mulebox`, where sudo looks. Before
 the first install, or where your sudo leaves that folder out, it is `sudo "$(command -v mulebox)"`.
 Install never replaces another program at that path (it says so, and leaves it), and uninstall takes away
-only its own link. The relay lets a dev machine in only while the node's away mode is on too.
+only its own link.
 
-Day to day the owner switches it from the dev machine with `mulebox away on|off` or on its page (install.md,
-The gateway's service), with no password: install writes `/etc/sudoers.d/mulebox-relay` for the
-user who ran sudo (or `--owner <user>`), checked by `visudo -c`, which allows exactly
+**The token.** A home is one coordinator. `relay home add` shows its line (`mbh1_...`) once, and the relay
+keeps only the hash. Take the whole line: after the second `_` it has the hash of this VPS's
+[decoy](#a-decoy). A node whose mulebox is older than 1.220 refuses that line; upgrade it, or give it the part before
+the second `_`. The line goes to the node, where `mulebox remote setup`'s sudo line asks for it, or to the
+node's dashboard, Remote access, **Add a relay**. Keep it secret, and never put it on a command line. It
+lets the node in at the relay and gives no right in mulebox.
+
+`relay home list` shows the homes. `relay home remove <home>` stops a token at its next connection, and `relay
+home add <home> --replace` gives a new one, which cuts the node off until it is set there.
+
+**The switch.** Day to day you do not come here: `mulebox away on` and `off` on the dev machine, or its own page
+(`mulebox dashboard open --relay`), switch the relay with no password
+([away.md](away.md#always-connected-and-the-relays-switch)). The last one given counts:
+
+- `away on --for 12h` stops the relay when away mode ends; `--always` runs it until it is stopped, and starts
+  it again when the VPS does.
+- `relay on` here runs it until it is switched off, or to the end of its `--for`. It lets a dev machine in only
+  while the node's own lock is open too.
+- While [nodes in other places](install.md#a-node-in-another-place) use it (`mulebox remote nodes on`), no end time
+  stops it: `--for` is refused and `mulebox away off` leaves it running. `relay off` here stops it for
+  all, also at the next start of the VPS.
+
+**What makes the switch work.** Install writes `/etc/sudoers.d/mulebox-relay` for the user who ran sudo (or
+`--owner <user>`), checked by `visudo -c`. It allows exactly
 `systemctl start|stop|enable|disable mulebox-relay.service` and `mulebox-relay --state
 /var/lib/mulebox-relay until` (as the relay's user: the time it stops by itself, or `nodes on|off`,
-on stdin) and nothing else. Every program
-in it belongs to root; mulebox itself, in the owner's home, is not one, as a rule for it would be
-root for anyone with the owner's user. Started by hand with `relay on`, the relay runs until
-switched off, or to the end of its `--for`; started by `away on --for`, it stops by itself when away mode ends, and by
-`away on --always` it runs until it is stopped and starts again when the VPS does. A dev machine's own page switches it the same way
-(`mulebox dashboard open --relay`, [away.md](away.md#always-connected-and-the-relays-switch)); `until` then takes `no end` too, which an
-older relay refuses: run `relay install` again.
-The last one given counts. While nodes in other places keep it on, `--for` is refused, as no end would hold. Uninstall removes the
-rule. A relay installed before 1.79.0 gets it from `relay install` again.
+on stdin) and nothing else. Every program in it belongs to root. mulebox itself, in the owner's home, is not
+one, as a rule for it would be root for anyone with the owner's user. Uninstall removes the rule. A relay
+installed by an older mulebox may not know all of it: run `relay install` again.
 
-`mulebox remote nodes on|off` (from 1.164.0, for nodes in other places) switches
-the relay to run all the time: no end time stops it, and it starts when the VPS does. `mulebox away
-off` then leaves it running. `relay off` here stops it for all, also at the next start of the VPS;
-`relay status --json` says `at_boot`. A relay installed before 1.164.0 needs `relay install` again.
+**A second relay**, on another VPS, is installed the same way, with a token of its own. On the node it is added
+beside the first ([More than one relay](away.md#more-than-one-relay)). Neither relay knows of the other.
 
-A home is one coordinator; its token (`mbh1_...`) is shown once and kept nowhere but its hash. Take the whole line: after a second `_`
-it has the hash of this VPS's [decoy](#a-decoy). A node whose mulebox is older refuses that line; give it the part before the second `_`. It
-is for the coordinator's gateway: give it to `mulebox-gateway ... relay set --url
-wss://m.example.com` on the node (install.md, The gateway's service), where it is asked at the
-terminal, never on a command line. Keep it secret.
-A second relay, on another VPS, is installed the same way, with a home token of its own: on the node it is added, not set
-([More than one relay](away.md#more-than-one-relay)). Neither relay knows of the other, and a token of one is refused at the other.
-`relay home list` shows the homes, `relay home remove <home>` stops its token at its next
-connection, and `relay home add <home> --replace` gives it a new one. A token admits to the relay
-only and gives no right in mulebox.
+## 8. What the agent reports
+
+The plan it showed and its digest, whether install passed (or the error, which says that all was
+put back), the output of `mulebox relay check m.example.com --vps vps-1`, what the user still has
+to do (DNS, Cloudflare's mode, the home's token), and that the relay stays off until switched on.
+
+Next, on the node and the dev machine: [install.md, Remote access, in
+order](install.md#remote-access-in-order), from step 3.
+
+## Upgrading the relay (the user)
+
+The relay goes first, then the node, then the dev machines ([Upgrade a setup you
+have](away.md#upgrade-a-setup-you-have)). An older node goes on working through a newer relay.
+
+On the VPS, as the user who installed mulebox there: the new mulebox, then install again with the
+options of the first install, which `/etc/mulebox-relay/installed.json` keeps (readable by all),
+and the certificate install kept in `/etc/mulebox-relay/tls/` (root's alone, so plan leaves its
+check to install):
+
+```
+uv tool install --force mulebox==<version>
+ARGS=$(python3 -c 'import json,shlex; r=json.load(open("/etc/mulebox-relay/installed.json")); a=["--name",r["name"],"--web-server",r["web"],"--cdn",r.get("cdn") or "none","--port",str(r["port"])]+(["--docker"] if r.get("docker") else []); t="/etc/mulebox-relay/tls/"+r["name"]; a+=["--cert",t+".crt","--key",t+".key"] if r.get("certificate")=="given" else []; print(" ".join(map(shlex.quote,a)))')
+eval ~/.local/bin/mulebox relay plan $ARGS
+eval sudo ~/.local/bin/mulebox relay install $ARGS
+```
+
+Install changes only what differs: the program, the sudo rule, the site. It keeps the homes and
+their tokens; never run `relay home add` for a coordinator that is already set, as a new token
+cuts it off until it is set on the node again. A relay that was on is restarted with the new
+program, so remote sessions drop once; one that was off stays off. It ends with the hash of the
+[decoy](#a-decoy) for each home, which a node set up before 1.220 is given once.
 
 ## A decoy
 
@@ -309,15 +343,6 @@ alarm, not a guard: keep the VPS up to date all the same.
 It never stops or locks anything by itself, as whoever holds the VPS could then shut you out with it. Trying the token yourself, or a
 backup tool that does, raises the notice as well: **Seen** puts it away until it is used again. Each home has a token of its own, which goes with
 `relay home remove`; `uninstall --purge` removes the file.
-
-## 8. What the agent reports
-
-The plan it showed and its digest, whether install passed (or the error, which says that all was
-put back), the output of `mulebox relay check m.example.com --vps vps-1`, what the user still has
-to do (DNS, Cloudflare's mode, `relay on`), and that the relay stays off until switched on.
-
-Next, on the node and the dev machine: [install.md, Remote access, in
-order](install.md#remote-access-in-order), from step 3.
 
 ## Another web server
 
@@ -370,7 +395,7 @@ switched on, as the program does, and a VPS that restarts leaves it off. The con
 - keeps the homes in one named volume, `mulebox-relay`, at `/var/lib/mulebox-relay`;
 - reads `/etc/mulebox-relay/relay.json` read-only, and writes its status to `/run/mulebox-relay/`;
 - is removed when it stops (`--rm`); systemd restarts it after a failure (`Restart=on-failure`),
-  and it stays stopped when away mode's time ends.
+  and it stays stopped when its time ends.
 
 `mulebox relay home add|list|remove` runs the image on the volume with no network, whether the
 relay is on or off. `mulebox away on` sets away mode's end the same way, through the sudo rule,
@@ -386,25 +411,6 @@ running, or a mulebox version with no image, is `relay.docker`.
 
 Uninstall stops it and removes the service, the files, any container left and the image; the
 volume (the homes and the [decoy](#a-decoy)) only with `--purge`.
-
-## Upgrading the relay (the user)
-
-On the VPS, as the user who installed mulebox there: the new mulebox, then install again with the
-options of the first install, which `/etc/mulebox-relay/installed.json` keeps (readable by all),
-and the certificate install kept in `/etc/mulebox-relay/tls/` (root's alone, so plan leaves its
-check to install):
-
-```
-uv tool install --force mulebox==<version>
-ARGS=$(python3 -c 'import json,shlex; r=json.load(open("/etc/mulebox-relay/installed.json")); a=["--name",r["name"],"--web-server",r["web"],"--cdn",r.get("cdn") or "none","--port",str(r["port"])]+(["--docker"] if r.get("docker") else []); t="/etc/mulebox-relay/tls/"+r["name"]; a+=["--cert",t+".crt","--key",t+".key"] if r.get("certificate")=="given" else []; print(" ".join(map(shlex.quote,a)))')
-eval ~/.local/bin/mulebox relay plan $ARGS
-eval sudo ~/.local/bin/mulebox relay install $ARGS
-```
-
-Install changes only what differs: the program, the sudo rule, the site. It keeps the homes and
-their tokens; never run `relay home add` for a coordinator that is already set, as a new token
-cuts it off until it is set on the node again. A relay that was on is restarted with the new
-program; one that was off stays off.
 
 ## Settings
 

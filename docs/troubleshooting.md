@@ -775,10 +775,10 @@ When it ends with `context deadline exceeded` after 5 minutes, the scanner gave 
 - **Why**: away mode is off on the node or its time ended, or the relay is stopped. At home, only a node that was slow
   to answer.
 - **Confirm**: the message; on the VPS, `mulebox relay status` says whether the relay runs and which homes are connected.
-- **Fix**: the user turns it on at home, best before leaving: `mulebox away on --for 12h` on the dev
-  machine, with a code from their authenticator app ([install.md, Remote access, in order](install.md#remote-access-in-order)).
-  From away nothing turns the node's side on. Where only the relay was stopped, `sudo mulebox relay on` on the VPS starts it.
-  Jobs already sent go on.
+- **Fix**: where only the relay is stopped, the user starts it from anywhere: `mulebox dashboard open --relay` on this dev
+  machine, or `sudo mulebox relay on` on the VPS. The node's side is turned on at home only: `mulebox away on`, with a code from
+  their authenticator app. A node that is always connected ([away.md](away.md#always-connected-and-the-relays-switch)) does not
+  need it before each trip. Jobs already sent go on.
 - **Who**: the user.
 
 ### `[relay.plan_changed]` on a second `relay install --expect`
@@ -800,8 +800,8 @@ When it ends with `context deadline exceeded` after 5 minutes, the scanner gave 
   page's header: it says why. "too old" means that the node's mulebox, or its gateway, is from before 1.202.0; else away mode is off, or this
   network does not reach the relay.
 - **Confirm**: `mulebox remote status`; the page server's own log is `~/.mulebox/away-page/server.log`.
-- **Fix**: `mulebox away on` at home for the one, `mulebox remote upgrade <version>` for the other. The page goes on by itself
-  once the node answers.
+- **Fix**: the relay is off: **Start the relay** on that page. Away mode is off: `mulebox away on`, at home. Too old: `mulebox remote
+  upgrade <version> --code -`. The page goes on by itself once the node answers.
 - **Who**: the owner.
 
 ### The dashboard opened away from home says "This page has closed"
@@ -811,12 +811,12 @@ When it ends with `context deadline exceeded` after 5 minutes, the scanner gave 
 
 ### `[relay.unreachable]` or `[relay.refused]` (exit 3)
 - **What you see**: a command from away ends before anything is sent.
-- **Why**: this network does not reach the relay, the relay is off (away mode ended, or
-  `mulebox away off` ran), or the node lost its connection to it for a moment.
+- **Why**: this network does not reach the relay, the relay is off (its time ended, or
+  somebody stopped it), or the node lost its connection to it for a moment.
 - **Confirm**: this machine is online; on the VPS, which is reached from anywhere, `mulebox relay status` says whether the relay runs and which
   homes are connected.
-- **Fix**: wait a minute and run it again, once or twice. If it stays, the user looks at the relay: `sudo mulebox relay on` starts a
-  stopped one; the node connects by itself while away mode is on.
+- **Fix**: wait a minute and run it again, once or twice. If it stays, the user looks at the relay: `mulebox dashboard open --relay`
+  on this dev machine shows and starts it, as `sudo mulebox relay on` does on the VPS. The node connects by itself while its lock is open.
 - **Who**: you, then the user.
 
 ### `[remote.session]` or `[remote.session_ended]` (exit 3)
@@ -1022,16 +1022,16 @@ Fix (the owner): upgrade the node (`mulebox setup <host>`).
 
 ### `mulebox away on` fails with `[remote.relay_switch]`, "a password is required"
 - **Why**: the relay's VPS has no sudo rule for `mulebox away` (a relay installed before 1.79.0).
-- **Fix**: on the VPS, `sudo "$(command -v mulebox)" relay install` again adds it (relay.md, On and
-  off); the gateway's lock was turned off again.
+- **Fix**: on the VPS, `relay install` again adds it, with the options of the first time
+  ([relay.md](relay.md#upgrading-the-relay-the-user)); the gateway's lock was turned off again.
 - **Who**: the user.
 
 ### `mulebox remote nodes on` fails with `[remote.relay_switch]`
 - **Why**: the relay on the VPS, or its sudo rule, is from before 1.164.0: neither knows nodes in
   other places.
 - **Confirm**: on the VPS, `mulebox relay status` names the relay's version.
-- **Fix**: on the VPS, upgrade mulebox, then `sudo "$(command -v mulebox)" relay install` again
-  (relay.md, Upgrading the relay). The gateway's switch was turned off again.
+- **Fix**: on the VPS, upgrade mulebox and install the relay again
+  ([relay.md](relay.md#upgrading-the-relay-the-user)). The gateway's switch was turned off again.
 - **Who**: the user.
 
 ### `mulebox relay plan --docker` or `install --docker` fails with `[relay.docker]`
@@ -1116,11 +1116,11 @@ when the gateway starts: `sudo systemctl restart mulebox-gateway`.
 - **Confirm**: `mulebox remote status`, also from away, names the projects whose compose jobs it may send; `mulebox
   doctor` in the project warns.
 - **Fix**: the refusal has a question and `mulebox dashboard open --ask <id>`: the user opens it and answers with one code; a
-  command that waits then starts the job by itself. By hand, or with an older node: from away, `mulebox dashboard open` on this dev machine, Remote access, the project's switch under Compose from away, one code from
-  the owner's app; the error names this way only when the node's gateway can take it. At the node's own screen, its dashboard at `#/remote` (`http://127.0.0.1:8090/#/remote`; the error gives the node's own
-  port): Devices, this device, the project's switch under Compose from away, one code. Or at home,
-  `mulebox dashboard open` and the same page, or `mulebox remote projects --compose-on <project>`; or run the job at home.
-  A page away from home with no Remote access is an older mulebox: upgrade this dev machine. Then send the job again.
+  command that waits then starts the job by itself. With no question, one of these, each with one code, then send the job again:
+  - from away, `mulebox dashboard open`, Remote access, the project's switch under Compose from away (a page without Remote access
+    is an older mulebox: upgrade this dev machine);
+  - at the node's own screen, `http://127.0.0.1:8090/#/remote` (the error gives the node's own port), Devices, this device, the same switch;
+  - at home, that page through `mulebox dashboard open`, or `mulebox remote projects --compose-on <project>`.
 - **Who**: the user.
 
 ### No node takes a job from away: `... takes a Linux node with Docker on mulebox 1.78.0 or later`

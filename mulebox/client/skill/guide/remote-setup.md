@@ -9,6 +9,11 @@
      terminal.
    - `remote.code_needed`: ask them one code, for `--code`.
 2. Run it again after each, until `ready`.
+3. Then the relay is started, which is the user's to want: `mulebox away on --vps <ssh name>`. A node is always
+   connected from its first relay on, so this asks no code there; tell the user so, and that `mulebox away off`
+   ends it.
+
+The owner's line asks for what `relay home add` showed on the VPS: the whole line. Never ask to see it.
 
 ## Devices
 
@@ -18,15 +23,24 @@
 
 ## The relay on the user's VPS
 
-- The whole path is in mulebox's docs/install.md, Remote access, in order; the relay's procedure in
-  docs/relay.md.
+- The short path is in mulebox's docs/away.md, every step in docs/install.md, Remote access, in order, and the
+  relay's procedure in docs/relay.md.
 - Yours, as they only read (`--json`): `mulebox relay plan` and `mulebox relay status` on the VPS
   over ssh; `mulebox relay check <name> --vps <ssh name>` from here.
 - To stop the relay: `mulebox away off` from here, with no sudo. It says so when the relay stays on
   for the user's nodes in other places.
+- To start it, also from away: `mulebox dashboard open --relay`, which is the user's to press.
+- Several relays: the user adds them and picks who uses which on the node's dashboard, Remote access. `mulebox
+  remote status` says which one is in use here; `--relay <name>` on `mulebox away` is that one alone.
+- A notice that somebody used the decoy on the VPS is for the user, at once: docs/relay.md, A decoy.
 - The user's: `relay install` (with the plan's `--expect <digest>`), `uninstall`, `on`, `off`,
   `home`, `cloudflare-ips` (sudo on the VPS), DNS records, Cloudflare's settings. Show the plan,
   ask, and let them run it or say yes. After install, run the check and report it.
+
+## Upgrading a setup there is, at home
+
+In this order: the relay on its VPS (docs/relay.md, Upgrading the relay; the user's sudo, and never `relay
+home add` again), this dev machine's mulebox, `mulebox setup <node>`, then the same two on every other dev machine.
 
 ## Upgrading the node from away
 
