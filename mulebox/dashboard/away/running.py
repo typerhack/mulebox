@@ -115,9 +115,10 @@ def ensure(target: str, where: Path | None = None, start: Callable[[Path], None]
 
 
 def open_page(config: ClientConfig, job_id: str | None, out: TextIO, *, browser: bool,
-              opener: Callable[[str], object]) -> int:
+              opener: Callable[[str], object], ask_id: str | None = None) -> int:
     found = ensure(config.coordinator)
-    query = {"pass": door.new_pass(found["secret"]), **({"job": job_id} if job_id else {})}
+    query = {"pass": door.new_pass(found["secret"]), **({"job": job_id} if job_id else {}),
+             **({"ask": ask_id} if ask_id else {})}
     url = f"http://{HOST}:{found['port']}/open?{urllib.parse.urlencode(query)}"
     if browser:
         report.status(out, f"dashboard of {config.coordinator}, through the relay, at http://{HOST}:{found['port']}")

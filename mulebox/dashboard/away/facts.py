@@ -72,6 +72,10 @@ class Facts:
                                "home open the node's own dashboard", error_code="remote.not_allowed")
         return await self._ask(kind, **body)
 
+    async def permission(self, action: str, **body: str) -> dict[str, Any]:
+        """This dev machine's own questions to the owner (permission.py)."""
+        return await self._ask(MessageType.PERMISSION, action=action, **body)
+
     async def log(self, job_id: str, offset: int) -> AsyncIterator[dict[str, Any]]:
         """The job's log from `offset`, a chunk as each is written, to its end (`eof`); a chunk with
         no `data` says the node still answers. The node ends a stream every few minutes; the next

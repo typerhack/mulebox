@@ -39,7 +39,7 @@ pub const UPLOADS: [&str; 5] = [
 ];
 
 /// The messages a device may send over `rpc`: jobs of its projects, and reads filtered to them.
-pub const MESSAGES: [&str; 17] = [
+pub const MESSAGES: [&str; 18] = [
     "submit",
     "status",
     "watch",
@@ -55,8 +55,9 @@ pub const MESSAGES: [&str; 17] = [
     "projects",
     "machines",
     "asks",
-    "board",   // its own dashboard page: only BOARD_ACTIONS
-    "upgrade", // `release` with a code and `follow` alone (serve/upgrade.rs, M27.20)
+    "board",      // its own dashboard page: only BOARD_ACTIONS
+    "permission", // its own questions to the owner: only PERMISSION_ACTIONS
+    "upgrade",    // `release` with a code and `follow` alone (serve/upgrade.rs, M27.20)
 ];
 
 /// The messages the gateway answers itself (`remote_page.rs`, M36): a device's own remote access, read
@@ -69,6 +70,10 @@ pub const DEV_MACHINE: &str = "dev_machine";
 
 /// What a device may ask of `board`, each a read of its projects (the coordinator checks it again).
 pub const BOARD_ACTIONS: [&str; 4] = ["live", "log", "job", "history"];
+
+/// What a device may ask of `permission`, which the coordinator checks again. None gives a
+/// permission: the owner's code does, through `remote_change` or at home.
+pub const PERMISSION_ACTIONS: [&str; 6] = ["ask", "read", "list", "decline", "wait", "look"];
 
 /// The messages a node in another place may send over `rpc`: a worker's about its own jobs, none
 /// of its GitHub runners' or upgrades (coordinator/principal.py, `far-worker`).

@@ -21,7 +21,7 @@ description: Run a project's builds, type checks, lint and tests on a node throu
 ## This page
 
 - With it loaded, `mulebox contract --project` is enough for step 1: it leaves out the rules below.
-- This skill was written for contract schema 66. If the contract says the skill is out of date, or
+- This skill was written for contract schema 67. If the contract says the skill is out of date, or
   gives a higher schema: run `mulebox skill update`, read the SKILL.md it names again, and tell the
   user.
 - This mulebox does not know `--project` or `guide`: it is older than this skill. Use `mulebox
@@ -112,7 +112,8 @@ Ask first, naming what would change. Silence, or a yes to something else, is no 
 - `downloads`: a job downloads the same packages in every run, or the log says what apt took.
 - `data`: a scan or a test fetches the same list or model from the internet in every run.
 - `apple`: Xcode, simulators, Swift packages.
-- `away`: the user is away from home, "going through the relay", or a `remote.` or `relay.` error.
+- `away`: the user is away from home, "going through the relay", "your user must allow this first", or
+  a `remote.` or `relay.` error.
 - `remote-setup`: the user wants remote access, a relay, or the node upgraded from away.
 - `storage`: disk space, a branch's folder, a project the user is done with.
 - `owner`: the dashboard's password, 2FA, the icon in the desktop's bar.

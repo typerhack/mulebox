@@ -1,5 +1,5 @@
 """A click in the bar that opens the dashboard: `mulebox dashboard open --direct`, `--job <id>` and
-`--latest-failure` (M31.2).
+`--latest-failure` (M31.2); `--ask <id>`, a question an agent gave its user (M36.5), opens the same way.
 
 A click must not leave a tunnel behind each time, as plain `dashboard open` keeps one until Ctrl-C.
 So where the node serves its dashboard on the LAN (`mode = "lan"`), the browser gets that address
@@ -21,7 +21,7 @@ from mulebox.client.bar.ask import Asker
 from mulebox.client.bar.keep import Keep
 from mulebox.client.bar.text import argument
 from mulebox.client.remote import Remote, request
-from mulebox.common import dashboard_address
+from mulebox.common import away_allow, dashboard_address
 from mulebox.common import ssh
 from mulebox.common.config import ClientConfig
 from mulebox.common.errors import MuleboxError
@@ -48,7 +48,9 @@ def latest_failure(config: ClientConfig) -> str | None:
     return waiting[0]["job_id"]
 
 
-def _with_route(url: str, job_id: str | None) -> str:
+def _with_route(url: str, job_id: str | None, ask_id: str | None = None) -> str:
+    if ask_id:
+        return f"{url}{away_allow.ASK_ROUTE}{ask_id}"
     return f"{url}{dashboard_address.JOB_ROUTE}{job_id}" if job_id else url
 
 
@@ -78,13 +80,15 @@ def _away(remote: Remote) -> bool:
 
 def open_page(config: ClientConfig, job_id: str | None, local_port: int, remote_port: int,
               out: TextIO, *, browser: bool = True, probe: Callable[[str], bool] = tunnel.healthy,
-              opener: Callable[[str], object] = webbrowser.open) -> int:
+              opener: Callable[[str], object] = webbrowser.open, ask_id: str | None = None) -> int:
+    if ask_id is not None and not away_allow.ASK_ID.fullmatch(ask_id):
+        raise PageError(f"{ask_id!r} is not a question's id")
     if job_id is not None and argument(job_id) is None:
         raise PageError(f"{job_id!r} is not a job id")
     remote = Remote(config)
     if _away(remote):
         from mulebox.dashboard.away import running
-        return running.open_page(config, job_id, out, browser=browser, opener=opener)
+        return running.open_page(config, job_id, out, browser=browser, opener=opener, ask_id=ask_id)
     asked = (request(MessageType.STATUS, job_id=job_id) if job_id and not config.here
              else request(MessageType.QUEUE, limit=0))
     where = remote.call(asked).body.get("dashboard")
@@ -101,8 +105,8 @@ def open_page(config: ClientConfig, job_id: str | None, local_port: int, remote_
                         "opens no tunnel to it")
     if url is None:
         return tunnel.open_dashboard(config, local_port, remote_port, out, browser=browser,
-                                     opener=lambda base: opener(_with_route(base, job_id)))
-    page = _with_route(url, job_id)
+                                     opener=lambda base: opener(_with_route(base, job_id, ask_id)))
+    page = _with_route(url, job_id, ask_id)
     report.status(out, f"dashboard at {page}")
     if browser:
         opener(page)

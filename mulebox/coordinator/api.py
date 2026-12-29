@@ -13,7 +13,7 @@ from mulebox.common.log import get_logger
 from mulebox.common import dashboard_address, take_paths
 from mulebox.common.config_jobs import MAX_STUCK_AFTER_MIN
 from mulebox.common.protocol import JobState, Message, MessageType, ProtocolError
-from mulebox.coordinator import (ahead, ahead_api, asks_api, attendance, bar, board_api, branch_lists, clients, far_nodes, groups, history_api, pause_notes,
+from mulebox.coordinator import (ahead, ahead_api, asks_api, attendance, bar, board_api, branch_lists, clients, far_nodes, groups, history_api, pause_notes, permission_api,
                                  fresh_data, holds, internet, progress,
                                  job_control, job_marks, job_places,
                                  leases, line, line_rules, machine_api, needs, node_hold, node_pick, node_settings, off,
@@ -328,7 +328,8 @@ def _allowed_away(caller: Principal, dashboard: dict[str, Any] | None) -> dict[s
     screen = dashboard_address.at_node(dashboard)
     return {"away": {"device": caller.name, "projects": sorted(caller.projects or ()),
                      "compose": sorted(caller.compose), **({"at_node": screen} if screen else {}),
-                     **({"remote_page": True} if caller.remote_page else {})}}
+                     **({"remote_page": True} if caller.remote_page else {}),
+                     **({"asks": True} if caller.asks else {})}}
 
 
 def drain(req: Request) -> Message:
@@ -394,6 +395,7 @@ _HANDLERS: dict[MessageType, Callable[[Request], Message]] = {
     MessageType.STORAGE: storage.read,
     MessageType.STORAGE_KEEP: storage.keep,
     MessageType.ASKS: asks_api.control,
+    MessageType.PERMISSION: permission_api.handle,
     MessageType.JOB_CONTROL: job_control.control,
     MessageType.UPGRADE: upgrades.upgrade,
     MessageType.HOLD: node_hold.hold,

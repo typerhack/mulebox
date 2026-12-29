@@ -393,7 +393,7 @@ def test_remote_access_is_read_and_changed_by_the_page_alone(run, caplog):
         assert [kind for kind, _ in client.node.asked] == ["remote_read"]
         reply = await client.post("/api/remote/change", json=ON, headers=_from_page(client))
         assert (reply.status, (await reply.json())["changed"]) == (200, True)
-        assert client.node.asked[-1] == ("remote_change", ON)
+        assert client.node.asked[-2:] == [("remote_change", ON), ("permission", {"action": "look"})]
     with caplog.at_level("DEBUG"):
         run(scene)
     assert "compose_on" in caplog.text and "123456" not in caplog.text

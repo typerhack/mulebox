@@ -15,6 +15,7 @@ import { startAsks } from "./state/asks";
 import { openPassword } from "./state/password";
 import { followHidden } from "./state/notices";
 import { AwayRemotePage } from "./features/away/AwayRemotePage";
+import { AskPage } from "./features/permission/AskPage";
 import { OnlyAtHome } from "./features/away/OnlyAtHome";
 import { AskWindowHost } from "./features/asks/AskWindow";
 import { Header } from "./features/header/Header";
@@ -75,6 +76,7 @@ export function App() {
     openPassword();
     go("/");
   }, [hash]);
+  if (route.page === "ask") return <TipProvider><AskPage key={route.askId} id={route.askId} /></TipProvider>;
   return (
     <TipProvider>
       <Header page={route.page} />

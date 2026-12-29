@@ -25,9 +25,10 @@ const KEY = "mulebox.away.key";
 export function takeKey(): void {
   if (!away()) return;
   const said = new URLSearchParams(location.hash.slice(1));
-  const key = said.get("key"), job = said.get("job");
+  const key = said.get("key"), job = said.get("job"), ask = said.get("ask");
   if (!key) return;
   localStorage.setItem(KEY, key);
+  if (ask) return history.replaceState(null, "", `/#/ask/${encodeURIComponent(ask)}`);
   history.replaceState(null, "", job ? `/#/job/${encodeURIComponent(job)}` : "/");
 }
 

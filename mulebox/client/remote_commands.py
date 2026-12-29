@@ -4,6 +4,8 @@
     mulebox remote list [--json]                               the node's paired devices
     mulebox remote revoke NAME [--json]                        refuse a device from now on
     mulebox remote status [--json]                             this dev machine's pairing
+    mulebox remote ask [PROJECT] [--compose] [--json]          from away: the question for the owner,
+                            before a job of it is refused (remote_ask.py)
     mulebox remote setup [--relay NAME] [--code CODE] [--json]  at home: every step, the
                             owner's root steps as one sudo line, then pairing
     mulebox remote projects [--set a,b | --add P | --remove P] [--device NAME] [--code CODE]
@@ -31,7 +33,7 @@ from typing import Any
 
 from pathlib import Path
 
-from mulebox.client import (code_arg, far_node_commands, far_switch_commands, json_end, remote_pair, remote_projects,
+from mulebox.client import (code_arg, far_node_commands, far_switch_commands, json_end, remote_ask, remote_pair, remote_projects,
                             remote_setup_run, remote_upgrade, setup_rust)
 from mulebox.client.guard import UsageError
 from mulebox.client.remote import Remote
@@ -81,6 +83,7 @@ def register(sub: argparse._SubParsersAction) -> None:
     chosen.add_argument("--code", metavar="CODE|-", help="the code your authenticator app shows now; `-` reads it from stdin")
     chosen.add_argument("--json", action="store_true")
     chosen.set_defaults(func=guarded(_projects, kinds=remote_pair.KINDS))
+    remote_ask.register(actions, remote_pair.KINDS)
     far_switch_commands.register(actions, _say, read_code, _when)
     far_node_commands.register(actions, _say, read_code, _print_rows)
     upgrade = actions.add_parser("upgrade", help="from away: the node upgrades itself to a "
@@ -166,8 +169,10 @@ def _status(args: argparse.Namespace) -> int:
     if found.get("compose") is not None:
         print(f"compose jobs from away: {', '.join(found['compose']) or 'of no project'}")
     if found["through_relay"]:
-        _say("asked through the relay; which projects it may use is changed at home "
-             "(`mulebox remote projects`) or on the node's dashboard, Remote access")
+        for line in remote_ask.refused_here(found):
+            _say(line)
+        _say("asked through the relay; `mulebox dashboard open`, Remote access, shows and changes what "
+             "this dev machine may do")
     else:
         _say("`mulebox remote projects` picks the projects it may use from away")
     return 0

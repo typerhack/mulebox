@@ -9,6 +9,12 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.217.0 - 2026-12-29 - minor
+- A job refused away from home for want of a permission (compose, or a project not on the device's list) becomes a question: the agent gets
+  the exact words and `mulebox dashboard open --ask <id>` for its user, waits up to 10 minutes, and the job starts by itself once allowed with a
+  2FA code. Not now ends the wait at once and holds for 7 days. The question stands under To answer too; what was allowed from away shows at
+  home with Take back. `mulebox remote ask` asks ahead, and `doctor` and `remote status` say what would be refused (M36.5; contract 67)
+
 ## 1.216.1 - 2026-12-29 - patch
 - Roadmap: the approved maintenance screens are kept for later use
 

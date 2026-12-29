@@ -21,6 +21,9 @@ NEWS: dict[int, str] = {
     66: "`mulebox off` and `mulebox on` turn mulebox off and on for a whole machine: only when your user asks "
         "for that very thing, never to fix or free something. On `dev.off`, ask your user, or run the project's "
         "checks directly; on `node.off`, only your user can turn that node on",
+    67: "a job from away that your user must allow first says so in its first lines, with a question and a "
+        "command: read them at once, give your user both as they are, never ask for the code, and let the "
+        "command wait: it starts the job once they allow it. `mulebox remote ask` asks before a job is sent.",
     65: "away from home (a command says \"going through the relay\"), run `mulebox doctor` before the first "
         "job: it says what is refused from there and what to ask your user. When an error's fix is your "
         "user's, give them its words; with `--json`, `who` and `ask` in `error` say it in fields: "

@@ -1,6 +1,8 @@
 """The Remote access page and the header's route mark (dashboard/remote_api.py, remote_route.py,
 M27.10). The gateway is faked at its request line (`ask`)."""
 
+from types import SimpleNamespace
+
 import pytest
 
 from mulebox.dashboard import remote_api, remote_route
@@ -167,7 +169,8 @@ def test_the_machines_panel_carries_the_route_for_the_header(store, staging):
 
     quiet = DashboardData(store, staging).machines(NOW)
     assert quiet["route"] is None
-    away = DashboardData(store, staging, route=lambda: {"state": "away", "until": NOW + 60}).machines(NOW)
+    away = DashboardData(store, staging, route=SimpleNamespace(
+        route=lambda: {"state": "away", "until": NOW + 60}, access=None)).machines(NOW)
     assert away["route"] == {"state": "away", "until": NOW + 60}
     assert fingerprint(quiet) != fingerprint(away)
 

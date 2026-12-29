@@ -11,7 +11,6 @@ from __future__ import annotations
 
 import shlex
 import time
-from collections.abc import Callable
 from typing import Any
 
 from mulebox.common.download_watch import clean as clean_download
@@ -32,7 +31,8 @@ from mulebox.coordinator.validate import check_job_id
 from mulebox.coordinator import gate_mark, history_api, pauses, retire_api, retire_checks, retired
 from mulebox.coordinator import light_place, run_kinds, smart_answers, transfers
 from mulebox.coordinator.views import placement, reservation_dict, running_ahead, waiting_for
-from mulebox.dashboard import estimates, machines, notices
+from mulebox.dashboard import access_news, estimates, machines, notices
+from mulebox.dashboard.remote_route import RouteCache
 from mulebox.version import get_version
 
 QUEUE_FINISHED = 20
@@ -45,7 +45,7 @@ DETAIL_FIELDS = ("base_commit", "timeout_min", "needs", "toolchain", "duration_s
 class DashboardData:
     def __init__(self, store: Store, staging: Staging, local_name: str | None = None,
                  files_days: int = FILES_DAYS, cluster_slots: int = 1,
-                 route: Callable[[], dict[str, Any] | None] | None = None) -> None:
+                 route: RouteCache | None = None) -> None:
         """`local_name`: the worker on the dashboard's own machine, if one is (`host` rows).
         `files_days`: how long a job's kept files stay (node.toml `[retention]`).
         `cluster_slots`: a node's slots when it names none, for the start estimate."""
@@ -53,6 +53,11 @@ class DashboardData:
         self.files_days, self.cluster_slots = files_days, cluster_slots
         self._redactor = Redactor()
         self._route = route  # the header's route mark (remote_route.py), off in tests
+
+    def access_changed(self) -> None:
+        """What a dev machine may do from away was changed here (permission_api.py)."""
+        if self._route is not None:
+            self._route.forget()
 
     def queue_jobs(self, now: float | None = None,
                    finished_limit: int = QUEUE_FINISHED) -> list[dict[str, Any]]:
@@ -179,7 +184,9 @@ class DashboardData:
             picked = logo.current(conn)  # the one every page shows (logo_api.py)
             panel["logo"] = {"logo": picked["logo"], "at": picked["at"]} if picked else None
             panel["order_asks"] = order_asks.live(conn)  # suggested orders of nodes (M27.11)
-        panel["route"] = self._route() if self._route else None  # M27.10
+        panel["route"] = self._route.route() if self._route else None  # M27.10
+        with self.store.read() as conn:  # questions from away, and what was allowed there (M36.5)
+            panel.update(access_news.panel(conn, self._route.access if self._route else None, now))
         return panel, found
 
     def node_settings(self, name: str, now: float) -> dict[str, Any] | None:

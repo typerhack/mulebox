@@ -24,6 +24,7 @@ pub mod limits;
 pub mod nodes;
 pub mod own_row;
 pub mod pairing;
+pub mod permission;
 pub mod projects;
 pub mod relay_link;
 pub mod remote_page;

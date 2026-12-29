@@ -721,7 +721,7 @@ each screen has mockups to pick from.
 - [ ] M36.4 Several relays in one coordinator, with no central server: each with its own name, token, time and switch; each node and dev machine uses
       the one the owner picks, with another as an optional backup; no relay knows of or trusts another. Done when: two dev machines
       reach one coordinator through two relays, one relay stopped leaves the other's connections alone, and a backup takes over.
-- [ ] M36.5 A permission asked for where the person is (the owner, 2026-12-29, on first real use: "super bad UI UX"). An agent away from home was
+- [~] M36.5 A permission asked for where the person is (the owner, 2026-12-29, on first real use: "super bad UI UX"). An agent away from home was
       refused a compose job (`remote.compose_refused`); its fix named a command that only works at home, the dashboard opened on the dev
       machine leaves the setting out without saying where it is, and on the node it hides behind a small arrow in a list of some 90
       projects. The refusal gives the agent the exact words for its user: what is asked, why, and a link that opens that one question, with
@@ -729,6 +729,7 @@ each screen has mockups to pick from.
       out and where that is. The Remote access page is designed anew around it: devices, what each may do, a search. `doctor` and `mulebox remote status`
       work from away and say what is allowed before a job is refused. Done when: from away, an agent that is refused gives its user a
       link or a question that the user answers in under a minute with no hunting, and the job then runs.
+      Built 2026-12-29 (1.217.0), with tests (design.md, A permission asked for where the person is). Open: the done-when, through the real relay.
 - [~] M36.6 A network that changes or drops under a job (the owner, 2026-12-29). Seen in one hour of real use through the relay: 13 sessions
       refused as one connection of the gateway to the relay was reset and never tried again (the dev machine got a 503); a command that
       waits kept the way it began with, so after a change of network it knocked at the old one for 4 minutes and gave up; and a project's check

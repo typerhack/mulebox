@@ -23,13 +23,13 @@ def _allowed(name: str, compose: bool, away: dict[str, Any]) -> list[Finding]:
     """What the owner has yet to allow, with the words for the user (away_allow.py)."""
     device, screen = str(away.get("device") or "<device>"), away.get("at_node")
     screen = screen if isinstance(screen, str) else None
-    found = []
+    found, asks = [], away.get("asks") is True
     if name not in (away.get("projects") or []):
         fix, _ = away_allow.use(name, device, screen)
-        found.append(Finding(WARN, TOPIC, f"jobs of {name} are refused from away: {fix}"))
+        found.append(Finding(WARN, TOPIC, away_allow.before("project", name, fix, asks)))
     if compose and name not in (away.get("compose") or []):
         fix, _ = away_allow.compose(name, device, screen, away.get("remote_page") is True)
-        found.append(Finding(WARN, TOPIC, f"compose jobs of {name} are refused from away: {fix}"))
+        found.append(Finding(WARN, TOPIC, away_allow.before("compose", name, fix, asks)))
     return found
 
 

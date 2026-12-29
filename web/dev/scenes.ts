@@ -53,6 +53,8 @@
 //          Remote access page with every change open, with codes locked, with an older gateway.
 //   home-broken, home-gone, home-updating, home-off, home-fault, and away-relay-off, away-lock-shut,
 //          away-unreachable and more: a page with nothing to show and why (dev/screens.ts, M36.7).
+//   ask, ask-more, away-ask: a dev machine's question from away, in the notices and on its own page
+//          (dev/permission.ts, M36.5).
 //   where (with MULEBOX_MOCK_MACHINES=4): where jobs go: nodes in other places, why each job went to
 //          its node, and agents' picks, one for the owner to answer (dev/placement.ts, M27.11).
 //   mirrors-empty: the default queue with Docker mirrors never changed, Docker Hub alone (M16.17,
