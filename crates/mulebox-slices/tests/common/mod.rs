@@ -27,6 +27,8 @@ pub struct Fake {
     pub units: BTreeMap<String, Unit>,
     /// Every call, as `<method> <unit>`.
     pub calls: Vec<String>,
+    /// What `stop` answers instead of stopping.
+    pub stop_says: Option<String>,
 }
 
 impl Systemd for Fake {
@@ -56,6 +58,9 @@ impl Systemd for Fake {
 
     fn stop(&mut self, unit: &str) -> Result<(), Failed> {
         self.calls.push(format!("stop {unit}"));
+        if let Some(said) = &self.stop_says {
+            return Err(said.clone());
+        }
         self.units.remove(unit);
         Ok(())
     }
@@ -116,12 +121,25 @@ pub fn unsealed(fd: &OwnedFd) -> std::io::Result<FileFacts> {
 }
 
 pub fn service_with(inspect: mulebox_slices::files::Inspect) -> Service<Fake> {
+    service_around(Fake::default(), inspect)
+}
+
+/// A service whose systemd answers every stop with this error.
+pub fn service_that_cannot_stop(said: &str) -> Service<Fake> {
+    let fake = Fake {
+        stop_says: Some(said.into()),
+        ..Fake::default()
+    };
+    service_around(fake, sealed)
+}
+
+fn service_around(fake: Fake, inspect: mulebox_slices::files::Inspect) -> Service<Fake> {
     let config = Config {
         owner_uid: OWNER,
         owner_gid: OWNER,
         protocols: vec![1],
     };
-    Service::new(config, Fake::default(), LAUNCHER.into(), inspect)
+    Service::new(config, fake, LAUNCHER.into(), inspect)
 }
 
 pub fn service() -> Service<Fake> {

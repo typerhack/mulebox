@@ -115,6 +115,17 @@ def test_hidden_for_good_or_until_login_and_shown_again(make):
     assert state["running"] and state["autostart"] and state["hidden"] is None
 
 
+def test_a_program_that_cannot_be_had_leaves_the_one_there_in_use(make, monkeypatch):
+    """On 2026-12-29 a node on a version with no release yet did not get its icon back."""
+    make(Login()).install()
+    monkeypatch.setattr(setup_rust, "obtain", lambda *a, **k: None)
+    newer = make(Login(), version="999.0.0")
+    assert newer.show()["running"]
+    (newer.bin / tray_linux.PROGRAM).unlink()
+    with pytest.raises(tray_linux.ServiceError):
+        newer.show()
+
+
 def test_hiding_stops_last_as_the_icons_own_menu_runs_it(make):
     login = Login()
     icon = make(login)

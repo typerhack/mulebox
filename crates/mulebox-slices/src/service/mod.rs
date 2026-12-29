@@ -242,6 +242,14 @@ impl<S: Systemd> Service<S> {
         Ok(json!({"slice": slice, "made": true}))
     }
 
+    /// A unit that ended by itself after it was listed is what a stop asks for.
+    fn stop(&mut self, unit: &str) -> Result<(), Refusal> {
+        match self.systemd.stop(unit) {
+            Err(e) if !e.contains("NoSuchUnit") => Err(systemd_failed(e)),
+            _ => Ok(()),
+        }
+    }
+
     fn close(&mut self, slot: &Slot) -> Result<Value, Refusal> {
         let units = self.units()?;
         let mut closed = Vec::new();
@@ -250,7 +258,7 @@ impl<S: Systemd> Service<S> {
                 continue;
             };
             if unit.active != "failed" && unit.active != "inactive" {
-                self.systemd.stop(&service).map_err(systemd_failed)?;
+                self.stop(&service)?;
             }
             // A failed unit stays loaded until its result is forgotten; the worker read it.
             let _ = self.systemd.reset_failed(&service);
@@ -258,7 +266,7 @@ impl<S: Systemd> Service<S> {
         }
         let slice = slot.slice();
         if units.iter().any(|u| u.name == slice) {
-            self.systemd.stop(&slice).map_err(systemd_failed)?;
+            self.stop(&slice)?;
             closed.push(slice.clone());
         }
         if self.boosted.remove(&slice) {

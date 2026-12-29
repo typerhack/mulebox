@@ -140,7 +140,11 @@ def close_slots(path: Path) -> None:
     client = SlicesClient(path)
     try:
         for slot in sorted({str(u["slot"]) for u in client.list() if u.get("slot")}):
-            client.close(slot)
+            try:
+                client.close(slot)
+            except SlicesError as exc:  # a mulebox-slices before 1.220.7: it ended by itself meanwhile
+                if "NoSuchUnit" not in str(exc):
+                    raise
     except SlicesError as exc:
         if exc.service_code != "slices.not_owner":  # another owner's service: nothing of ours in it
             raise MuleboxError(str(exc)) from exc

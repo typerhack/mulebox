@@ -9,6 +9,11 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.220.7 - 2026-12-29 - patch
+- Fixed, from the first complete `mulebox off` and `on` on a real node: `off` ended with an error when a job's slice had just ended by itself, and an
+  icon that could not start kept the node from its jobs after `on`. The icon now starts last, after the node takes jobs, with the program
+  that is there when this version's cannot be had
+
 ## 1.220.6 - 2026-12-29 - patch
 - Fixed, from the first `mulebox off` on a real node: it waited for ever for isolated GitHub runners that only stood by, as their containers always
   run. It looks for a real run inside them, the worker ends the others, and `--now` leaves no such container behind

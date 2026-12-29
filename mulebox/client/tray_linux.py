@@ -192,7 +192,12 @@ class Tray:
         self.need_installed()
         self.need_systemd()
         if not self.current():
-            self.put_program()
+            try:
+                self.put_program()
+            except ServiceError:  # no release of this version yet, or no network
+                if not os.access(self.bin / PROGRAM, os.X_OK):
+                    raise
+                self.say(f"the icon starts with the {PROGRAM} that is there")
             self.write_unit()
             self.put_panel()
         return self.start()

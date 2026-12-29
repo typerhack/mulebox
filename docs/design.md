@@ -6376,7 +6376,7 @@ how it stands: `mulebox off [node]`, `mulebox on [node]`, `mulebox status`. In `
   agent as well, and `start` undoes both. So an agent installed and not disabled is on there, loaded or not.
   `on` waits until each service and runner is seen running; one that is enabled and down is started again.
 - **Order.** The node's pause, the wait, the worker, the runners, the slices they left, the dashboard, the
-  coordinator, then the icon and what a dev machine keeps. Until the first stop, Ctrl-C, a closed
+  coordinator, then the icon and what a dev machine keeps. `on` brings the icon back last, once the node takes jobs. Until the first stop, Ctrl-C, a closed
   terminal or a dropped ssh undoes everything; from then on they are ignored, as half stopped is worse,
   and so is output that no one can read any more. An undo that cannot lift the pause keeps the mark and
   says that the node takes no job. An upgrade that installs now refuses `off`, also with `--now`: the queue

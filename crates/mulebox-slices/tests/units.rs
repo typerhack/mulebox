@@ -3,7 +3,9 @@
 
 mod common;
 
-use common::{ID, LAUNCHER, OWNER, ask, code, files, open, service, start_line};
+use common::{
+    ID, LAUNCHER, OWNER, ask, code, files, open, service, service_that_cannot_stop, start_line,
+};
 use mulebox_slices::systemd::Property;
 use serde_json::json;
 
@@ -225,6 +227,17 @@ fn close_stops_the_slots_units_and_its_slice() {
         vec![],
     );
     assert_eq!(reply["closed"], json!([]), "closing twice is no error");
+}
+
+#[test]
+fn a_unit_that_ended_just_before_its_stop_is_closed_and_another_failure_is_said() {
+    let close = json!({"v": 1, "op": "close", "slot": ID}).to_string();
+    let mut gone = service_that_cannot_stop("org.freedesktop.systemd1.NoSuchUnit: not loaded");
+    open(&mut gone);
+    assert_eq!(code(&ask(&mut gone, &close, vec![]).0), "ok");
+    let mut late = service_that_cannot_stop("org.freedesktop.DBus.Error.NoReply: late");
+    open(&mut late);
+    assert_ne!(code(&ask(&mut late, &close, vec![]).0), "ok");
 }
 
 #[test]

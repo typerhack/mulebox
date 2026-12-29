@@ -665,6 +665,8 @@ When it ends with `context deadline exceeded` after 5 minutes, the scanner gave 
   build-1: failed` means that the queue's machine did not answer, so the node may still get no job. `is at
   work on this machine` means that another `off` or `on`, or a change of the services, has not ended. `could
   not be read` means that what still runs is not known; `mulebox off --now` does not wait for it.
+  Before 1.220.7 a job's slice that had just ended by itself (`NoSuchUnit`) and an icon that could not start
+  counted as such a part too, and the node took no job until the command was typed again.
 - **Confirm**: `mulebox status` shows each service and what still runs.
 - **Fix**: type the same command again: it does only what is left. For a service that does not stay up,
   `mulebox service logs <name>`.

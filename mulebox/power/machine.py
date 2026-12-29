@@ -206,11 +206,14 @@ def _bring_back(m: Machine, mark: off_mark.Mark, was: dict[str, Any], say: Say) 
     steps = Steps(say)
     if m.services:
         m.services.start(steps, was)
-    dev.icon_on(steps, was.get("icon"))
     if mark.get("paused") and m.queue:
         steps.do(f"the pause of {m.node.name}", lambda: _lift(m, mark), None)
     steps.end(ON_AGAIN)
     off_mark.remove()
+    icon = Steps(say)  # after the mark: an icon that fails keeps no node from its jobs
+    dev.icon_on(icon, was.get("icon"))
+    if icon.failed:
+        say("mulebox is on without its icon; `mulebox tray on` brings it back")
 
 
 def _lift(m: Machine, mark: off_mark.Mark) -> None:

@@ -6,9 +6,11 @@ from types import SimpleNamespace
 import pytest
 
 from mulebox.common import off_mark
-from mulebox.power import machine, notes
+from mulebox.common.errors import MuleboxError
+from mulebox.power import machine, notes, services_off
 from mulebox.power.processes import Process
-from mulebox.worker import agent_off
+from mulebox.services.base import ServiceError
+from mulebox.worker import agent_off, slices_client
 from tests.coordinator.helpers import submit_body
 
 ALL = {"coordinator", "dashboard", "worker"}
@@ -37,6 +39,47 @@ def test_off_stops_everything_and_on_brings_back_what_was_on_and_nothing_else(ma
     assert code == 0 and home.on() == before and home.mark is None
     assert home.icon.running and home.icon.autostart_on
     assert "started runner app-1" in out and "app-2" not in out and "dashboard" not in out
+
+
+def test_an_icon_that_does_not_come_back_keeps_no_node_from_its_jobs(home, typed, monkeypatch):
+    home.node()
+    home.icon.installed = home.icon.running = home.icon.autostart_on = True
+    assert typed("off")[0] == 0
+
+    def fails():
+        raise ServiceError("no program")
+    monkeypatch.setattr(home.icon, "show", fails)
+    code, out, _ = typed("on")
+    assert code == 0 and home.mark is None and "no program" in out
+    assert "without its icon; `mulebox tray on` brings it back" in out
+
+
+@pytest.mark.parametrize("said, fails", [("systemd: org.freedesktop.systemd1.NoSuchUnit: gone", False),
+                                         ("systemd: no reply", True)])
+def test_a_slot_that_ended_by_itself_is_closed_and_the_others_too(said, fails, monkeypatch):
+    closed = []
+
+    class Client:
+        def __init__(self, path):
+            pass
+
+        def list(self):
+            return [{"slot": "a"}, {"slot": "b"}]
+
+        def close(self, slot):
+            closed.append(slot)
+            if slot == "a":
+                raise slices_client.SlicesError(said)
+
+        def close_connection(self):
+            pass
+    monkeypatch.setattr(slices_client, "SlicesClient", Client)
+    if fails:
+        with pytest.raises(MuleboxError):
+            services_off.close_slots(None)
+    else:
+        services_off.close_slots(None)
+        assert closed == ["a", "b"]
 
 
 def test_twice_is_harmless_and_keeps_the_list_of_what_was_on(home, typed):
