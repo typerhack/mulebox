@@ -5693,7 +5693,7 @@ relay is there to avoid. The relay or a VPN is the way.
 ### The relay, controlled from anywhere (M36)
 
 Design note, 2026-12-29. Steps 1, 2 and 4 of stage 1 are built (The Remote access page, from away; A permission asked for where the person is), as are its error
-screens and M36.2 (Always connected, and on from the dashboard; The relay, switched from the dev machine); the rest is not. It covers M36.2, M36.4 and M36.5; M36.1
+screens and M36.2 (Always connected, and on from the dashboard; The relay, switched from the dev machine), M36.4 (Several relays); the rest is not. It covers M36.2, M36.4 and M36.5; M36.1
 (`sudo mulebox`, `relay on --for`) comes first.
 
 **The rule (the owner, 2026-12-29).** The relay only passes sealed messages between a dev machine and the node. It holds no key to them, and
@@ -5747,6 +5747,18 @@ Built 2026-12-29: crates/mulebox-gateway (always.rs, trial.rs, trust.rs, serve/h
 client/relay_switch.py and away.py, dashboard/remote_on.py and dashboard/away/relay.py, the pages (web/src/features/remote/RelayPanel.tsx,
 features/away/RelaySwitch.tsx). As built: a plain `mulebox away on` on a node that is always connected only starts the relay and asks no
 code; the page shows two steps, the relay answers and then the code with the connection, as the gateway does those two in one request.
+
+After a security review (2026-12-29):
+- **`off` shuts first**: the lock files go before the line in the audit log, so a full disk cannot keep a lock open. The answer then says that it is shut and
+  not written down (`"shut": true` in the refusal).
+- **The home token over HTTPS or loopback only** (`remote_on.sealed`): on a page that came over plain HTTP there is no field, and the server refuses
+  the request before it reads its body and closes the connection. `mulebox dashboard open` goes through ssh, so it counts as loopback.
+- **Put back only towards shut** (trial.rs): a lock that stood open for longer than what was asked now stays as asked when the line does not come,
+  with `put_back: false`, and the page says how it stands.
+- **After an older gateway** was put back for a while, the first start settles which of its files counts by the audit log, a forgotten relay
+  included, and a relay found always connected gets a line in the journal.
+- **`relay_probe`** dials a relay once in 10 s at most, looks at the lock again just before, and is a line in the audit log.
+- **The line's success** counts only from a report no older than the request.
 
 - **One lock, one value**: off, on until a time, or always. `always.json` (`since`, `by`) stands beside `away.json`, and writing one
   removes the other, so the last word wins and `away on --for 8h` ends always connected in 8 hours, which the command says. A file of
@@ -5806,6 +5818,25 @@ code; the page shows two steps, the relay answers and then the code with the con
   answer. The one that worked is used for 10 minutes, then the picked one is tried again beside it. A 429 or a refusal by the gateway
   never goes to the backup: another road would not change it. A request that may have reached the node is not sent again by the other relay.
 - **Other people's muleboxes** stay out. Nothing here stands in their way: a relay knows homes and tokens, never owners, and ids are random.
+
+As built (2026-12-29; the gateway's relays.rs, lock.rs, relay_uses.rs and serve/, mulebox-link's roads.rs, `common/relay_files.py`,
+`client/relays.py`, `client/relay_sync.py`, `worker/relays_keeper.py`, `dashboard/remote_relays.py`, `web/src/features/remote/RelayRow.tsx` and `WhoUses.tsx`,
+`features/away/RelayList.tsx`), with what the note left open or was changed:
+- **Ids**: the first relay is `first`, the others 16 random hex digits. A gateway that can says `relays-v1` in its features. The dev machine sends the first
+  relay without its id, so an older gateway is asked as before. Requests: `relay_add`, `relay_name`, `relay_forget`, `device_relays`, `relays`, and `relay`
+  in those of M36.2; `away_off` without one shuts all.
+- **Limits**: 8 relays, 2 for one device. The same address, or the same home token, at two relays is refused, as the second line would throw
+  the first one out.
+- **Tokens at home** go over the node user's own `relays` request with the fingerprint of the device: whoever is that user can ask for one.
+  Such a token admits to the relay alone; the node still wants the device's certificate.
+- **A code for a device's relay** is asked only when that relay's lock is open. When it is shut, opening it asks.
+- **The first relay's address changed, or that relay removed**: its devices need a new token and get it at home, or through their backup.
+- **A node in another place** asks once a day too. When its only relay is gone, `mulebox remote add-node` again, at home, brings it the new one.
+- **The backup** is not tried after a broken TLS handshake or a wrong certificate: that is somebody else at the other end, not a relay that is off.
+- **From away, "Shut the lock"** shuts the locks of all relays the device uses, or it would come back by the other.
+- **The settings history** does not name the relay; the audit log does (`relay`), in the lines of the locks, tokens and relays, not in those of requests.
+- **The page**: "Use as a backup" of the drawing is in Who uses which, where the machine it is for is named. Removing asks first. With one relay the page is as
+  it was, but for Add, Rename and Remove in place of "Use another relay or token".
 
 #### A permission asked for where the person is (M36.5)
 

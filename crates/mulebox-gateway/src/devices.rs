@@ -7,8 +7,11 @@
 //! under a key of their own, `nodes`: a gateway from before them reads `devices` alone, so one put
 //! back by a failed upgrade knows no such key and refuses it, never taking a node for a device.
 
+use std::collections::BTreeMap;
+
 use serde::{Deserialize, Serialize};
 
+use crate::relays::FIRST;
 use crate::{DAY, Error, Now, Settings};
 
 pub const FILE: &str = "devices.json";
@@ -75,6 +78,13 @@ pub struct Device {
     /// A node's public key, in hex, to renew its certificate for (renewal.rs).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub public_key: Option<String>,
+    /// The relays it uses, by id (relays.rs), as the owner picked them: its own, then perhaps a backup.
+    /// None is the first relay, as every device was before M36.4.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub relays: Option<Vec<String>>,
+    /// The hash of its token at each further relay, by id; `relay_hash` is the first one's.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub relay_hashes: BTreeMap<String, String>,
 }
 
 /// Whether a device may connect now.
@@ -97,6 +107,67 @@ impl State {
 }
 
 impl Device {
+    /// The relays it uses, its own first.
+    #[must_use]
+    pub fn picked(&self) -> Vec<&str> {
+        match &self.relays {
+            None => vec![FIRST],
+            Some(ids) => ids.iter().map(String::as_str).collect(),
+        }
+    }
+
+    #[must_use]
+    pub fn uses(&self, relay: &str) -> bool {
+        self.picked().contains(&relay)
+    }
+
+    /// The hash of its token at `relay`.
+    #[must_use]
+    pub fn token_hash(&self, relay: &str) -> Option<&String> {
+        if relay == FIRST {
+            self.relay_hash.as_ref()
+        } else {
+            self.relay_hashes.get(relay)
+        }
+    }
+
+    pub fn set_token_hash(&mut self, relay: &str, hash: Option<String>) {
+        if relay == FIRST {
+            self.relay_hash = hash;
+        } else if let Some(hash) = hash {
+            self.relay_hashes.insert(relay.to_owned(), hash);
+        } else {
+            self.relay_hashes.remove(relay);
+        }
+    }
+
+    /// Picks `relays`, and drops the token of every other one.
+    pub fn pick(&mut self, relays: &[String]) {
+        for gone in self
+            .picked()
+            .into_iter()
+            .map(str::to_owned)
+            .collect::<Vec<_>>()
+        {
+            if !relays.contains(&gone) {
+                self.set_token_hash(&gone, None);
+            }
+        }
+        self.relays = (relays != [FIRST]).then(|| relays.to_vec());
+    }
+
+    /// Takes `relay` off its list, its token with it.
+    pub fn forget_relay(&mut self, relay: &str) {
+        self.set_token_hash(relay, None);
+        if self.uses(relay) {
+            let left: Vec<String> = (self.picked().into_iter())
+                .filter(|id| *id != relay)
+                .map(str::to_owned)
+                .collect();
+            self.pick(&left);
+        }
+    }
+
     /// The fingerprint's short form, as shown at pairing.
     #[must_use]
     pub fn short(&self) -> String {
@@ -144,7 +215,7 @@ impl Devices {
         self.devices.iter().chain(&self.nodes)
     }
 
-    fn all_mut(&mut self) -> impl DoubleEndedIterator<Item = &mut Device> {
+    pub fn all_mut(&mut self) -> impl DoubleEndedIterator<Item = &mut Device> {
         self.devices.iter_mut().chain(&mut self.nodes)
     }
 

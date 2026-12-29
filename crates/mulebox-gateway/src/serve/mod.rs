@@ -1,6 +1,6 @@
 //! The gateway's service (design.md, The gateway as built): `mulebox-gateway --store <dir> serve`,
-//! a systemd service under the gateway's own user. While away mode is on it holds the home's
-//! control connection to the relay (control.rs); for each device the relay announces it opens an
+//! a systemd service under the gateway's own user. While a relay's lock is open it holds the home's
+//! control connection to it (control.rs), one line and one loop a relay (lines.rs); for each device a relay announces it opens an
 //! accept connection and ends the inner TLS there (accept.rs, session.rs); each request is checked and passed
 //! to the coordinator's remote entry, a Unix socket on the node, with the device's identity
 //! (exec.rs, entry.rs). It reads its store every second (state.rs) and writes what it holds to
@@ -11,24 +11,26 @@ mod control;
 mod entry;
 mod exec;
 pub mod hello;
+mod lines;
 pub mod log;
 mod own;
 pub mod registry;
 mod session;
 pub mod state;
 mod status;
+mod until;
 mod upgrade;
 
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex, RwLock};
+use std::sync::{Arc, RwLock};
 use std::time::Duration;
 
 use rustls::ServerConfig;
 use tokio::sync::{Notify, watch};
 
 use crate::store::Store;
-use crate::{Error, Now, Settings, always, authority};
-use hello::Ends;
+use crate::{Error, Now, Settings, always, authority, relays};
+use lines::Links;
 use registry::Registry;
 use state::Snapshot;
 
@@ -47,28 +49,15 @@ pub struct Config {
     pub silence: Duration,
 }
 
-/// The connection to the relay as the service last saw it.
-#[derive(Default, Clone)]
-pub struct Link {
-    pub connected_since: Option<Now>,
-    pub last_error: Option<String>,
-    pub last_error_kind: Option<&'static str>,
-    pub last_error_at: Option<Now>,
-    pub listed: usize,
-    /// When the relay stops by itself, while connected to one that says it.
-    pub ends: Ends,
-    /// Which relay this is about, by when its token was set.
-    pub relay_set_at: Option<Now>,
-}
-
 pub struct Shared {
     pub config: Config,
     pub dir: Arc<Path>,
     pub snapshot: watch::Receiver<Arc<Snapshot>>,
     tls: RwLock<Arc<ServerConfig>>,
     pub registry: Arc<Registry>,
-    pub link: Mutex<Link>,
-    /// The link changed: the status is written at once.
+    /// The line to each relay.
+    pub links: Links,
+    /// A line changed: the status is written at once.
     pub told: Notify,
 }
 
@@ -94,24 +83,6 @@ impl Shared {
         let (dir, now, settings) = (self.dir.clone(), self.now(), self.config.settings);
         tokio::task::spawn_blocking(move || Snapshot::load(&dir, now, &settings)).await
     }
-
-    pub fn set_link(&self, change: impl FnOnce(&mut Link)) {
-        change(
-            &mut self
-                .link
-                .lock()
-                .unwrap_or_else(std::sync::PoisonError::into_inner),
-        );
-        self.told.notify_one();
-    }
-
-    #[must_use]
-    pub fn link(&self) -> Link {
-        self.link
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner)
-            .clone()
-    }
 }
 
 fn server_config(dir: &Path, now: Now) -> Result<Arc<ServerConfig>, Error> {
@@ -124,6 +95,23 @@ fn server_config(dir: &Path, now: Now) -> Result<Arc<ServerConfig>, Error> {
     )?)
 }
 
+/// Before the first line is dialled: a lock an older gateway shut is shut, and one that is open again after
+/// such a gateway ran is said in the journal.
+fn settle(dir: &Path, now: Now) -> Result<(), Error> {
+    let store = Store::open(dir)?;
+    for id in relays::every_place(dir)? {
+        if always::settle(&store, &id)? {
+            log::say(
+                "the lock was set for a time, or shut, by an older gateway: always connected is off",
+            );
+        }
+    }
+    for line in always::open_again(dir, now)? {
+        log::say(&line);
+    }
+    Ok(())
+}
+
 /// Serves until `stop` ends.
 ///
 /// # Errors
@@ -132,18 +120,14 @@ pub async fn run(config: Config, stop: impl Future<Output = ()>) -> Result<(), E
     let dir: Arc<Path> = Arc::from(config.store.as_path());
     let now = (config.clock)();
     let tls = server_config(&dir, now)?;
-    if always::settle(&Store::open(&dir)?)? {
-        log::say(
-            "the lock was set for a time, or shut, by an older gateway: always connected is off",
-        );
-    }
+    settle(&dir, now)?;
     let (tx, rx) = watch::channel(Arc::new(Snapshot::load(&dir, now, &config.settings)));
     let shared = Arc::new(Shared {
         dir: dir.clone(),
         snapshot: rx,
         tls: RwLock::new(tls),
         registry: Arc::new(Registry::default()),
-        link: Mutex::new(Link::default()),
+        links: Links::default(),
         told: Notify::new(),
         config,
     });
@@ -161,7 +145,7 @@ pub async fn run(config: Config, stop: impl Future<Output = ()>) -> Result<(), E
     tokio::spawn(status::keep_writing(shared.clone()));
     tokio::spawn(renew(shared.clone()));
     tokio::select! {
-        () = control::run(shared.clone()) => {}
+        () = lines::hold_all(shared.clone()) => {}
         () = stop => {}
     }
     status::write(&shared, false);

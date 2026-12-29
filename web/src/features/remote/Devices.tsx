@@ -18,6 +18,7 @@ import { CodeAsk } from "./CodeAsk";
 import { Command } from "./Command";
 import { DeviceList, PaneHead, type DeviceItem } from "./DeviceList";
 import { ProjectList } from "./ProjectList";
+import { RelayPick } from "./WhoUses";
 
 export function Trust({ device, now }: { device: Device; now: number }) {
   const trust = trustWords(device, now);
@@ -48,6 +49,7 @@ function Pane({ device, body, now, can, node }: { device: Device; body: RemoteBo
           {device.paired_at && <span>Paired {day(device.paired_at, now)} at home</span>}<Key device={device} /></>}>
         {can && !asking && <Button tone="danger" onClick={() => setAsking(true)}><ShieldOff aria-hidden className="size-icon-s" />Revoke</Button>}
       </PaneHead>
+      {body.relays && body.relays.length > 1 && <RelayPick device={device} relays={body.relays} can={can} />}
       {asking && (
         <CodeAsk danger title={`Revoke ${device.name}?`} keep="Keep device" go={() => revokeDevice(device.name)} onKeep={() => setAsking(false)}
           means="It is refused at once: its sessions close and what it uploads stops. It can be paired again only at home."

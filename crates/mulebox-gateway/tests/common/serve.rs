@@ -7,35 +7,26 @@ use std::sync::atomic::AtomicBool;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
+use mulebox_gateway::relays::FIRST;
 use mulebox_gateway::serve::{self, Config};
 use mulebox_gateway::store::Store;
 use mulebox_gateway::{Settings, away, now, relay_link};
-use mulebox_relay::config::Settings as RelaySettings;
-use mulebox_relay::hub::Hub;
-use mulebox_relay::{homes, server};
 use mulebox_remote::device::{self, Credentials, Session};
 use mulebox_remote::dial;
-use mulebox_remote::frames::{self, Exit, Frame, Kind};
+use mulebox_remote::frames::{self, Exit};
 use mulebox_tls::{Fingerprint, Key};
 use serde_json::{Value, json};
-use tokio::io::AsyncWriteExt as _;
-use tokio::net::{TcpListener, UnixListener, UnixStream};
+use tokio::net::UnixListener;
 use tokio::sync::oneshot;
 
+use super::entry::{Seen, stand_in};
+use super::relay::Relay;
 use super::{TempStore, device_key, pair, tls::cert};
-
-/// What the stand-in entry was asked: each request's header, and whether its connection closed.
-#[derive(Default)]
-pub struct Seen {
-    pub headers: Vec<Value>,
-    pub closed: usize,
-    /// Set: the answer to an upgrade's `release_check` waits until it is not.
-    pub hold_check: bool,
-}
 
 pub struct World {
     pub store: TempStore,
     pub relay: std::net::SocketAddr,
+    pub first: Relay,
     pub seen: Arc<Mutex<Seen>>,
     pub device_key: Key,
     pub paired: Value,
@@ -87,38 +78,20 @@ impl World {
         let store = TempStore::new();
         let key = device_key();
         let paired = pair(&store.open(), "alice-laptop", &key, now());
-        let state = short_dir(&format!("{tag}-relay"));
-        std::fs::set_permissions(&state, std::os::unix::fs::PermissionsExt::from_mode(0o700))
-            .unwrap();
-        let home_token = homes::add(&state, "home-a", false).unwrap();
-        let settings = RelaySettings {
-            listen: "127.0.0.1:0".parse().unwrap(),
-            state: state.clone(),
-            status_file: None,
-            ..RelaySettings::default()
-        };
-        let listener = TcpListener::bind(settings.listen).await.unwrap();
-        let relay = listener.local_addr().unwrap();
-        let (relay_stop, stopped) = oneshot::channel::<()>();
-        tokio::spawn(server::serve(listener, Hub::new(settings), async {
-            let _ = stopped.await;
-        }));
+        let relay = Relay::start(tag);
         let seen_as = match stalled {
-            Some(stalled) => super::tamper::line(relay, stalled).await,
-            None => relay,
+            Some(stalled) => super::tamper::line(relay.addr, stalled).await,
+            None => relay.addr,
         };
         let url = format!("ws://{seen_as}");
-        relay_link::set(&store.open(), &url, &home_token, "test", now()).unwrap();
+        relay_link::set(&store.open(), &url, &relay.home_token, "test", now()).unwrap();
         if away_on {
-            away::on(&store.open(), Some(3600), "test", now()).unwrap();
+            away::on(&store.open(), FIRST, Some(3600), "test", now()).unwrap();
         }
         let entry_dir = short_dir(tag);
         let entry = entry_dir.join("entry.sock");
         let seen = Arc::new(Mutex::new(Seen::default()));
-        tokio::spawn(stand_in_entry(
-            UnixListener::bind(&entry).unwrap(),
-            seen.clone(),
-        ));
+        tokio::spawn(stand_in(UnixListener::bind(&entry).unwrap(), seen.clone()));
         let (gateway_stop, stopped) = oneshot::channel::<()>();
         let config = Config {
             store: store.dir.clone(),
@@ -132,13 +105,14 @@ impl World {
         }));
         let world = Self {
             store,
-            relay,
+            relay: relay.addr,
+            first: relay,
             seen,
             device_key: key,
             paired,
             entry,
-            folders: vec![state, entry_dir],
-            _stops: vec![relay_stop, gateway_stop],
+            folders: vec![entry_dir],
+            _stops: vec![gateway_stop],
         };
         if away_on {
             world.wait_connected().await;
@@ -151,7 +125,7 @@ impl World {
     }
 
     pub fn status(&self) -> Value {
-        away::status(&self.store(), now()).unwrap()
+        super::status(&self.store(), now())
     }
 
     /// Until the service wrote that it holds the relay's connection (it writes every 5 s).
@@ -205,115 +179,10 @@ pub fn rpc_line(kind: &str, body: &Value) -> Vec<u8> {
     line
 }
 
-/// The coordinator's remote entry, stood in for: it echoes a request's input back with the
-/// header it got, except `watch`, which streams a line every 50 ms until its connection closes,
-/// and `logs`, which sends as many bytes as its body's `bytes` says.
-async fn stand_in_entry(listener: UnixListener, seen: Arc<Mutex<Seen>>) {
-    loop {
-        let Ok((stream, _)) = listener.accept().await else {
-            return;
-        };
-        let seen = seen.clone();
-        tokio::spawn(async move { answer(stream, &seen).await });
-    }
-}
-
-async fn answer(mut stream: UnixStream, seen: &Mutex<Seen>) {
-    let Ok(Some(open)) = frames::read(&mut stream).await else {
-        return;
-    };
-    let header: Value = serde_json::from_slice(&open.body).unwrap();
-    seen.lock().unwrap().headers.push(header.clone());
-    let mut input = Vec::new();
-    loop {
-        match frames::read(&mut stream).await {
-            Ok(Some(f)) if f.kind == Kind::Data => input.extend_from_slice(&f.body),
-            Ok(Some(f)) if f.kind == Kind::End => break,
-            _ => break,
-        }
-        if header["op"] == "rpc" && input.contains(&b'\n') {
-            break;
-        }
-    }
-    let watching =
-        serde_json::from_slice::<Value>(input.split(|b| *b == b'\n').next().unwrap_or_default())
-            .is_ok_and(|v| v["type"] == "watch");
-    if watching {
-        while frames::write(&mut stream, &Frame::new(Kind::Data, b"tick\n".to_vec()))
-            .await
-            .is_ok()
-        {
-            tokio::time::sleep(Duration::from_millis(50)).await;
-        }
-        seen.lock().unwrap().closed += 1;
-        return;
-    }
-    let first = if header["op"] == "rpc" {
-        input.split(|b| *b == b'\n').next().unwrap_or_default()
-    } else {
-        &[]
-    };
-    if let Some(count) = asked_bytes(first) {
-        if frames::write_data(&mut stream, &vec![b'l'; count])
-            .await
-            .is_err()
-        {
-            seen.lock().unwrap().closed += 1;
-            return;
-        }
-        let _ = frames::write(&mut stream, &Frame::json(Kind::Exit, &Exit::default())).await;
-        return;
-    }
-    if let Some(answer) = release_check(first) {
-        while seen.lock().unwrap().hold_check {
-            tokio::time::sleep(Duration::from_millis(5)).await;
-        }
-        let _ = frames::write(&mut stream, &Frame::new(Kind::Data, answer.into_bytes())).await;
-        let _ = frames::write(&mut stream, &Frame::json(Kind::Exit, &Exit::default())).await;
-        return;
-    }
-    let reply = json!({
-        "header": header,
-        "input": input.len(),
-        "first": String::from_utf8_lossy(first),
-    })
-    .to_string();
-    let _ = frames::write_data(&mut stream, reply.as_bytes()).await;
-    let exit = Exit {
-        code: 0,
-        project: Some("example-app".into()),
-        ..Exit::default()
-    };
-    let _ = frames::write(&mut stream, &Frame::json(Kind::Exit, &exit)).await;
-    let _ = stream.shutdown().await;
-}
-
 pub fn requests_log(dir: &Path) -> Vec<Value> {
     std::fs::read_to_string(dir.join("requests.jsonl"))
         .unwrap_or_default()
         .lines()
         .map(|l| serde_json::from_str(l).unwrap())
         .collect()
-}
-
-fn asked_bytes(first: &[u8]) -> Option<usize> {
-    let line: Value = serde_json::from_slice(first).ok()?;
-    let count = line["body"]["bytes"].as_u64()?;
-    (line["type"] == "logs").then(|| usize::try_from(count).unwrap())
-}
-
-/// The coordinator's answer to an upgrade's `release_check`: it can, except for 9.9.9, which the
-/// node already runs.
-fn release_check(first: &[u8]) -> Option<String> {
-    let line: Value = serde_json::from_slice(first).ok()?;
-    if line["type"] != "upgrade" || line["body"]["action"] != "release_check" {
-        return None;
-    }
-    let reply = if line["body"]["version"] == "9.9.9" {
-        json!({"type": "error", "body": {"error_code": "upgrade.not_newer",
-                                         "message": "build-1 already runs mulebox (9.9.9)"}})
-    } else {
-        json!({"type": "upgrade_ok", "body": {"can": true}})
-    };
-    Some(format!("{reply}\n"))
 }

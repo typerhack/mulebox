@@ -11,7 +11,8 @@ export interface AwayRemote {
   now: number;
   device: Device;
   away: { on: boolean; until?: number | null; always?: boolean };
-  relays: { url: string; connected_since?: number | null }[];
+  // With a gateway that knows several, each this machine uses, its own first (M36.4): named, and with its lock.
+  relays: { url: string; connected_since?: number | null; id?: string; name?: string; on?: boolean; until?: number | null; always?: boolean; in_use?: boolean }[];
   limits: Limits;
   sessions: { since: number }[];
   uploads: number;
@@ -27,9 +28,18 @@ export const LEFT_AT_HOME = "Only at home: pairing and 2FA codes, higher limits,
 
 // How this page's own way home stands: the lock, the relay, and what this machine holds open now.
 export function wayWords(body: AwayRemote, node: string): string[] {
+  const used = body.relays.length > 1 ? body.relays : null, now = body.now;
   const relay = body.relays[0], until = body.away.until;
   const open = [plural(body.sessions.length, "session"), ...(body.uploads ? [plural(body.uploads, "upload")] : []),
                 ...(body.watches ? [`${plural(body.watches, "log")} followed`] : [])];
+  if (used) {
+    const by = used.find((one) => one.in_use), rest = used.filter((one) => one !== by);
+    return [
+      ...(by ? [`This machine comes by ${by.name}${by === used[0] ? "" : ", its backup"}: the lock is open there ${by.always || !by.until ? "until it is turned off" : `until ${when(by.until, now)}`}.`] : []),
+      ...rest.map((one) => `${one === used[0] ? "Its own relay" : "Its backup"} ${one.name}: ${!one.on ? "the lock is shut there" : one.connected_since ? `${node} is connected since ${when(one.connected_since, now)}` : `${node} is not connected to it`}.`),
+      `Open from this dev machine now: ${open.join(", ")}.`,
+    ];
+  }
   return [
     body.away.always ? "The lock is always open: this dev machine can reach the node at any time." : until ? `The lock is open until ${when(until, body.now)}, ${duration(Math.max(0, until - body.now))} left.` : "The lock is open.",
     ...(relay ? [`${node} is connected to the relay ${hostOf(relay.url)}${relay.connected_since ? ` since ${when(relay.connected_since, body.now)}` : ""}.`] : []),

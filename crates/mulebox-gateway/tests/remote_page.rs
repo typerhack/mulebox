@@ -3,11 +3,16 @@
 
 mod common;
 
-use common::{T0, TempStore, app_code, audit_events, device_key, pair, protected, wrong_code};
+use common::{
+    T0, TempStore, app_code, audit_events, device_key, open_for, pair, protected, status,
+    wrong_code,
+};
 use mulebox_gateway::devices::{self, Device, Devices};
+use mulebox_gateway::relays::FIRST;
 use mulebox_gateway::remote_page::{self, Live};
+use mulebox_gateway::serve::hello::Ends;
 use mulebox_gateway::store::Store;
-use mulebox_gateway::{Error, Now, admin, audit_read, away, projects, relay_link, request};
+use mulebox_gateway::{Error, Now, admin, audit_read, projects, relay_link, request};
 use serde_json::{Value, json};
 
 const DAY: i64 = 86_400;
@@ -22,13 +27,13 @@ fn two(t: &TempStore) -> (Device, Device) {
     let store = t.open();
     pair(&store, "alice-laptop", &device_key(), T0 - 600);
     pair(&store, "bob-desktop", &device_key(), T0 - 300);
-    away::on(&store, Some(7 * DAY), "test", T0 - 200).unwrap();
+    open_for(&store, 7 * DAY, T0 - 200);
     (row(&store, "alice-laptop"), row(&store, "bob-desktop"))
 }
 
 fn send(store: &Store, device: &Device, body: &Value, now: Now) -> Result<bool, Error> {
     let change = remote_page::screen(body)?;
-    remote_page::change(store, device, &change, now, &protected())
+    remote_page::change(store, device, FIRST, &change, now, &protected())
 }
 
 fn refused(store: &Store, device: &Device, body: &Value, now: Now) -> String {
@@ -161,7 +166,7 @@ fn the_lock_shuts_from_away_and_nothing_opens_it() {
     let (alice, _) = two(&t);
     let store = t.open();
     assert!(send(&store, &alice, &json!({"change": "lock"}), T0).unwrap());
-    assert_eq!(away::status(&store, T0).unwrap()["away"], false);
+    assert_eq!(status(&store, T0)["away"], false);
     let own = json!({"change": "compose_off", "project": "example-app"});
     assert_eq!(refused(&store, &alice, &own, T0 + 1), "remote.away_off");
 }
@@ -201,7 +206,7 @@ fn lock_outs_of_a_device_grow_and_leave_home_and_the_others_alone() {
         );
         at = until;
         if minutes >= 960 {
-            away::on(&store, Some(7 * DAY), "test", at).unwrap();
+            open_for(&store, 7 * DAY, at);
         }
     }
     let still = json!({"change": "compose_off", "project": "example-app"});
@@ -246,7 +251,7 @@ fn what_a_device_reads_is_its_own_and_names_what_it_may_change() {
     let home = format!("mbh1_{}", "a".repeat(64));
     relay_link::set(&store, "wss://m.example.com", &home, "alice@build-1", T0).unwrap();
     let live = Live {
-        connected_since: Some(T0 - 50),
+        lines: [(FIRST.to_owned(), (Some(T0 - 50), Ends::Never))].into(),
         sessions: vec![T0 - 40],
         uploads: 1,
         watches: 2,

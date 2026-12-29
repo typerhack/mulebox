@@ -10,12 +10,13 @@ use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, SystemTime};
 
 use mulebox_remote::HEARTBEAT;
-use mulebox_remote::device::{self, CallError, Remote};
+use mulebox_remote::device::Remote;
 use mulebox_remote::frames::{Frame, Kind};
 use tokio::sync::oneshot;
 use tokio::task::JoinHandle;
 
-use crate::call;
+use crate::call::Refusal;
+use crate::roads::{self, Through};
 
 /// Sessions kept ready, and the most kept idle.
 const WARM: usize = 1;
@@ -27,9 +28,15 @@ const PONG_WAIT: Duration = Duration::from_secs(10);
 pub struct Taken {
     pub session: Remote,
     generation: u64,
+    /// One that goes by the backup relay is dropped after this, and the own relay tried again.
+    until: Option<tokio::time::Instant>,
 }
 
+/// A session, and until when it is handed out.
+type Warm = (Remote, Option<tokio::time::Instant>);
+
 struct Idle {
+    until: Option<tokio::time::Instant>,
     take: oneshot::Sender<()>,
     task: JoinHandle<Option<Remote>>,
 }
@@ -39,7 +46,7 @@ pub struct Pool {
     idle: Mutex<Vec<Idle>>,
     /// The pairing the idle sessions were made with: a new pairing drops them, and a session
     /// made with an older one (in a call, or connecting then) is never kept.
-    pairing: Mutex<Option<SystemTime>>,
+    pairing: Mutex<Vec<Option<SystemTime>>>,
     generation: AtomicU64,
 }
 
@@ -48,7 +55,7 @@ impl Pool {
         Arc::new(Self {
             dir: dir.to_owned(),
             idle: Mutex::new(Vec::new()),
-            pairing: Mutex::new(None),
+            pairing: Mutex::new(Vec::new()),
             generation: AtomicU64::new(0),
         })
     }
@@ -57,18 +64,19 @@ impl Pool {
     ///
     /// # Errors
     /// The pairing not readable (exit code and words), or connecting failing.
-    pub async fn take(self: &Arc<Self>) -> Result<Taken, (u8, String, CallError)> {
+    pub async fn take(self: &Arc<Self>) -> Result<Taken, Refusal> {
         self.forget_if_paired_again();
         let generation = self.generation.load(Ordering::SeqCst);
         let found = self.take_idle().await;
         self.warm();
-        let session = match found {
-            Some(session) => session,
+        let (session, until) = match found {
+            Some(found) => found,
             None => self.connect().await?,
         };
         Ok(Taken {
             session,
             generation,
+            until,
         })
     }
 
@@ -79,20 +87,26 @@ impl Pool {
         }
         let mut idle = self.idle.lock().unwrap_or_else(PoisonError::into_inner);
         if idle.len() < MOST_IDLE {
-            idle.push(keep(taken.session));
+            idle.push(keep(taken.session, taken.until));
         }
     }
 
-    async fn take_idle(&self) -> Option<Remote> {
+    async fn take_idle(&self) -> Option<Warm> {
         loop {
             let next = self
                 .idle
                 .lock()
                 .unwrap_or_else(PoisonError::into_inner)
                 .pop()?;
+            if next
+                .until
+                .is_some_and(|until| until <= tokio::time::Instant::now())
+            {
+                continue; // its task ends with it
+            }
             let _ = next.take.send(());
             if let Ok(Some(session)) = next.task.await {
-                return Some(session);
+                return Some((session, next.until));
             }
         }
     }
@@ -109,28 +123,27 @@ impl Pool {
         let pool = Arc::clone(self);
         let generation = self.generation.load(Ordering::SeqCst);
         tokio::spawn(async move {
-            if let Ok(session) = pool.connect().await {
+            if let Ok((session, until)) = pool.connect().await {
                 pool.give(Taken {
                     session,
                     generation,
+                    until,
                 });
             }
         });
     }
 
-    async fn connect(&self) -> Result<Remote, (u8, String, CallError)> {
-        let creds = call::credentials(&self.dir)
-            .map_err(|(code, why)| (code, why.clone(), CallError::Broken(why)))?;
-        device::connect(creds).await.map_err(|e| {
-            let (code, why) = call::said(&e);
-            (code, why, e)
-        })
+    async fn connect(&self) -> Result<Warm, Refusal> {
+        let Through { session, backup } = roads::connect(&self.dir).await?;
+        let until = backup.then(|| tokio::time::Instant::now() + roads::KEPT);
+        Ok((session, until))
     }
 
     fn forget_if_paired_again(&self) {
-        let now = std::fs::metadata(self.dir.join("pairing.json"))
-            .and_then(|m| m.modified())
-            .ok();
+        // Other relays than before count as another pairing: the owner took one away, perhaps.
+        let changed = |name: &&str| std::fs::metadata(self.dir.join(name))?.modified();
+        let files = ["pairing.json", "relay.json", "relays.json"];
+        let now: Vec<Option<SystemTime>> = files.iter().map(|name| changed(name).ok()).collect();
         let mut seen = self.pairing.lock().unwrap_or_else(PoisonError::into_inner);
         if *seen != now {
             *seen = now;
@@ -145,7 +158,7 @@ impl Pool {
 
 /// Keeps `session` alive until it is taken: pings, reads pongs, drops it on anything else or on
 /// a ping left unanswered for [`PONG_WAIT`].
-fn keep(mut session: Remote) -> Idle {
+fn keep(mut session: Remote, until: Option<tokio::time::Instant>) -> Idle {
     let (take, mut taken) = oneshot::channel();
     let task = tokio::spawn(async move {
         let mut tick = tokio::time::interval(HEARTBEAT);
@@ -168,7 +181,7 @@ fn keep(mut session: Remote) -> Idle {
             }
         }
     });
-    Idle { take, task }
+    Idle { until, take, task }
 }
 
 fn far() -> tokio::time::Instant {

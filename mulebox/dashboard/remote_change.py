@@ -21,13 +21,16 @@ _log = logging.getLogger(__name__)
 LIMITS = ("sessions", "uploads", "upload_bytes", "watches", "queued_jobs")
 CODE = re.compile(r"\d{6}")
 MOST_PROJECTS = 200
+# How a refusal leaves things (trial.rs, lock.rs): whether the lock was put back as it was and how it stands
+# now, or `shut` when it is shut and only its line in the audit log is missing.
+SAID = ("put_back", "away", "always", "until", "shut")
 
 
 def done(reply: dict[str, Any], what: str) -> web.Response:
     """The gateway's reply, or its refusal as 409 with its own words."""
     if reply.get("ok") is False:
-        return web.json_response({"error": reply.get("error"), "message": reply.get("message")},
-                                 status=409)
+        return web.json_response({key: reply.get(key) for key in ("error", "message", *SAID) if key in reply
+                                  or key in ("error", "message")}, status=409)
     _log.info("remote access: %s from the dashboard", what)
     return web.json_response(reply)
 

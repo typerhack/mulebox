@@ -180,11 +180,12 @@ async fn node_can(asked: &Asked, ctx: &Ctx<'_>) -> Result<(), Exit> {
 pub async fn confirm(asked: Asked, ctx: &Ctx<'_>) -> Result<(), Exit> {
     node_can(&asked, ctx).await?;
     let (dir, device) = (ctx.shared.dir.clone(), ctx.device.clone());
+    let relay = ctx.relay.to_owned();
     let (now, settings) = (ctx.shared.now(), ctx.shared.config.settings);
     let done = tokio::task::spawn_blocking(move || {
         let store = Store::open(&dir)?;
         // Under the store's lock, as a revoke is: none comes between this and the record.
-        Snapshot::load(&dir, now, &settings).admits(&device)?;
+        Snapshot::load(&dir, now, &settings).admits(&device, &relay)?;
         let by = exposure::from_away(&device.name);
         let what = "upgrading the node from away";
         exposure::require_code_from(&store, &device, asked.code.as_deref(), what, now, &settings)?;

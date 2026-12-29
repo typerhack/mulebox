@@ -4,8 +4,10 @@
 
 mod common;
 
-use common::{T0, TempStore, app_code, audit_events, device_key, pair, protected, wrong_code};
-use mulebox_gateway::{away, limits, request};
+use common::{
+    T0, TempStore, app_code, audit_events, device_key, pair, protected, status, wrong_code,
+};
+use mulebox_gateway::{limits, request};
 use serde_json::{Value, json};
 
 fn ask(store: &mulebox_gateway::store::Store, line: &Value, now: i64) -> Value {
@@ -18,7 +20,7 @@ fn away_on_with_no_2fa_set_up_is_refused() {
     let store = t.open();
     let refused = ask(&store, &json!({"command": "away_on", "code": "123456"}), T0);
     assert_eq!(refused["error"], "remote.two_factor_unset");
-    assert_eq!(away::status(&store, T0).unwrap()["away"], false);
+    assert_eq!(status(&store, T0)["away"], false);
 }
 
 #[test]
@@ -36,7 +38,7 @@ fn away_on_needs_a_right_fresh_code() {
         T0,
     );
     assert_eq!(wrong["error"], "remote.code_wrong");
-    assert_eq!(away::status(&store, T0).unwrap()["away"], false);
+    assert_eq!(status(&store, T0)["away"], false);
     let code = app_code(&store, T0);
     let on = ask(&store, &json!({"command": "away_on", "code": code}), T0);
     assert_eq!(on["away"], true, "{on}");
@@ -70,7 +72,7 @@ fn wrong_codes_lock_out_with_pairings_count() {
     assert_eq!(ask(&store, &fifth, T0)["error"], "remote.code_locked");
     let right = json!({"command": "away_on", "code": app_code(&store, T0 + 30)});
     assert_eq!(ask(&store, &right, T0 + 30)["error"], "remote.code_locked");
-    assert_eq!(away::status(&store, T0 + 30).unwrap()["away"], false);
+    assert_eq!(status(&store, T0 + 30)["away"], false);
 }
 
 #[test]
@@ -93,7 +95,7 @@ fn what_lowers_exposure_needs_no_code() {
         let reply = ask(&store, &line, T0 + 1);
         assert_eq!(reply["ok"], true, "{line}: {reply}");
     }
-    assert_eq!(away::status(&store, T0 + 1).unwrap()["away"], false);
+    assert_eq!(status(&store, T0 + 1)["away"], false);
     assert_eq!(limits::load(&store).unwrap().uploads, 1);
 }
 

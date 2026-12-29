@@ -22,7 +22,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from mulebox.common import protocol, relay_call, rust_bins
+from mulebox.common import protocol, relay_call, relay_files, rust_bins
 from mulebox.common.errors import MuleboxError
 from mulebox.common.ids import new_id
 from mulebox.common.protocol import Message
@@ -69,6 +69,7 @@ class RelayLink:
         try:
             relay_call.raise_said(stderr, LinkError, code)
         except MuleboxError as exc:
+            relay_files.doubt(self.creds, exc.error_code)
             failed = LinkError(f"{what}: {exc}", error_code=exc.error_code)
             failed.__cause__ = exc
             return failed

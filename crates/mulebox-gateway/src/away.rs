@@ -7,14 +7,17 @@
 //!
 //! Set here by the `away_on` and `away_off` requests, the owner's (`mulebox remote-gateway away
 //! on|off|status` on the node, over the owner's own ssh). `mulebox away` (M27.9) adds the relay's
-//! lock and the rules for agents and 2FA on top.
+//! lock and the rules for agents and 2FA on top. Each relay has a lock of its own (M36.4); shutting is lock.rs's.
 
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
 use crate::audit::{self, Record};
-use crate::store::{self, Store};
-use crate::{DAY, Error, Now, always, limits, permission, relay_link, remote_page, trust};
+use crate::devices::{self, Devices};
+use crate::lock::Lock;
+use crate::relays::{self, FIRST, file};
+use crate::store::Store;
+use crate::{DAY, Error, Now, Settings, always, limits, permission, remote_page, trust};
 
 pub const FILE: &str = "away.json";
 /// What the service writes of its state (serve/status.rs).
@@ -54,12 +57,18 @@ pub fn length(seconds: Option<i64>) -> Result<i64, Error> {
     }
 }
 
-/// Turns away mode on for `seconds` (the default when None), from now. It ends always connected at that
-/// time, which the answer says (`was_always`).
+/// Opens the lock of `relay` for `seconds` (the default when None), from now. It ends always connected
+/// there at that time; whether it was so, which the answer says (`was_always`).
 ///
 /// # Errors
 /// A length out of range (`remote.request_invalid`), or a store that cannot be written.
-pub fn on(store: &Store, seconds: Option<i64>, by: &str, now: Now) -> Result<Value, Error> {
+pub fn on(
+    store: &Store,
+    relay: &str,
+    seconds: Option<i64>,
+    by: &str,
+    now: Now,
+) -> Result<bool, Error> {
     let seconds = length(seconds)?;
     let away = Away {
         until: now + seconds,
@@ -70,59 +79,51 @@ pub fn on(store: &Store, seconds: Option<i64>, by: &str, now: Now) -> Result<Val
     let mut record = Record::new(now, "away_on");
     record.by = Some(by);
     record.detail = Some(&until);
+    record.relay = Some(relay);
     audit::write(store, &record)?;
-    let was_always = store.read(always::FILE)?.is_some();
-    store.remove(always::FILE)?; // first: a crash here leaves the lock shut
-    store.write_json(FILE, &away)?;
-    let mut said = status(store, now)?;
-    said["was_always"] = was_always.into();
-    Ok(said)
+    let was_always = store.read(&file(relay, always::FILE))?.is_some();
+    store.remove(&file(relay, always::FILE))?; // first: a crash here leaves the lock shut
+    store.write_json(&file(relay, FILE), &away)?;
+    Ok(was_always)
 }
 
-/// Turns away mode off at once, always connected too. Lowers exposure, so anyone who may send a request may.
+/// What this gateway can beside the first ones' requests (`features`), each relay with its lock and its line
+/// (relays.rs, `row`), whose trust ends soon, the limits, and what the service last wrote.
 ///
-/// # Errors
-/// A store that cannot be written.
-pub fn off(store: &Store, by: &str, now: Now) -> Result<Value, Error> {
-    let mut record = Record::new(now, "away_off");
-    record.by = Some(by);
-    audit::write(store, &record)?;
-    store.remove(always::FILE)?;
-    store.remove(FILE)?;
-    status(store, now)
-}
-
-/// What this gateway can beside the first ones' requests (`features`), whether away mode is on and until when, or
-/// `always`, whose trust ends soon, the relay (without its token), the limits, and what
-/// the service last wrote of its connection.
+/// The fields of one lock beside them (`away`, `always`, `until`, `set_by`, `relay`) are the first
+/// relay's, for a reader from before there were several.
 ///
 /// # Errors
 /// A store that does not read.
-pub fn status(store: &Store, now: Now) -> Result<Value, Error> {
-    let always = always::peek(store.dir())?;
-    let away: Option<Away> = store.read_json(FILE)?;
-    let relay: Option<relay_link::RelayConfig> = store.read_json(relay_link::FILE)?;
+pub fn status(store: &Store, now: Now, s: &Settings) -> Result<Value, Error> {
+    let relays = relays::load(store.dir(), now)?;
+    let first = relays.first();
+    let lock = match first {
+        Some(relay) => relay.lock.clone(),
+        None => Lock::peek(store.dir(), FIRST)?,
+    };
     let service: Option<Value> = store.read_json(STATUS)?;
-    let away = away.filter(|a| always.is_none() && a.on(now));
+    let table: Devices = store.read_json(devices::FILE)?.unwrap_or_default();
+    let of = |id: &str| {
+        let rows = service.as_ref()?["relays"].as_array()?;
+        rows.iter().find(|r| r["id"] == id)
+    };
+    let timed = lock.away.as_ref().filter(|_| lock.until(now).is_some());
+    let rows: Vec<Value> = (relays.iter())
+        .map(|r| relays::row(r, now, &table, of(&r.id)))
+        .collect();
     Ok(json!({
         "features": remote_page::FEATURES,
         "audit_mark": permission::mark(store.dir()),
-        "away": always.is_some() || away.is_some(),
-        "always": always.is_some(),
-        "since": always.as_ref().map(|a| a.since),
-        "until": away.as_ref().map(|a| a.until),
-        "set_by": always.map(|a| a.by).or(away.map(|a| a.by)),
-        "trust_ends_soon": trust::soon(store, now)?,
-        "relay": relay.as_ref().map(relay_link::RelayConfig::public),
+        "away": lock.on(now),
+        "always": lock.always.is_some(),
+        "since": lock.always.as_ref().map(|a| a.since),
+        "until": lock.until(now),
+        "set_by": lock.always.as_ref().map(|a| &a.by).or(timed.map(|a| &a.by)),
+        "trust_ends_soon": trust::soon(store, now, s)?,
+        "relay": first.map(|r| r.config.public()),
+        "relays": rows,
         "limits": limits::load(store)?,
         "service": service,
     }))
-}
-
-/// Away mode as the service reads it, without the store's lock.
-///
-/// # Errors
-/// A file that does not read.
-pub fn peek(dir: &std::path::Path) -> Result<Option<Away>, Error> {
-    store::peek_json(dir, FILE)
 }

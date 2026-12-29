@@ -14,7 +14,7 @@ import { trustNotices } from "./trustNotices";
 
 const NOW = 1_800_000_000;
 const service = { running: true, at: NOW, connected: true, connected_since: NOW - 60, sessions: [] };
-const body = (more: Partial<RemoteBody> = {}): RemoteBody => ({ installed: true, features: ["always-v1"], relay: "wss://m.example.com", route: null, devices: [], nodes: [], far: null,
+const body = (more: Partial<RemoteBody> = {}): RemoteBody => ({ installed: true, features: ["always-v1"], sealed: true, relay: "wss://m.example.com", route: null, devices: [], nodes: [], far: null,
   away: { on: false }, service: { ...service, connected: false }, ...more });
 let sent: [string, unknown][], refuse: Record<string, { error: string; message: string }>;
 const json = (status: number, said: unknown) => new Response(JSON.stringify(said), { status, headers: { "Content-Type": "application/json" } });

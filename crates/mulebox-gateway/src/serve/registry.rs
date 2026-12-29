@@ -9,12 +9,17 @@ use crate::Now;
 
 /// The most sessions at once, every device together.
 pub const MAX_SESSIONS: usize = 64;
+/// The most connections of one relay's whose certificate is not checked yet. What a relay announces counts
+/// for no device before that, so one that makes them up uses up only its own.
+pub const MAX_PENDING: u32 = 32;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Count {
     Session,
     Upload,
     Watch,
+    /// A connection a relay announced, until its certificate says whose it is: counted by the relay.
+    Pending,
 }
 
 #[derive(Default)]
@@ -76,6 +81,14 @@ impl Registry {
         })
     }
 
+    /// Whether `device` holds `limit` sessions, or every device together all there may be.
+    #[must_use]
+    pub fn full(&self, device: &str, limit: u32) -> bool {
+        let inner = self.lock();
+        let held = inner.held.get(&(Count::Session, device.to_owned()));
+        inner.sessions.len() >= MAX_SESSIONS || held.is_some_and(|n| *n >= limit)
+    }
+
     /// What each device holds now besides its sessions: `(device, uploads, live views)`, for
     /// the owner's page ("following a log"); devices holding neither are left out.
     #[must_use]
@@ -83,7 +96,7 @@ impl Registry {
         let inner = self.lock();
         let mut rows: Vec<(String, u32, u32)> = Vec::new();
         for ((count, device), n) in &inner.held {
-            if *n == 0 || *count == Count::Session {
+            if *n == 0 || matches!(count, Count::Session | Count::Pending) {
                 continue;
             }
             let at = rows.iter().position(|r| r.0 == *device).unwrap_or_else(|| {
@@ -93,7 +106,7 @@ impl Registry {
             match count {
                 Count::Upload => rows[at].1 += n,
                 Count::Watch => rows[at].2 += n,
-                Count::Session => {}
+                Count::Session | Count::Pending => {}
             }
         }
         rows.sort();

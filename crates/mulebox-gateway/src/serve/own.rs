@@ -9,7 +9,9 @@ use serde_json::{Value, json};
 
 use super::Shared;
 use super::exec::refusal;
+use super::state::Snapshot;
 use crate::devices::Device;
+use crate::relay_uses;
 use crate::remote_page::{self, Live, MAX_BYTES};
 use crate::store::Store;
 
@@ -40,6 +42,7 @@ pub fn whole(line: &[u8], rest: &[u8]) -> Result<(), Exit> {
 pub async fn answer(
     shared: &Arc<Shared>,
     device: &Device,
+    relay: &str,
     asked: &Value,
 ) -> Result<(Vec<u8>, bool), Exit> {
     let id = asked["request_id"].as_str().unwrap_or_default().to_owned();
@@ -54,18 +57,26 @@ pub async fn answer(
     let (now, settings, held) = (
         shared.now(),
         shared.config.settings,
-        live(shared, &device.name),
+        live(shared, &device.name, relay),
     );
-    let reads = kind == "remote_read";
+    let (by, asks) = (relay.to_owned(), kind.to_owned());
     let done = tokio::task::spawn_blocking(move || {
-        if reads {
+        if asks == "relays" {
+            let have = relay_uses::held(&body)?;
+            let store = Store::open(&dir)?;
+            // Under the store's lock, as a revoke is.
+            Snapshot::load(&dir, now, &settings).admits(&device, &by)?;
+            let told = relay_uses::tell(&store, &device.fingerprint, &have, now)?;
+            return Ok((told, false));
+        }
+        if asks == "remote_read" {
             remote_page::screen_read(&body)?;
             let read = remote_page::read(&dir, &device, &held, now, &settings)?;
             return Ok((read, false));
         }
         let change = remote_page::screen(&body)?;
         let store = Store::open(&dir)?;
-        let changed = remote_page::change(&store, &device, &change, now, &settings)?;
+        let changed = remote_page::change(&store, &device, &by, &change, now, &settings)?;
         let ends = change.what.ends();
         let said = json!({"change": body["change"], "changed": changed, "ends": ends});
         Ok((said, ends))
@@ -80,13 +91,18 @@ pub async fn answer(
     Ok((line, ends))
 }
 
-fn live(shared: &Shared, name: &str) -> Live {
+fn live(shared: &Shared, name: &str, relay: &str) -> Live {
     let held = shared.registry.held().into_iter().find(|h| h.0 == name);
     let (uploads, watches) = held.map_or((0, 0), |h| (h.1, h.2));
-    let link = shared.link();
+    let lines = (shared.snapshot.borrow().relays.iter())
+        .map(|r| {
+            let link = shared.links.of(&r.id);
+            (r.id.clone(), (link.connected_since, link.ends))
+        })
+        .collect();
     Live {
-        connected_since: link.connected_since,
-        ends: link.ends,
+        by: relay.to_owned(),
+        lines,
         sessions: (shared.registry.sessions().into_iter())
             .filter(|(device, _)| device == name)
             .map(|(_, since)| since)

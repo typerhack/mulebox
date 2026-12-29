@@ -9,6 +9,7 @@ import { useState } from "react";
 
 import { tokenStore } from "../../lib/api";
 import { canTurnOn } from "../../lib/relayRow";
+import { several, wholeOf } from "../../lib/relays";
 import { noteOf, sortDevices } from "../../lib/remote";
 import { useStore } from "../../lib/store";
 import { tickStore, useMachines } from "../../state/live";
@@ -65,7 +66,7 @@ export function RemotePage() {
       <Panel {...(canTurnOn(body) ? { title: "The route", label: "The route", icon: <Route aria-hidden className="size-icon" /> }
         : { title: "Remote access", label: "Remote access", icon: ICON, strong: true, note: noteOf(body, now) })}>
         <div className="grid gap-4">
-          <RouteBoard body={body} node={node} machines={machines} now={now} can={can} />
+          <RouteBoard body={wholeOf(body)} node={node} machines={machines} now={now} can={can} />
           <ActiveNow body={body} now={now} />
         </div>
       </Panel>
@@ -76,7 +77,7 @@ export function RemotePage() {
           {tab === "devices" ? <Devices body={body} now={now} can={can} />
             : tab === "former" ? <DeviceHistory body={body} now={now} />
             : tab === "settings" ? <RemoteSettings body={body} can={can} />
-            : tab === "audit" ? <AuditLog now={now} />
+            : tab === "audit" ? <AuditLog now={now} relays={several(body) ? Object.fromEntries((body.relays ?? []).map((one) => [one.id, one.name])) : undefined} />
             : <RemoteHistory now={now} />}
         </div>
       </section>

@@ -27,6 +27,7 @@ mod forward;
 mod hold;
 mod local;
 mod pool;
+mod roads;
 
 const USAGE: &str = "usage: mulebox-link --version | key --out <path> | qr | verify-release <manifest> <sig> | hold [--dir <dir>] | call [--dir <dir>] \
                      <op> [<word>...]";

@@ -25,7 +25,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
 
-from mulebox.client import remote_pair, setup, setup_rust, setup_worker
+from mulebox.client import far_relays, remote_pair, setup, setup_rust, setup_worker
 from mulebox.client.remote_pair import RemoteError, Say
 from mulebox.client.remote import request
 from mulebox.common.config import ClientConfig
@@ -94,7 +94,7 @@ def _not_at_home(config: ClientConfig, name: str, nodes: list[dict[str, Any]]) -
                                 "name with --name", "remote.node_name")
 
 
-def _tar(files: dict[str, str]) -> bytes:
+def tar_of(files: dict[str, str]) -> bytes:
     out = io.BytesIO()
     with tarfile.open(fileobj=out, mode="w") as tar:
         for name, text in files.items():
@@ -130,7 +130,7 @@ def pair(config: ClientConfig, target: str, name: str, projects: list[str], code
             remote_pair.ask(config, {"command": "revoke", "name": name})
             raise remote_pair.error(f"the gateway on {config.coordinator} is too old to sign a "
                                     "node; what it signed was revoked", "node.too_old")
-        setup_worker.run_there(target, _KEEP, _tar({
+        setup_worker.run_there(target, _KEEP, tar_of({
             "device.crt": done["certificate"], "root.crt": done["root_certificate"],
             "relay.json": json.dumps({"url": done["relay"], "token": done["relay_token"]}) + "\n",
             "pairing.json": json.dumps({
@@ -203,6 +203,7 @@ def _add(config: ClientConfig, target: str, say: Say, projects: list[str] | None
         pair(config, target, name, projects, code, read_code, say)
     else:
         say(f"{name} is paired already; no code is needed")
+        far_relays.give(config, target, name, str(row["fingerprint"]), say)
         if projects is not None and sorted(set(projects)) != sorted(row["projects"]):
             say(f"its projects stay as they are: `mulebox remote projects --device {name} --set "
                 f"{','.join(projects)}` changes them")

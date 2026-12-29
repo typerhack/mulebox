@@ -20,7 +20,7 @@ pub async fn serve(stream: UnixStream, pool: Arc<Pool>, active: Arc<AtomicUsize>
     let mut local = Session::over(stream);
     let mut taken = match pool.take().await {
         Ok(taken) => taken,
-        Err((code, why, _)) => {
+        Err((code, why)) => {
             let _ = local
                 .send(&Frame::json(Kind::Exit, &refusal(code, &why)))
                 .await;

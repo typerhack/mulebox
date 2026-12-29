@@ -26,7 +26,7 @@ def before(services: NodeServices) -> list[str]:
 def away() -> dict[str, Any] | None:
     """`{"until": <time>}` while this node's gateway lets paired machines in from away; None when it
     does not, or there is no gateway here."""
-    from mulebox.coordinator import gateway_admin
+    from mulebox.coordinator import gateway_admin, gateway_locks
 
     try:
         if not gateway_admin.installed(os.environ):
@@ -34,7 +34,8 @@ def away() -> dict[str, Any] | None:
         _, reply = gateway_admin.answer('{"command": "away_status"}', None, os.environ, by="mulebox off")
     except Exception:  # noqa: BLE001 - a line of information, never in the way of `off`
         return None
-    return {"until": reply.get("until")} if reply.get("ok") and reply.get("away") else None
+    opened, ends = gateway_locks.open_until(reply) if reply.get("ok") else (False, None)
+    return {"until": ends} if opened else None
 
 
 def until(at: Any) -> str:

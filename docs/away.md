@@ -41,7 +41,7 @@ Two things must be on: the node's own lock (its gateway) and the relay on the VP
 
 | Where | What it switches | Code |
 | --- | --- | --- |
-| The node's dashboard, at home: Remote access | the node's lock, for a time or until you turn it off; adds a relay by its address and home token | to turn on; never to turn off |
+| The node's dashboard, at home: Remote access | the node's lock, for a time or until you turn it off; adds, renames and removes relays, and says who uses which | to turn on; never to turn off |
 | `mulebox dashboard open --relay` on a dev machine, or "Relay" in the icon's menu | the relay on the VPS, over your own ssh, at home and away, also while the relay is off; at home the lock with it | only at home, for the lock |
 | `mulebox away on`, `off`, at home | both | to turn on |
 | `sudo mulebox relay on`, `off` on the VPS | the relay | none |
@@ -56,11 +56,41 @@ Turning on from the node's dashboard asks the relay first, so no code is spent o
 within 20 seconds the lock goes back to what it was, and the page says which step failed. The node cannot start the
 relay, as it has no way into the VPS; a dev machine can. The page also says when the relay stops before the node's lock does.
 
+The home token is typed on that page only when nobody on the network can read it: over HTTPS, or opened with `mulebox dashboard open`,
+which goes through ssh. A page that came over plain HTTP says so in place of the field, and names the node's own terminal as the other way.
+When turning on fails, the lock goes back to what it was, but never from shut to open; the page then says how it stands.
+
 Stopping the relay from away cuts that page off too, with every other machine away and your nodes in other places. Start
 brings all back in about a minute, as the lock was left as it was, unless you ticked "Shut the lock too".
 
 A pairing lasts 90 days at most, or 30 unused. Two weeks before, the dev machine says so with its commands from
 away and the node has a notice: pair again at home, with `mulebox remote pair`.
+
+## More than one relay
+
+One relay on one VPS is one thing that can fail. A node can have up to 8, each on a VPS of its own, each with its own name, home token, time
+and switch; with one relay every page and command is as described above.
+
+1. Set the other relay up on its VPS as the first ([relay.md](relay.md)), and make a home token there.
+2. On the node's dashboard, Remote access, **Add a relay**: its address, the token, a name of your own (such as `studio`), how long, and your
+   code. At the node's terminal: `mulebox-gateway ... relay add --name studio --url wss://relay.example.net`.
+3. **Who uses it**, in a relay's three dots, or a machine on the Devices tab: each dev machine and each node in another place has its relay and, if
+   you like, a backup. Giving a machine a relay that is on asks your code; taking one away asks none.
+4. The machine asks for its new relay by itself once a day, and at once with `mulebox remote status` there, at home or away. A node in another
+   place asks by itself within a day.
+
+At home nothing changes: the node's ssh is always tried first. Away a command goes by the machine's relay, and by its backup when that one is
+stopped or does not answer within 3 seconds. It stays there for 10 minutes and then tries its own again. `mulebox remote status` and this page say
+which is in use. A request that may have reached the node is never sent again by the other relay, and a refusal by the node (a code, a limit, a
+project) is the same by either, so the backup is not tried for it.
+
+- `mulebox away on` opens and starts the relay this machine uses, `--relay studio` another; `away off` closes them all, `--relay studio` that one alone.
+- `--vps` is given once for each relay: `mulebox away status --relay studio --vps vps-2`. A dev machine's own page then has a row for each,
+  with Start and Stop.
+- Shutting one relay's lock ends only what came by that relay. Shutting the lock from away shuts it at every relay that machine uses.
+- **Remove this relay** has the node leave it and forget its token at once, with no code. The machines that used it alone need another, and hear of
+  it at home. The relay on its VPS stays; [uninstall it there](relay.md#undo).
+- No relay knows of another: each is told only the tokens of the machines that use it, and one relay's token is good for nothing at the next.
 
 ## What holds from away
 

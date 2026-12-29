@@ -37,6 +37,9 @@ pub struct Line<'a> {
     pub exit: Option<i32>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub error: Option<&'a str>,
+    /// The relay a session came by, named once there are several.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub relay: Option<&'a str>,
 }
 
 /// Appends `line`; a log that cannot be written is said on stderr, and the request goes on (the

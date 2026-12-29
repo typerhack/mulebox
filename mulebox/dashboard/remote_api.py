@@ -5,14 +5,15 @@ relay): what the gateway knows, read through the coordinator's request line to i
     GET  /api/remote             devices, away mode, limits, the gateway service's last report
                                  and the route; `installed: false` with no gateway on this node
     POST /api/remote/revoke      {"name": device}: refuse it from now on (lowers exposure: no code)
-    POST /api/remote/away-off    away mode off (lowers exposure: no code)
+    POST /api/remote/away-off    {"relay": its id}, or every relay's: away mode off (lowers exposure: no code)
     POST /api/remote/nodes-off   nodes in other places not let in any more (no code)
     GET  /api/remote/audit       both gateway logs, newest first: `?before=<at>` for earlier ones
     POST /api/remote/limits      {"set": {...}, "code"}: a raised limit needs the owner's code
     POST /api/remote/projects    {"name", "set" | "compose": [...], "code"}: an added project needs
                                  the code, one taken off none (remote_change.py)
 
-    POST /api/remote/probe|on|relay   turning it on (remote_on.py)
+    POST /api/remote/probe|on|relay|relay-name|relay-remove|device-relays   turning it on, and the relays
+                                 (remote_on.py)
 
 The relay itself on the VPS is not switched from here, as the node cannot reach it: `mulebox away on` or
 the dev machine's own page starts it, and `mulebox remote nodes on` lets nodes in other places in. The gateway decides which change needs the 2FA code, never
@@ -30,7 +31,7 @@ from typing import Any
 from aiohttp import web
 
 from mulebox.coordinator import line_rules, retired, transfers
-from mulebox.dashboard import cancel, keys, remote_change, remote_nodes, remote_on
+from mulebox.dashboard import cancel, keys, remote_change, remote_nodes, remote_on, remote_relays
 from mulebox.dashboard.remote_route import ask, installed, route_of
 
 DEVICE_FIELDS = ("name", "short", "fingerprint", "projects", "compose", "paired_at", "last_used",
@@ -42,9 +43,9 @@ AUDIT_MOST = 500
 
 
 def view(now: float, known: list[dict[str, Any]] | None = None,
-         at_work: dict[str, dict[str, Any]] | None = None) -> dict[str, Any]:
+         at_work: dict[str, dict[str, Any]] | None = None, sealed: bool = False) -> dict[str, Any]:
     """The page's body (module docstring). `at_work`: what each node in another place is on
-    (remote_nodes.py)."""
+    (remote_nodes.py). `sealed`: a relay's home token may be typed on this page (remote_on.sealed)."""
     if not installed():
         return {"installed": False, "route": None}
     listed, away = ask("list"), ask("away_status")
@@ -59,9 +60,11 @@ def view(now: float, known: list[dict[str, Any]] | None = None,
     return {
         "installed": True, "protected": bool(listed.get("protected")),
         "two_factor": listed.get("two_factor"),
-        "devices": [{key: d.get(key) for key in DEVICE_FIELDS}
+        "sealed": sealed,
+        **({"relays": rows} if (rows := remote_relays.shown(away)) is not None else {}),
+        "devices": [{**{key: d.get(key) for key in DEVICE_FIELDS}, **_uses(d)}
                     for d in listed.get("devices") or [] if isinstance(d, dict)],
-        "nodes": [{**{key: d.get(key) for key in NODE_FIELDS},
+        "nodes": [{**{key: d.get(key) for key in NODE_FIELDS}, **_uses(d),
                    **((at_work or {}).get(str(d.get("name"))) or {})}
                   for d in listed.get("nodes") or [] if isinstance(d, dict)],
         "far": far,
@@ -75,6 +78,11 @@ def view(now: float, known: list[dict[str, Any]] | None = None,
         "route": route_of(away, now, bool(far and far["on"])),
         "known": known or [],
     }
+
+
+def _uses(device: dict[str, Any]) -> dict[str, Any]:
+    """Which relays it uses, its own first, and which of them it has a token for (M36.4)."""
+    return {key: device[key] for key in ("relays", "relays_heard") if isinstance(device.get(key), list)}
 
 
 def known_projects(conn: sqlite3.Connection, now: float) -> list[dict[str, Any]]:
@@ -96,7 +104,7 @@ async def read(request: web.Request) -> web.Response:
         with data.store.read() as conn:
             known = known_projects(conn, now)
             at_work = remote_nodes.at_work(conn, data.staging, now)
-        return view(now, known, at_work)
+        return view(now, known, at_work, remote_on.sealed(request))
 
     return web.json_response(await asyncio.to_thread(go))
 
@@ -133,8 +141,9 @@ async def revoke(request: web.Request) -> web.Response:
 
 
 async def away_off(request: web.Request) -> web.Response:
-    cancel.check(request)
-    return remote_change.done(await asyncio.to_thread(ask, "away_off"), "away mode off")
+    said = await remote_change.said_of(request, remote_on.OFF)
+    relay = remote_on.relay_of(said, remote_on.OFF)
+    return remote_change.done(await asyncio.to_thread(ask, "away_off", **relay), "away mode off")
 
 
 async def nodes_off(request: web.Request) -> web.Response:

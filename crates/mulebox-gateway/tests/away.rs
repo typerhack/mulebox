@@ -3,11 +3,9 @@
 
 mod common;
 
-use common::{T0, TempStore, app_code, device_key, pair};
+use common::{HOME_TOKEN, T0, TempStore, app_code, device_key, pair, status};
 use mulebox_gateway::{DAY, authority, away, devices, limits, relay_link, request};
 use serde_json::{Value, json};
-
-const HOME_TOKEN: &str = "mbh1_0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
 
 fn ask(store: &mulebox_gateway::store::Store, line: &Value, now: i64) -> Value {
     request::answer(store, &line.to_string(), now, &common::settings())
@@ -18,7 +16,7 @@ fn away_mode_is_on_for_its_time_and_ends_by_itself() {
     let t = TempStore::new();
     let store = t.open();
     pair(&store, "alice-laptop", &device_key(), T0 - 60); // sets 2FA up
-    assert_eq!(away::status(&store, T0).unwrap()["away"], false);
+    assert_eq!(status(&store, T0)["away"], false);
     let on = ask(
         &store,
         &json!({"command": "away_on", "by": "home", "seconds": 7200, "code": app_code(&store, T0)}),
@@ -28,7 +26,7 @@ fn away_mode_is_on_for_its_time_and_ends_by_itself() {
         (on["ok"].clone(), on["away"].clone(), on["until"].clone()),
         (json!(true), json!(true), json!(T0 + 7200))
     );
-    assert_eq!(away::status(&store, T0 + 7200).unwrap()["away"], false);
+    assert_eq!(status(&store, T0 + 7200)["away"], false);
     for (i, seconds) in [0, 30, 8 * DAY].into_iter().enumerate() {
         let at = T0 + 30 * (i64::try_from(i).unwrap() + 1);
         let refused = ask(
@@ -63,15 +61,15 @@ fn the_relay_is_kept_without_its_token_showing() {
     assert!(relay_link::set(&store, "wss://m.example.com", "mbd1_00", "test", T0).is_err());
     let kept = relay_link::set(&store, "wss://m.example.com", HOME_TOKEN, "test", T0).unwrap();
     assert_eq!(kept["url"], "wss://m.example.com:443/mulebox/relay");
-    let status = away::status(&store, T0).unwrap().to_string();
+    let shown = status(&store, T0).to_string();
     let listed = ask(&store, &json!({"command": "list"}), T0).to_string();
     let audit = store.read("audit.jsonl").unwrap().unwrap();
-    for text in [&status, &listed, &audit] {
+    for text in [&shown, &listed, &audit] {
         assert!(!text.contains(HOME_TOKEN));
     }
-    assert!(status.contains("m.example.com"));
+    assert!(shown.contains("m.example.com"));
     ask(&store, &json!({"command": "relay_forget"}), T0);
-    assert_eq!(away::status(&store, T0).unwrap()["relay"], Value::Null);
+    assert_eq!(status(&store, T0)["relay"], Value::Null);
 }
 
 #[test]

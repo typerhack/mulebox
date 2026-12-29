@@ -53,9 +53,10 @@ COMMANDS = frozenset({"pair_begin", "pair_finish", "list", "revoke", "away_on", 
                       "away_status", "nodes_on", "nodes_off", "nodes_status",
                       "limits", "relay_forget", "projects", "audit",
                       "always_on", "relay_set", "relay_probe",
+                      "relay_add", "relay_name", "device_relays", "relays",  # several of them (M36.4)
                       "two_factor_begin", "two_factor_finish", "allow", "take", "news"})
 SWITCHES = {"away_on": "away", "away_off": "away",  # the setting each one changes
-            "always_on": "away", "relay_set": "away",
+            "always_on": "away", "relay_set": "away", "relay_add": "away",
             "nodes_on": "far_nodes", "nodes_off": "far_nodes",
             "two_factor_finish": "two_factor"}
 LIMITS = ("sessions", "uploads", "upload_bytes", "watches", "queued_jobs")

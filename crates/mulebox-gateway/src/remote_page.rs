@@ -10,25 +10,32 @@
 //!                {"change": "compose_off" | "project_off", "project": ...}
 //!                {"change": "revoke", "device": ..., "code": ...}        another dev machine
 //!                {"change": "revoke_self"}
-//!                {"change": "lock"}                                      away mode off
+//!                {"change": "lock"}                                      the lock of each relay it uses
 //! ```
 
+use std::collections::BTreeMap;
 use std::path::Path;
 
 use serde_json::{Map, Value, json};
 
 use crate::allow::DEV_MACHINE;
 use crate::devices::{Device, Role};
+use crate::relays::FIRST;
 use crate::serve::hello::Ends;
 use crate::serve::state::Snapshot;
 use crate::store::{Store, peek_json};
 use crate::two_factor::{self, TwoFactor};
-use crate::{Error, Now, Settings, admin, audit_read, away, exposure, own_row, pairing, projects};
+use crate::{Error, Now, Settings, admin, audit_read, exposure, lock, own_row, pairing, projects};
 
 /// Named in `away_status`, in the entry's header and in `remote_read`'s answer.
 pub const FEATURE: &str = "remote-page-v1";
 /// What this gateway can beside the first ones' requests, in those three places.
-pub const FEATURES: [&str; 3] = [FEATURE, crate::always::FEATURE, crate::permission::FEATURE];
+pub const FEATURES: [&str; 4] = [
+    FEATURE,
+    crate::always::FEATURE,
+    crate::permission::FEATURE,
+    crate::relay_uses::FEATURE,
+];
 /// The longest line of either message: one change of one project fits many times over.
 pub const MAX_BYTES: usize = 8 * 1024;
 /// The changes that take the owner's code, and those that take none.
@@ -148,7 +155,7 @@ fn other(d: &Device, device: &Device, snap: &Snapshot) -> bool {
 }
 
 /// Makes `change` for `device`; whether anything changed. Under the store's lock, as a revoke is:
-/// a device revoked since it asked, or away mode shut, changes nothing and uses up no code.
+/// a device revoked since it asked, or the lock of the relay it came `by` shut, changes nothing and uses up no code.
 ///
 /// # Errors
 /// The device's own refusal (`remote.revoked`, `remote.away_off`, ...), the code's (exposure.rs),
@@ -156,12 +163,13 @@ fn other(d: &Device, device: &Device, snap: &Snapshot) -> bool {
 pub fn change(
     store: &Store,
     device: &Device,
+    by: &str,
     change: &Change,
     now: Now,
     s: &Settings,
 ) -> Result<bool, Error> {
     let snap = Snapshot::load(store.dir(), now, s);
-    snap.admits(device)?;
+    snap.admits(device, by)?;
     let (key, code) = (device.fingerprint.as_str(), change.code.as_deref());
     match &change.what {
         What::ComposeOn(project) => own_row::allow_compose(store, key, project, code, now, s),
@@ -187,7 +195,13 @@ pub fn change(
             admin::revoke(store, &device.name, &exposure::from_away(&device.name), now)
                 .map(|_| true)
         }
-        What::Lock => away::off(store, &exposure::from_away(&device.name), now).map(|_| true),
+        What::Lock => {
+            // Its backup's too: this machine asked to be shut out, not to take the other road.
+            let by = exposure::from_away(&device.name);
+            let picked = device_now(&snap, device)?.picked();
+            let shut = (picked.into_iter()).map(|id| lock::shut(store, Some(id), &by, now));
+            shut.fold(Ok(()), Result::and).map(|()| true)
+        }
     }
 }
 
@@ -195,21 +209,33 @@ fn device_now<'a>(snap: &'a Snapshot, device: &Device) -> Result<&'a Device, Err
     snap.check(&device.fingerprint)
 }
 
-/// What only the running service knows of this device and the relay.
-#[derive(Default)]
+/// What only the running service knows of this device and its relays.
 pub struct Live {
-    pub connected_since: Option<Now>,
-    /// When the relay stops by itself, as it says.
-    pub ends: Ends,
+    /// The id of the relay it asks by.
+    pub by: String,
+    /// Since when the line to each relay stands, and when that relay stops by itself, as it says.
+    pub lines: BTreeMap<String, (Option<Now>, Ends)>,
     /// Since when each of its sessions is open, and what they hold.
     pub sessions: Vec<Now>,
     pub uploads: u32,
     pub watches: u32,
 }
 
+impl Default for Live {
+    fn default() -> Self {
+        Self {
+            by: FIRST.to_owned(),
+            lines: BTreeMap::new(),
+            sessions: Vec::new(),
+            uploads: 0,
+            watches: 0,
+        }
+    }
+}
+
 /// What `device` reads of remote access from away: its own row, sessions and audit lines, the lock,
-/// the relay and the limits, the other dev machines' names and last use, and what it may change.
-/// Never another machine's projects or key, nodes in other places, or who set what.
+/// the relays it uses and the limits, the other dev machines' names and last use, and what it may change.
+/// Never another machine's projects or key, a relay it does not use, nodes in other places, or who set what.
 ///
 /// # Errors
 /// The device's own refusal, or a store that does not read.
@@ -221,7 +247,7 @@ pub fn read(
     s: &Settings,
 ) -> Result<Value, Error> {
     let snap = Snapshot::load(dir, now, s);
-    snap.admits(device)?;
+    snap.admits(device, &live.by)?;
     let device = device_now(&snap, device)?;
     let factor: Option<TwoFactor> = peek_json(dir, two_factor::FILE)?;
     let factor = factor.filter(|f| f.confirmed);
@@ -234,18 +260,24 @@ pub fn read(
         .filter(|what| *what != "revoke" || !others.is_empty())
         .collect();
     let asker = two_factor::away_asker(&device.fingerprint);
-    let relays: Vec<Value> = (snap.relay.iter())
+    let relays: Vec<Value> = (device.picked().into_iter().filter_map(|id| snap.relay(id)))
         .map(|r| {
-            let mut relay = json!({"url": r.url, "connected_since": live.connected_since});
-            live.ends.tell(&mut relay);
-            relay
+            let (since, ends) = live.lines.get(&r.id).copied().unwrap_or_default();
+            let mut row = json!({
+                "id": r.id, "name": r.name(), "url": r.config.url, "connected_since": since,
+                "on": r.open, "until": r.lock.until(now), "always": r.lock.always.is_some(),
+                "in_use": r.id == live.by,
+            });
+            ends.tell(&mut row);
+            row
         })
         .collect();
+    let lock = snap.relay(&live.by).map_or_default(|r| r.lock.clone());
     Ok(json!({
         "features": FEATURES,
         "now": now,
         "device": admin::row(device, now, s),
-        "away": {"on": snap.away_on, "until": snap.until(), "always": snap.always.is_some()},
+        "away": {"on": lock.on(now), "until": lock.until(now), "always": lock.always.is_some()},
         "relays": relays,
         "limits": snap.limits,
         "sessions": live.sessions.iter().map(|at| json!({"since": at})).collect::<Vec<_>>(),

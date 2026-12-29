@@ -1,4 +1,4 @@
-//! The relay the gateway dials out to, and the admission tokens (design.md, The gateway as built).
+//! A relay the gateway dials out to (the first one's `relay.json`; relays.rs has the further ones), and the admission tokens (design.md, The gateway as built).
 //!
 //! - The **home token** (`mbh1_...`) was shown once by `mulebox-relay home add` on the VPS. The
 //!   owner gives it to `mulebox-gateway --store <dir> relay set --url <url>` on the node, at a
@@ -17,8 +17,11 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
 use crate::audit::{self, Record};
+use crate::devices::{self, Devices};
+use crate::lock::{self, Lock};
+use crate::relays::{self, FIRST};
 use crate::store::Store;
-use crate::{Error, Now, always, away};
+use crate::{Error, Now, always};
 
 pub const FILE: &str = "relay.json";
 
@@ -29,6 +32,9 @@ pub struct RelayConfig {
     /// The home's admission token.
     pub home_token: String,
     pub set_at: Now,
+    /// The owner's own name for it; without one it goes by its host.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub name: Option<String>,
 }
 
 impl RelayConfig {
@@ -37,25 +43,62 @@ impl RelayConfig {
     pub fn public(&self) -> Value {
         json!({"url": self.url, "set_at": self.set_at})
     }
+
+    /// Its name as the owner reads it.
+    #[must_use]
+    pub fn shown(&self) -> String {
+        let host = || dial::parse(&self.url).map_or_else(|_| self.url.clone(), |t| t.host);
+        self.name.clone().unwrap_or_else(host)
+    }
+
+    /// Whether a line to `other` is one to this: another name is no other relay.
+    #[must_use]
+    pub fn same_line(&self, other: &Self) -> bool {
+        (&self.url, &self.home_token, self.set_at) == (&other.url, &other.home_token, other.set_at)
+    }
 }
 
-/// Keeps the relay's address and the home's token, replacing any kept before.
+/// Keeps the first relay's address and the home's token, replacing any kept before, but not its name. At
+/// another address it is another relay, where the devices' tokens must be new ones: the one before knows
+/// theirs.
 ///
 /// # Errors
-/// An address that is not a relay's (`remote.request_invalid`), a token that is not a home's, or
-/// a store that cannot be written.
+/// An address that is not a relay's (`remote.request_invalid`), a token that is not a home's, either of
+/// them another relay's already, or a store that cannot be written.
 pub fn set(store: &Store, url: &str, home_token: &str, by: &str, now: Now) -> Result<Value, Error> {
-    let config = checked(url, home_token, now)?;
+    let config = to_set(store, url, home_token, now)?;
+    let was: Option<RelayConfig> = store.read_json(FILE)?;
     let mut record = Record::new(now, "relay_set");
     record.by = Some(by);
     record.detail = Some(&config.url);
+    record.relay = Some(FIRST);
     audit::write(store, &record)?;
+    if was.is_some_and(|was| was.url != config.url) {
+        let mut table: Devices = store.read_json(devices::FILE)?.unwrap_or_default();
+        for device in table.all_mut() {
+            device.set_token_hash(FIRST, None);
+        }
+        store.write_json(devices::FILE, &table)?;
+    }
     store.write_json(FILE, &config)?;
     Ok(config.public())
 }
 
+/// The first relay as [`set`] would keep it, with nothing written.
+///
+/// # Errors
+/// As [`set`].
+pub fn to_set(store: &Store, url: &str, home_token: &str, now: Now) -> Result<RelayConfig, Error> {
+    let mut config = checked(url, home_token, now)?;
+    let all = relays::load(store.dir(), now)?;
+    relays::own_alone(&config, Some(FIRST), &all)?;
+    config.name = (all.into_iter().find(|r| r.id == FIRST)).and_then(|r| r.config.name);
+    Ok(config)
+}
+
 /// [`set`] by the gateway's own user at a terminal: a node that had no relay is always connected from now
-/// on, unless it is `for_a_time`; one that had one keeps its lock as it was.
+/// on, unless it is `for_a_time`, which leaves its lock shut whatever stood there; one that had one keeps
+/// its lock as it was.
 ///
 /// # Errors
 /// As [`set`].
@@ -68,11 +111,15 @@ pub fn set_up(
     now: Now,
 ) -> Result<Value, Error> {
     let first = store.read(FILE)?.is_none();
+    if first {
+        to_set(store, url, home_token, now)?;
+        lock::clear(store, FIRST)?; // left by a relay that an older gateway forgot
+    }
     let mut kept = set(store, url, home_token, by, now)?;
     if first && !for_a_time {
-        always::on(store, by, now)?;
+        always::on(store, FIRST, by, now)?;
     }
-    kept["always"] = always::peek(store.dir())?.is_some().into();
+    kept["always"] = Lock::peek(store.dir(), FIRST)?.always.is_some().into();
     Ok(kept)
 }
 
@@ -94,23 +141,8 @@ pub fn checked(url: &str, home_token: &str, now: Now) -> Result<RelayConfig, Err
         url: target.url,
         home_token: home_token.to_owned(),
         set_at: now,
+        name: None,
     })
-}
-
-/// Forgets the relay: the gateway stops dialing out. Its lock is shut too, or the next relay set would
-/// find it open.
-///
-/// # Errors
-/// A store that cannot be written.
-pub fn forget(store: &Store, by: &str, now: Now) -> Result<Value, Error> {
-    let mut record = Record::new(now, "relay_forgotten");
-    record.by = Some(by);
-    audit::write(store, &record)?;
-    if store.read(always::FILE)?.is_some() || store.read(away::FILE)?.is_some() {
-        away::off(store, by, now)?;
-    }
-    store.remove(FILE)?;
-    Ok(json!({"relay": Value::Null}))
 }
 
 /// A new device token and the hash the store keeps of it.

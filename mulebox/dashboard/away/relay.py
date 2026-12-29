@@ -10,6 +10,8 @@ it works while the relay is off and the node out of reach, which is when it is n
   again before ssh gets it. A page that could name it could have ssh dial anywhere.
 - Starting asks no code, as there is nobody to check one while the relay is off, and the relay alone opens
   nothing. At home the lock can be opened with it, which takes the owner's code, checked by the gateway.
+- With several relays (M36.4) each act takes "relay", an id: the VPS behind it is looked up here. `GET` then has
+  `relays`, one row each, those this machine uses first; the rest of the answer is of its own relay.
 - One act at a time, each a line in the server's log, a code in none.
 """
 
@@ -21,7 +23,8 @@ from typing import Any
 
 from aiohttp import web
 
-from mulebox.client import away, relay_switch, remote_pair
+from mulebox.client import away, relay_switch, relays, remote_pair
+from mulebox.common import relay_files
 from mulebox.common.config import ClientConfig
 from mulebox.common.errors import MuleboxError
 from mulebox.common.log import get_logger
@@ -46,8 +49,8 @@ class Relay:
     def __init__(self, config: ClientConfig, way: Way) -> None:
         self.config, self.way, self.busy = config, way, asyncio.Lock()
 
-    def _target(self) -> str:
-        found = relay_look.vps()
+    def _target(self, relay: str | None = None) -> str:
+        found = relay_look.vps(relay)
         if found is None:
             raise remote_pair.error(NO_VPS, "remote.vps_unknown")
         return found
@@ -61,37 +64,62 @@ class Relay:
     def around(self) -> dict[str, Any]:
         """What stands beside the relay: which node, whether this machine is at home, the lock there."""
         home = self.home()
-        return {"node": self.config.coordinator, "vps": relay_look.vps() is not None, "home": home,
-                "lock": self._lock() if home else None}
+        said = self._asked() if home else None
+        rows, own = relays.rows(said) if said else [], relays.mine()
+        if rows:
+            relays.heard(rows)
+        row = next((r for r in rows if r["id"] == own), rows[0] if rows else None)
+        around: dict[str, Any] = {"node": self.config.coordinator, "vps": relay_look.vps() is not None, "home": home,
+                                  "lock": _lock(said, row) if said and row else None}
+        there = {str(r["id"] or relays.FIRST): r for r in rows}
+        ids = list(dict.fromkeys([*(i for i in relays.here() if not there or i in there), *there]))
+        if len(ids) > 1:
+            names, used = relays.names(), relays.used_here()
+            around["relays"] = [
+                {"id": one, "name": names.get(one) or str(there.get(one, {}).get("name") or one),
+                 "vps": relay_look.vps(one) is not None,
+                 "use": "own" if one == used[0] else "backup" if one in used else None,
+                 "lock": _lock(said, there[one]) if said and one in there else None} for one in ids]
+        return around
 
-    def _lock(self) -> dict[str, Any] | None:
-        """The node's own lock, at home; None when the gateway does not say."""
+    def _asked(self) -> dict[str, Any] | None:
+        """The node's locks, at home; None when the gateway does not say."""
         try:
-            said = remote_pair.ask(self.config, {"command": "away_status"})
+            return remote_pair.ask(self.config, {"command": "away_status"})
         except MuleboxError:
             return None
-        service = said.get("service") or {}
-        return {"on": bool(said.get("away")), "always": bool(said.get("always")), "until": said.get("until"),
-                "connected": bool(service.get("connected")),
-                "can_always": away.ALWAYS in (said.get("features") or [])}
 
-    def turn_on(self, seconds: int | None, code: str | None) -> dict[str, Any]:
-        target = self._target()
+    def turn_on(self, seconds: int | None, code: str | None, relay: str | None = None) -> dict[str, Any]:
+        target = self._target(relay)
         if code is not None:
             if not self.home():
                 raise remote_pair.error("the node's lock opens only at home", "remote.not_allowed")
-            done = away.turn_on(self.config, target, seconds, code, None, _log.info, always=seconds is None)
+            done = away.turn_on(self.config, target, seconds, code, None, _log.info, always=seconds is None,
+                                relay=_id(relay))
             return {"on": True, "until": done["until"], "connected": done["connected"]}
         until = None if seconds is None else int(time.time()) + seconds
         relay_switch.start(target, until)
         return {"on": True, "until": until, "connected": None}
 
-    def shut_lock(self) -> None:
-        remote_pair.ask(self.config, {"command": "away_off"})
+    def shut_lock(self, relay: str | None = None) -> None:
+        """At home that relay's alone; from away the gateway shuts those of every relay this machine uses."""
+        remote_pair.ask(self.config, {"command": "away_off", **({"relay": relay} if relay else {})})
 
-    def turn_off(self) -> dict[str, Any]:
-        relay_switch.stop(self._target())
+    def turn_off(self, relay: str | None = None) -> dict[str, Any]:
+        relay_switch.stop(self._target(relay))
         return {"on": False}
+
+
+def _id(relay: str | None) -> str | None:
+    """As `mulebox away on` sends it: the first relay goes without one, as an older gateway knows no ids."""
+    relay = relay or relays.mine()
+    return None if relay == relays.FIRST else relay
+
+
+def _lock(said: dict[str, Any], row: dict[str, Any]) -> dict[str, Any]:
+    service = row.get("service") or {}
+    return {"on": bool(row.get("away")), "always": bool(row.get("always")), "until": row.get("until"),
+            "connected": bool(service.get("connected")), "can_always": away.ALWAYS in (said.get("features") or [])}
 
 
 def add_routes(router: web.UrlDispatcher) -> None:
@@ -101,6 +129,9 @@ def add_routes(router: web.UrlDispatcher) -> None:
 
 async def _read(request: web.Request) -> web.Response:
     relay, around = await asyncio.gather(request.app[LOOK].now(), asyncio.to_thread(request.app[RELAY].around))
+    each = relay.pop("each", {})
+    for row in around.get("relays", []):
+        row["relay"] = each.get(row["id"]) or dict(relay_look.UNKNOWN)
     return web.json_response({**around, "relay": relay})
 
 
@@ -109,7 +140,9 @@ def checked(said: Any) -> dict[str, Any]:
     bad = web.HTTPBadRequest(text=_SHAPE)
     if not isinstance(said, dict):
         raise bad
-    fields = set(said) - {"act"}
+    fields = set(said) - {"act", "relay"}
+    if "relay" in said and not (isinstance(said["relay"], str) and relay_files.ID.fullmatch(said["relay"])):
+        raise bad
     if said.get("act") == "off":
         if fields - {"lock"} or not isinstance(said.get("lock", False), bool):
             raise bad
@@ -153,12 +186,13 @@ async def _switch(request: web.Request) -> web.Response:
 
 async def _done(request: web.Request, relay: Relay, said: dict[str, Any]) -> dict[str, Any]:
     if said["act"] == "on":
-        done = await asyncio.to_thread(relay.turn_on, said.get("seconds"), said.get("code"))
+        done = await asyncio.to_thread(relay.turn_on, said.get("seconds"), said.get("code"),
+                                       said.get("relay"))
         request.app[FEED].hurry()
         return done
     if said.get("lock"):  # before the relay: after it nothing reaches the node from away
         if await asyncio.to_thread(relay.home):
-            await asyncio.to_thread(relay.shut_lock)
+            await asyncio.to_thread(relay.shut_lock, said.get("relay"))
         else:
             await request.app[FACTS].change_remote({"change": "lock"})
-    return await asyncio.to_thread(relay.turn_off)
+    return await asyncio.to_thread(relay.turn_off, said.get("relay"))

@@ -21,6 +21,10 @@ pub struct Record<'a> {
     pub by: Option<&'a str>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub detail: Option<&'a str>,
+    /// The id of the relay it is about (relays.rs). A lock's line without one is of a gateway from before
+    /// several relays, or about all of them (always.rs, `settle`).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub relay: Option<&'a str>,
 }
 
 impl<'a> Record<'a> {
@@ -33,6 +37,7 @@ impl<'a> Record<'a> {
             fingerprint: None,
             by: None,
             detail: None,
+            relay: None,
         }
     }
 }

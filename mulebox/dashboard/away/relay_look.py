@@ -1,7 +1,8 @@
 """The relay on the VPS as the user's own ssh finds it: whether it runs and until when (client/relay_switch.py).
 The one way this page's server asks it, for the page's switch (relay.py) and for a page that hears nothing
 from the node (design.md, Relay off, or node not reachable?): the relay's own 404 cannot tell a stopped
-relay from a node that is not connected.
+relay from a node that is not connected. With several relays each is asked on its own VPS, all at once (`each`);
+what is said of them together is then of those this machine uses: off only when all of them are.
 
 For a page with nothing to show at most once a minute, and only while the server has no way to the node;
 the switch asks anew when it is opened, and what it hears serves both. After an act `forget` has the next one ask at once. A VPS
@@ -12,9 +13,10 @@ from __future__ import annotations
 import asyncio
 import time
 from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
 from typing import Any
 
-from mulebox.client import away, relay_switch
+from mulebox.client import relay_switch, relays
 from mulebox.common import ssh
 from mulebox.common.errors import MuleboxError
 
@@ -24,10 +26,10 @@ CODES = frozenset({"remote.away_off", "relay.unreachable", "relay.refused"})  # 
 UNKNOWN = {"state": "unknown", "until": None, "nodes": None}
 
 
-def vps() -> str | None:
+def vps(relay: str | None = None) -> str | None:
     """The VPS named in a terminal (away.json), its name checked again before ssh gets it."""
     try:
-        found = away.vps(None)
+        found = relays.vps(None, relay or relays.mine())
         if found:
             ssh.check_target(found)
     except (MuleboxError, OSError):
@@ -36,8 +38,19 @@ def vps() -> str | None:
 
 
 def ask() -> dict[str, Any]:
-    """`state` (`on`, `off`, `unknown`), `until` and `nodes`. Blocking."""
-    target = vps()
+    """`state` (`on`, `off`, `unknown`), `until` and `nodes`; with several relays `each` by its id. Blocking."""
+    there = relays.here()
+    if len(there) < 2:
+        return _one(None)
+    with ThreadPoolExecutor(max_workers=len(there)) as pool:
+        each = dict(zip(there, pool.map(_one, there), strict=True))
+    states = {each[one]["state"] for one in relays.used_here()}
+    whole = "on" if "on" in states else "off" if states == {"off"} else "unknown"
+    return {**each[there[0]], "state": whole, "each": each}
+
+
+def _one(relay: str | None) -> dict[str, Any]:
+    target = vps(relay)
     try:
         found = relay_switch.look(target) if target else {}
     except (MuleboxError, OSError):

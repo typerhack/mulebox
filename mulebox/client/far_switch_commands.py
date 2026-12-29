@@ -13,7 +13,7 @@ import sys
 from collections.abc import Callable
 from typing import Any
 
-from mulebox.client import away, code_arg, far_switch, remote_pair
+from mulebox.client import away, code_arg, far_switch, relays, remote_pair
 from mulebox.client.guard import guarded
 from mulebox.client.remote_pair import RemoteUsage
 from mulebox.common.config import load_client_config
@@ -38,7 +38,7 @@ def _run(args: argparse.Namespace, say: Say, read_code: Callable[[], str],
          when: Callable[[Any], str]) -> int:
     config, target = load_client_config(), away.vps(args.vps)
     if args.switch == "on":
-        if target is None:
+        if target is None and not relays.known():
             raise RemoteUsage("the relay's VPS is not known here", error_code="remote.vps_unknown")
         done = far_switch.turn_on(config, target, code_arg.read(args.code),
                                   read_code if remote_pair.interactive() else None, say)

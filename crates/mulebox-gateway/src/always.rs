@@ -14,8 +14,9 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use crate::audit::{self, Record};
+use crate::relays::{self, FIRST, file};
 use crate::store::{self, Store};
-use crate::{Error, Now, away};
+use crate::{Error, Now, away, lock};
 
 pub const FILE: &str = "always.json";
 /// Named in `away_status`, in the entry's header and in `remote_read`'s answer.
@@ -28,52 +29,84 @@ pub struct Always {
     pub by: String,
 }
 
-/// Opens the lock until it is shut; the code is taken before (request.rs).
+/// Opens the lock of `relay` until it is shut; the code is taken before (request.rs).
 ///
 /// # Errors
 /// A store that cannot be written.
-pub fn on(store: &Store, by: &str, now: Now) -> Result<Value, Error> {
+pub fn on(store: &Store, relay: &str, by: &str, now: Now) -> Result<(), Error> {
     let mut record = Record::new(now, EVENT);
     record.by = Some(by);
+    record.relay = Some(relay);
     audit::write(store, &record)?;
-    store.remove(away::FILE)?;
+    store.remove(&file(relay, away::FILE))?;
     let always = Always {
         since: now,
         by: by.to_owned(),
     };
-    store.write_json(FILE, &always)?;
-    away::status(store, now)
+    store.write_json(&file(relay, FILE), &always)
 }
 
-/// As the service reads it, without the store's lock.
+/// Takes `always.json` of `relay` away if the lock's last word in the audit log is another: one said to an
+/// older gateway, which left the file where it was. Whether it did.
 ///
-/// # Errors
-/// A file that does not read.
-pub fn peek(dir: &Path) -> Result<Option<Always>, Error> {
-    store::peek_json(dir, FILE)
-}
-
-/// Takes `always.json` away if the lock's last word in the audit log is another: one said to an older
-/// gateway, which left the file where it was. Whether it did.
+/// An older gateway names no relay in its lines and knows the first alone: what it opened was the first's.
+/// What it shut, or the relay it forgot, was all it had of remote access, so that is taken for every relay.
 ///
 /// # Errors
 /// A store that does not read, or cannot be written.
-pub fn settle(store: &Store) -> Result<bool, Error> {
-    if store.read(FILE)?.is_none() {
+pub fn settle(store: &Store, relay: &str) -> Result<bool, Error> {
+    if store.read(&file(relay, FILE))?.is_none() {
         return Ok(false);
     }
     let log = store.read(audit::FILE)?.unwrap_or_default();
     let last = log.lines().rev().find_map(|line| {
-        let event = serde_json::from_str::<Value>(line).ok()?["event"]
-            .as_str()?
-            .to_owned();
-        [EVENT, "away_on", "away_off"]
-            .contains(&event.as_str())
-            .then_some(event)
+        let line = serde_json::from_str::<Value>(line).ok()?;
+        let event = line["event"].as_str()?;
+        let shuts = [lock::SHUT, "relay_forgotten"].contains(&event);
+        let about = match line["relay"].as_str() {
+            Some(id) => id == relay,
+            None => shuts || relay == FIRST,
+        };
+        (about && (shuts || [EVENT, "away_on"].contains(&event))).then(|| event.to_owned())
     });
     let stale = last.is_some_and(|event| event != EVENT);
     if stale {
-        store.remove(FILE)?;
+        store.remove(&file(relay, FILE))?;
     }
     Ok(stale)
+}
+
+/// What the service says as it starts: each lock that is open with no end though an older gateway ran since,
+/// which knew nothing of it and stood shut. `status.json` tells, as that one wrote it without the words.
+///
+/// # Errors
+/// A store that does not read.
+pub fn open_again(dir: &Path, now: Now) -> Result<Vec<String>, Error> {
+    let Some(last) = store::peek_json::<Value>(dir, away::STATUS)? else {
+        return Ok(Vec::new());
+    };
+    let knew = |id: &str| {
+        let several = last["relays"].as_array();
+        several.is_some_and(|rows| rows.iter().any(|r| r["id"] == id))
+            || (id == FIRST && last.get("always").is_some())
+    };
+    Ok((relays::load(dir, now)?.into_iter())
+        .filter(|r| !knew(&r.id))
+        .filter_map(|r| {
+            let since = r.lock.always.as_ref()?.since;
+            Some(format!(
+                "the node is open again through {}, always connected since {}: an older gateway that ran here \
+                 meanwhile did not know of it",
+                r.name(),
+                when(since)
+            ))
+        })
+        .collect())
+}
+
+fn when(at: Now) -> String {
+    time::OffsetDateTime::from_unix_timestamp(at).map_or_else(
+        |_| at.to_string(),
+        |t| format!("{} {:02}:{:02} UTC", t.date(), t.hour(), t.minute()),
+    )
 }

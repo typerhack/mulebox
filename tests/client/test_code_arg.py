@@ -6,7 +6,7 @@ import io
 
 import pytest
 
-from mulebox.client import away_commands, code_arg
+from mulebox.client import away_commands, code_arg, relays
 from mulebox.client.guard import UsageError
 
 
@@ -25,7 +25,7 @@ def test_a_dash_with_nothing_on_stdin_is_refused_here(monkeypatch):
 
 def test_away_on_sends_the_code_from_stdin(monkeypatch, tmp_path):
     seen = {}
-    monkeypatch.setattr(away_commands.away.remote_state, "folder", lambda: tmp_path)
+    monkeypatch.setenv("HOME", str(tmp_path))
     monkeypatch.setattr("sys.stdin", io.StringIO("123456\n"))
     monkeypatch.setattr(away_commands.away, "turn_on",
                         lambda config, target, seconds, code, *rest, **more: seen.update(code=code)
@@ -39,4 +39,4 @@ def test_away_on_sends_the_code_from_stdin(monkeypatch, tmp_path):
     except Exception:  # noqa: BLE001 - what it says after is not this test's
         pass
     assert seen["code"] == "123456"
-    assert (tmp_path / away_commands.away.FILE).is_file()  # kept there, never in the real one
+    assert (tmp_path / ".mulebox" / "remote" / relays.FILE).is_file()  # kept there, never in the real one

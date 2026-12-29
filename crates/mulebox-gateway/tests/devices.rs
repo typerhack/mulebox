@@ -19,6 +19,8 @@ fn device(name: &str, fingerprint: &str, paired_at: i64) -> Device {
         revoked_at: None,
         revoked_why: None,
         relay_hash: None,
+        relays: None,
+        relay_hashes: std::collections::BTreeMap::new(),
         compose: Vec::new(),
         public_key: None,
     }

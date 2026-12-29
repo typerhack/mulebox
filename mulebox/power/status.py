@@ -113,7 +113,7 @@ def _relay(vps: str) -> str:
 
 def _dev_part(until: float) -> dict[str, Any]:
     """The node and remote access, both asked at once."""
-    from mulebox.client import away, remote_state
+    from mulebox.client import relays, remote_state
 
     try:
         config = load_client_config()
@@ -122,7 +122,7 @@ def _dev_part(until: float) -> dict[str, Any]:
     vps = None
     paired = remote_state.read() is not None
     if paired:
-        vps = away.vps(None)
+        vps = relays.vps(None, relays.mine())
     node, relay = _beside(lambda: asked(config)), _beside(lambda: _relay(vps)) if vps else None
     found = node(until) or {"unreachable": f"{config.coordinator} gave no answer in {WAIT_S:.0f} s"}
     remote = None

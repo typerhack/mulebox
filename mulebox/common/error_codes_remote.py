@@ -161,7 +161,10 @@ REMOTE = (
     Code("remote.gateway_old", REFUSED, "the node's gateway is from before what was asked",
          "for the owner, at home: `mulebox setup <node>` upgrades the node and its gateway; until "
          "then `mulebox away on --for 12h` works as before"),
-    Code("remote.relay_unset", USAGE, "no relay is set on the node yet",
+    Code("remote.relay_not_given", REFUSED, "this machine does not use that relay",
+         "`mulebox remote status` at home asks the node which relay this dev machine uses and says it; for "
+         "the owner: the node's dashboard, Remote access, Who uses which, gives it another"),
+    Code("remote.relay_unset", USAGE, "no relay is set on the node yet, or none with that id",
          "for the owner, at home: add it on the node's dashboard, Remote access, or `mulebox remote "
          "setup`; docs/relay.md installs one"),
     Code("remote.relay_off", FAILED, "the relay is off, or no longer knows this node's home token",

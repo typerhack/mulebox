@@ -101,7 +101,7 @@ def test_it_never_waits_longer_than_its_limit(home, typed, monkeypatch):
 def test_the_relay_and_away_mode_are_said_once_set_up(home, typed, answers, monkeypatch):
     home.dev()
     monkeypatch.setattr("mulebox.client.remote_state.read", lambda: {"device": "alice-mac"})
-    monkeypatch.setattr("mulebox.client.away.vps", lambda given: "vps")
+    monkeypatch.setattr("mulebox.client.relays.vps", lambda given, relay: "vps")
     monkeypatch.setattr("mulebox.client.away.relay_state", lambda vps, run=None: "on")
     found = body()
     found["bar"]["away_until"] = time.time() + 3600

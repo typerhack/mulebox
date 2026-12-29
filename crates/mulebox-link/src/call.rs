@@ -8,15 +8,16 @@
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
-use mulebox_remote::device::{self, CallError, Credentials, Session};
-
-use crate::local;
-use mulebox_remote::dial::{self, DialError};
+use mulebox_remote::device::{CallError, Credentials, Session};
+use mulebox_remote::dial::DialError;
 use mulebox_remote::frames::Open;
 use mulebox_tls::{Algorithm, Fingerprint, Key};
 use rustls::pki_types::CertificateDer;
 use rustls::pki_types::pem::PemObject as _;
 use serde_json::Value;
+
+use crate::local;
+use crate::roads::{self, Road};
 
 /// `~/.mulebox/remote`.
 pub fn default_dir() -> PathBuf {
@@ -25,7 +26,7 @@ pub fn default_dir() -> PathBuf {
         .join(".mulebox/remote")
 }
 
-fn read(dir: &Path, name: &str) -> Result<String, (u8, String)> {
+fn read(dir: &Path, name: &str) -> Result<String, Refusal> {
     std::fs::read_to_string(dir.join(name)).map_err(|e| {
         (
             2,
@@ -37,32 +38,32 @@ fn read(dir: &Path, name: &str) -> Result<String, (u8, String)> {
     })
 }
 
-pub fn credentials(dir: &Path) -> Result<Credentials, (u8, String)> {
-    let bad = |what: &str| {
-        (
-            2,
-            format!(
-                "{what} in {} is not valid [remote.not_paired]",
-                dir.display()
-            ),
-        )
-    };
+/// The exit code and the words of a failure, with its code in brackets at the end.
+pub type Refusal = (u8, String);
+
+/// A file of the pairing that does not read as one.
+pub fn bad(dir: &Path, what: &str) -> Refusal {
+    let dir = dir.display();
+    (
+        2,
+        format!("{what} in {dir} is not valid [remote.not_paired]"),
+    )
+}
+
+/// What a session through `road` takes: the pairing, and that relay's address and token.
+///
+/// # Errors
+/// A file of the pairing that is missing or does not read.
+pub fn credentials(dir: &Path, road: &Road) -> Result<Credentials, Refusal> {
+    let bad = |what: &str| bad(dir, what);
     let pairing: Value =
         serde_json::from_str(&read(dir, "pairing.json")?).map_err(|_| bad("pairing.json"))?;
-    let relay: Value = serde_json::from_str(&read(dir, "relay.json").map_err(|_| {
-        (2, "no relay token here: pair again at home once the node's relay is set [remote.not_paired]".to_owned())
-    })?)
-    .map_err(|_| bad("relay.json"))?;
     let pin = pairing["gateway_pin"]
         .as_str()
         .and_then(|t| t.strip_prefix("sha256:"))
         .and_then(mulebox_common::hex::decode)
         .and_then(|b| <[u8; 32]>::try_from(b).ok())
         .ok_or_else(|| bad("the gateway's pin"))?;
-    let url = relay["url"]
-        .as_str()
-        .ok_or_else(|| bad("the relay's address"))?;
-    let target = dial::parse(url).map_err(|e| (2, format!("{e} [relay.unreachable]")))?;
     let key = Key::from_pem(&read(dir, "device.key")?, Algorithm::Ed25519)
         .map_err(|_| bad("device.key"))?;
     Ok(Credentials {
@@ -72,15 +73,12 @@ pub fn credentials(dir: &Path) -> Result<Credentials, (u8, String)> {
             .map_err(|_| bad("device.crt"))?,
         key: key.der(),
         gateway_pin: Fingerprint(pin),
-        relay: target,
-        token: relay["token"]
-            .as_str()
-            .ok_or_else(|| bad("the relay token"))?
-            .to_owned(),
+        relay: road.relay.clone(),
+        token: road.token.clone(),
     })
 }
 
-pub fn said(e: &CallError) -> (u8, String) {
+pub fn said(e: &CallError) -> Refusal {
     match e {
         CallError::Dial(DialError::Status(404)) => (
             3,
@@ -128,9 +126,10 @@ pub fn run(dir: &Path, op: &str, words: &[&str]) -> ExitCode {
                 .await
                 .map_err(|e| said(&e));
         }
-        let creds = credentials(dir)?;
-        let mut session = device::connect(creds).await.map_err(|e| said(&e))?;
-        session
+        let mut through = roads::connect(dir).await?;
+        // Its backup is for a session that does not stand yet: from here on nothing is sent twice.
+        through
+            .session
             .call(
                 &open,
                 tokio::io::stdin(),

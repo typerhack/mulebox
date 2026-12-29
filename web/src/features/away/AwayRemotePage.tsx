@@ -50,6 +50,7 @@ export function AwayRemotePage({ at }: { at: Away }) {
       </Panel></>
     );
   }
+  const names = Object.fromEntries(body.relays.length > 1 ? body.relays.map((one) => [one.id!, one.name!]) : []), both = body.relays.length > 1;
   const locked = lockedWords(body, now);
   return (
     <>
@@ -62,7 +63,7 @@ export function AwayRemotePage({ at }: { at: Away }) {
           </div>
           {shutting && (
             <CodeAsk danger title="Shut the lock?" keep="Keep it open" onKeep={() => setShutting(false)} go={() => changeAway("lock")}
-              means="Every dev machine away is cut off at once, this one too. Only home opens it again."
+              means={`${both ? `At ${body.relays.map((one) => one.name).join(" and ")}, the relays this machine uses. ` : ""}Every dev machine ${both ? "that comes by them" : "away"} is cut off at once, this one too. Only home opens it again.`}
               action={<><Lock aria-hidden className="size-icon-s" />Shut it now</>} />
           )}
           {locked && <p role="status" className="flex max-w-read items-start gap-2 text-sm"><Ban aria-hidden className="status-icon mt-hair size-icon-s flex-none text-warning" />{locked}</p>}
@@ -81,7 +82,7 @@ export function AwayRemotePage({ at }: { at: Away }) {
             ) : (
               <section aria-label="Audit log" className="grid gap-1">
                 <p className="text-sm text-ink-2">What this dev machine did, newest first, its last 100 lines at most.</p>
-                <ul className="rl">{body.audit.map((entry, index) => <AuditRow key={`${entry.at}-${entry.event}-${index}`} entry={entry} now={now} />)}</ul>
+                <ul className="rl">{body.audit.map((entry, index) => <AuditRow key={`${entry.at}-${entry.event}-${index}`} entry={entry} now={now} relays={names} />)}</ul>
               </section>
             )}
         </div>

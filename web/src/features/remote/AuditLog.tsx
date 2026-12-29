@@ -17,8 +17,8 @@ import { Refused } from "./CodeField";
 type Show = "all" | "refused";
 const ICONS = { allowed: Check, refused: Ban, noted: CircleDot };
 
-export function AuditRow({ entry, now }: { entry: AuditEntry; now: number }) {
-  const words = auditWords(entry, now), Icon = ICONS[words.verdict];
+export function AuditRow({ entry, now, relays }: { entry: AuditEntry; now: number; relays?: Record<string, string> }) {
+  const words = auditWords(entry, now, relays), Icon = ICONS[words.verdict];
   return (
     <li className="rl-row rl-audit">
       <time className="num font-mono text-ink-2" dateTime={new Date(entry.at * 1000).toISOString()}>{auditTime(entry.at, now)}</time>
@@ -32,7 +32,7 @@ export function AuditRow({ entry, now }: { entry: AuditEntry; now: number }) {
   );
 }
 
-export function AuditLog({ now }: { now: number }) {
+export function AuditLog({ now, relays }: { now: number; relays?: Record<string, string> }) {
   const [entries, setEntries] = useState<AuditEntry[] | null>(null);
   const [more, setMore] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -60,7 +60,7 @@ export function AuditLog({ now }: { now: number }) {
         <Segmented<Show> small label="Show" value={show} onChange={setShow}
           choices={[{ value: "all", label: "All" }, { value: "refused", label: "Refused" }]} />
       </div>
-      {rows.length ? <ul className="rl">{rows.map((entry, index) => <AuditRow key={`${entry.at}-${entry.event}-${index}`} entry={entry} now={now} />)}</ul>
+      {rows.length ? <ul className="rl">{rows.map((entry, index) => <AuditRow key={`${entry.at}-${entry.event}-${index}`} entry={entry} now={now} relays={relays} />)}</ul>
         : <Empty icon={<ScrollText aria-hidden className="size-icon" />}
             title={show === "refused" ? (more ? "Nothing refused among these lines." : "Nothing was refused.") : "Nothing in the audit log yet."}
             hint={show === "refused" ? undefined : "Pairings, codes, away mode and every request from away are listed here."} />}

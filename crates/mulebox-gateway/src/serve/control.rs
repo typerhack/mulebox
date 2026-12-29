@@ -1,11 +1,13 @@
-//! The home's control connection to the relay (protocol `mulebox-relay-2`, or 1 with an older
-//! relay): held only while away mode is on, for a time or always, and a relay is set, dialed again after a
-//! drop with a growing wait (1 s to 60 s, with jitter), each reason written to the journal once, pinged every 20 s and taken as gone after 60 s of silence. It lists the trusted
-//! devices' token hashes, again whenever they change, so a revoked device's token is listed out
+//! The home's control connection to one relay (protocol `mulebox-relay-2`, or 1 with an older
+//! relay): held only while its lock is open, for a time or always, or the nodes' switch needs it, dialed again after a
+//! drop with a growing wait (1 s to 60 s, with jitter), each reason written to the journal once, pinged every 20 s and taken as gone after 60 s of silence. It lists the token hashes of the trusted
+//! devices that use this relay, and no other's, again whenever they change, so a revoked device's token is listed out
 //! (the relay then closes its pairs) within `BYE_GRACE`: its sessions end at once here (session.rs),
 //! and their `Bye` saying why gets to the device first, rather than a connection cut with no word.
-//! It answers each device the relay announces with an
-//! accept connection (session.rs) or a refusal.
+//! It answers each device the relay announces with an accept connection (accept.rs) or a refusal.
+//!
+//! A relay is trusted with nothing here: what it announces is looked up, counted against itself until a
+//! certificate says whose it is, and what it says of its end is taken a few times a minute at most.
 
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -17,35 +19,58 @@ use mulebox_remote::{HEARTBEAT, SILENCE};
 use tokio::sync::watch;
 use tokio_tungstenite::tungstenite::Message;
 
+use super::accept::Waiting;
 use super::hello::{self, Ends, Lost};
-use super::registry::Count;
+use super::lines::Link;
+use super::registry::{Count, MAX_PENDING};
 use super::state::Snapshot;
-use super::{Link, Shared, accept, log};
-use crate::relay_link::RelayConfig;
+use super::until::{UNTIL_EVERY, Until};
+use super::{Shared, accept, log};
+use crate::relays::Relay;
 
 const FIRST_WAIT: Duration = Duration::from_secs(1);
 const MAX_WAIT: Duration = Duration::from_secs(60);
 /// How long a token taken off the list waits before the relay hears of it.
 const BYE_GRACE: Duration = Duration::from_secs(1);
 
-/// Holds the connection for as long as the service runs.
-pub async fn run(shared: Arc<Shared>) {
+/// The journal's lines name the relay once there are several.
+fn say(shared: &Shared, relay: &Relay, what: &str) {
+    if shared.snapshot.borrow().relays.len() > 1 {
+        log::say(&format!("{}: {what}", relay.name()));
+    } else {
+        log::say(what);
+    }
+}
+
+/// Holds the line to the relay `id` until that is removed or the service stops.
+pub async fn run(shared: Arc<Shared>, id: String) {
     let mut snapshot = shared.snapshot.clone();
     let mut wait = FIRST_WAIT;
     let mut said: Option<String> = None; // the reason last written to the journal
     loop {
         let snap = snapshot.borrow_and_update().clone();
-        let Some(relay) = snap.relay.clone().filter(|_| snap.dial()) else {
-            shared.set_link(|l| *l = Link::default());
+        let Some(relay) = snap.relay(&id).cloned() else {
+            shared.set_link(&id, |l| *l = Link::default());
+            if snap.broken.is_some() && snapshot.changed().await.is_ok() {
+                continue; // a store that does not read now removes nothing
+            }
+            return;
+        };
+        if !snap.dial(&id) {
+            shared.set_link(&id, |l| *l = Link::default());
             (wait, said) = (FIRST_WAIT, None);
             if snapshot.changed().await.is_err() {
                 return;
             }
             continue;
-        };
+        }
         let (lost, held) = match once(&shared, &relay).await {
             (Ok(why), _) => {
-                log::say(&format!("the relay's connection ended: {why}"));
+                say(
+                    &shared,
+                    &relay,
+                    &format!("the relay's connection ended: {why}"),
+                );
                 (wait, said) = (FIRST_WAIT, None);
                 if snapshot.has_changed().is_err() {
                     return;
@@ -58,15 +83,19 @@ pub async fn run(shared: Arc<Shared>) {
             wait = FIRST_WAIT;
         }
         if held || said.as_ref() != Some(&lost.why) {
-            log::say(&format!("the relay's connection: {}", lost.why));
+            say(
+                &shared,
+                &relay,
+                &format!("the relay's connection: {}", lost.why),
+            );
         }
         let now = shared.now();
-        shared.set_link(|l| {
+        shared.set_link(&id, |l| {
             *l = Link {
                 last_error: Some(lost.why.clone()),
                 last_error_kind: Some(lost.kind),
                 last_error_at: Some(now),
-                relay_set_at: Some(relay.set_at),
+                relay_set_at: Some(relay.config.set_at),
                 ..Link::default()
             }
         });
@@ -77,7 +106,7 @@ pub async fn run(shared: Arc<Shared>) {
             wait
         };
         said = Some(lost.why);
-        match pause_until(&mut snapshot, &snap, pause).await {
+        match pause_until(&mut snapshot, &snap, &id, pause).await {
             Pause::Over => wait = (wait * 2).min(MAX_WAIT),
             Pause::Changed => wait = FIRST_WAIT,
             Pause::Stops => return,
@@ -97,6 +126,7 @@ enum Pause {
 async fn pause_until(
     snapshot: &mut watch::Receiver<Arc<Snapshot>>,
     was: &Snapshot,
+    id: &str,
     pause: Duration,
 ) -> Pause {
     let jitter = Duration::from_millis(u64::from(random_byte()) * 4);
@@ -109,11 +139,9 @@ async fn pause_until(
                     return Pause::Stops;
                 }
                 let now = snapshot.borrow_and_update().clone();
-                if now.dial() != was.dial()
-                    || now.relay != was.relay
+                if now.dial(id) != was.dial(id)
+                    || now.relay(id) != was.relay(id)
                     || now.nodes_on != was.nodes_on
-                    || now.away != was.away
-                    || now.always != was.always
                 {
                     return Pause::Changed;
                 }
@@ -124,12 +152,12 @@ async fn pause_until(
 
 /// One line to `relay`, to its end: why the owner's settings ended it, or how it was lost, and
 /// whether it stood.
-async fn once(shared: &Arc<Shared>, relay: &RelayConfig) -> (Result<String, Lost>, bool) {
-    let target = match dial::parse(&relay.url) {
+async fn once(shared: &Arc<Shared>, relay: &Relay) -> (Result<String, Lost>, bool) {
+    let target = match dial::parse(&relay.config.url) {
         Ok(target) => target,
         Err(e) => return (Err(Lost::new("address", e.to_string())), false),
     };
-    let (mut ws, version) = match dial::dial_home(&target, &relay.home_token).await {
+    let (mut ws, version) = match dial::dial_home(&target, &relay.config.home_token).await {
         Ok(line) => line,
         Err(e) => {
             let worked = hello::worked(&shared.dir, relay);
@@ -157,36 +185,38 @@ async fn hold(
     shared: &Arc<Shared>,
     ws: Ws,
     target: &dial::Target,
-    relay: &RelayConfig,
+    relay: &Relay,
     ends: Ends,
 ) -> Result<String, Lost> {
     let (mut tx, mut rx) = ws.split();
     let now = shared.now();
     hello::note(&shared.dir, relay, now);
-    shared.set_link(|l| {
+    shared.set_link(&relay.id, |l| {
         *l = Link {
             connected_since: Some(now),
-            relay_set_at: Some(relay.set_at),
+            relay_set_at: Some(relay.config.set_at),
             ends,
             ..Link::default()
         }
     });
     log::say(&format!("connected to the relay {}", target.host));
+    let mut until = Until::new(ends, UNTIL_EVERY);
     let mut snapshot = shared.snapshot.clone();
     let mut listed: Option<Vec<DeviceToken>> = None;
     let mut ping = tokio::time::interval(HEARTBEAT);
     let mut heard = Instant::now();
     loop {
         let snap = snapshot.borrow_and_update().clone();
-        if !snap.dial() || snap.relay.as_ref() != Some(relay) {
+        let same = (snap.relay(&relay.id)).is_some_and(|r| r.config.same_line(&relay.config));
+        if !same || !snap.dial(&relay.id) {
             let _ = tx.send(Message::Close(None)).await;
-            return Ok(if snap.away_on || snap.nodes_on {
-                "the relay's settings changed".to_owned()
-            } else {
+            return Ok(if same {
                 "away mode and the nodes' switch are off".to_owned()
+            } else {
+                "the relay's settings changed".to_owned()
             });
         }
-        let tokens = snap.tokens();
+        let tokens = snap.tokens(&relay.id);
         if listed.as_ref() != Some(&tokens) {
             if listed
                 .as_ref()
@@ -202,7 +232,7 @@ async fn hold(
             if tx.send(Message::text(text)).await.is_err() {
                 return Err(broken("the connection broke"));
             }
-            shared.set_link(|l| l.listed = count);
+            shared.set_link(&relay.id, |l| l.listed = count);
             listed = Some(tokens);
         }
         tokio::select! {
@@ -212,10 +242,10 @@ async fn hold(
                     Some(Ok(Message::Text(text))) => {
                         let refuse = match serde_json::from_str(&text) {
                             Ok(ToHome::Incoming { id, device, from }) => {
-                                incoming(shared, target, relay, id, device, from)
+                                incoming(shared, target, relay, Waiting { id, label: device, from })
                             }
-                            Ok(ToHome::Until { until }) => {
-                                shared.set_link(|l| l.ends = Ends::of(until));
+                            Ok(ToHome::Until { until: ends }) => {
+                                until.heard(Ends::of(ends));
                                 None
                             }
                             _ => None, // of a later version: passed over
@@ -238,6 +268,7 @@ async fn hold(
                     None => return Err(broken("the relay closed it")),
                 }
             }
+            told = until.due() => shared.set_link(&relay.id, |l| l.ends = told),
             r = snapshot.changed() => if r.is_err() { return Ok("the service stops".to_owned()) },
             _ = ping.tick() => {
                 if heard.elapsed() > SILENCE {
@@ -252,29 +283,43 @@ async fn hold(
     }
 }
 
-/// A device waits at the relay: its accept connection is opened, unless the device holds all the
-/// sessions it may (then the refusal to send).
+/// A device waits at the relay: its accept connection is opened, unless it is none that uses this relay, it
+/// holds all the sessions it may, or this relay announced too many at once (then the refusal to send).
 fn incoming(
     shared: &Arc<Shared>,
     target: &dial::Target,
-    relay: &RelayConfig,
-    id: String,
-    device: String,
-    from: String,
+    relay: &Relay,
+    waiting: Waiting,
 ) -> Option<FromHome> {
-    let limit = shared.snapshot.borrow().limits.sessions;
-    let Some(held) = shared
-        .registry
-        .take(Count::Session, &device, limit, shared.now())
-    else {
-        log::say(&format!(
-            "{device} holds all its sessions: refused one more"
-        ));
-        return Some(FromHome::Refuse { id });
+    let (known, limit) = {
+        let snap = shared.snapshot.borrow();
+        (
+            snap.known_at(&waiting.label, &relay.id),
+            snap.limits.sessions,
+        )
     };
-    let (shared, target, token) = (shared.clone(), target.clone(), relay.home_token.clone());
+    let refuse = |why: &str| {
+        say(shared, relay, why);
+        Some(FromHome::Refuse {
+            id: waiting.id.clone(),
+        })
+    };
+    if !known {
+        return refuse("it announced a device that does not use it: refused");
+    }
+    if shared.registry.full(&waiting.label, limit) {
+        return refuse(&format!(
+            "{} holds all its sessions: refused one more",
+            waiting.label
+        ));
+    }
+    let pending = (shared.registry).take(Count::Pending, &relay.id, MAX_PENDING, shared.now());
+    let Some(pending) = pending else {
+        return refuse("too many devices wait at it at once: refused one more");
+    };
+    let (shared, target, relay) = (shared.clone(), target.clone(), relay.clone());
     tokio::spawn(async move {
-        accept::accept(shared, target, token, id, device, from, held).await;
+        accept::accept(shared, target, relay, waiting, pending).await;
     });
     None
 }

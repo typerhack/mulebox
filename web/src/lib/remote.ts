@@ -3,6 +3,7 @@
 // into the route's links, the away block and the devices' trust. Times are Unix seconds.
 
 import { day, dayTime, duration, plural } from "./format";
+import type { Relay } from "./relays";
 import type { RemoteRoute } from "./route";
 
 export type DeviceState = "trusted" | "revoked" | "expired";
@@ -10,6 +11,7 @@ export interface Device {
   name: string; short?: string | null; fingerprint?: string | null; projects?: string[] | null; compose?: string[] | null;
   paired_at?: number | null; last_used?: number | null; trust_ends?: number | null; state: DeviceState;
   revoked_at?: number | null; revoked_why?: string | null;
+  relays?: string[]; relays_heard?: string[];  // the ids it uses, its own first, and those it has a token for (lib/relays.ts)
 }
 // One of the owner's nodes in other places (M27.11): paired as a device is, with what it is on
 // (dashboard/remote_nodes.py; left out until it was here once). A count's `quiet_s`: since the last byte.
@@ -35,6 +37,8 @@ export interface RemoteBody {
   away?: { on: boolean; until?: number | null; always?: boolean; since?: number | null; set_by?: string | null };
   features?: string[];  // what the gateway can, such as "always-v1" (lib/relayRow.ts)
   relay?: string | null;
+  relays?: Relay[];     // each of them, from a gateway that knows several (M36.4)
+  sealed?: boolean;     // nobody on the network reads what this page sends, so a home token may be typed on it
   limits?: Limits | null;
   service?: Service | null;
   known?: KnownProject[];

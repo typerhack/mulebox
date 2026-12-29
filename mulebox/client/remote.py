@@ -20,9 +20,9 @@ from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
-from mulebox.client import dev_machine, download_resume, route, sshio, upload_resume
+from mulebox.client import dev_machine, download_resume, relay_sync, route, sshio, upload_resume
 from mulebox.client.transfer_progress import Progress
-from mulebox.common import device_ssh, error_codes, relay_call, ssh, ssh_mux, units
+from mulebox.common import device_ssh, error_codes, relay_call, relay_files, ssh, ssh_mux, units
 from mulebox.common.config import ClientConfig
 from mulebox.common.errors import MuleboxError
 from mulebox.common.ids import new_id
@@ -89,6 +89,7 @@ class Remote:
 
     def __init__(self, config: ClientConfig, heartbeat_s: float = HEARTBEAT_S, *,
                  owner: bool = False) -> None:
+        self.config = config
         self.target = config.coordinator
         self.program = remote_program(config.remote_bin)
         self.connect_timeout_s = config.connect_timeout_s
@@ -120,13 +121,26 @@ class Remote:
 
     def call(self, msg: Message) -> Message:
         try:
-            return self._call(msg)
+            reply = self._call(msg)
+        except relay_call.RelayRefused as exc:
+            relay_files.doubt(route.remote_dir(), exc.error_code)
+            raise
         except ssh.SSHUnavailable as exc:
+            relay_files.doubt(route.remote_dir(), getattr(exc, "error_code", None))
             if not self._at_home_after_all(exc):
                 if not self.here and self.owner:
                     raise route.home_only(exc, self.target) from exc
                 raise
-            return self._call(msg)
+            reply = self._call(msg)
+        if not self.here and not self.owner:
+            relay_sync.beside(self, self.config)
+        return reply
+
+    def ask_gateway(self, msg: Message) -> Message:
+        """`msg` to the gateway itself, which answers it from away alone: through the relay or not at all."""
+        if not self.route.relay:
+            raise relay_call.RelayRefused("the gateway answers this through the relay alone")
+        return self._call(msg)
 
     def _call(self, msg: Message) -> Message:
         if msg.type != MessageType.SUBMIT:  # a submit says it in its own fields

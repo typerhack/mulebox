@@ -33,7 +33,7 @@ from typing import Any
 
 from pathlib import Path
 
-from mulebox.client import (code_arg, far_node_commands, far_switch_commands, json_end, remote_ask, remote_pair, remote_projects,
+from mulebox.client import (code_arg, far_node_commands, far_switch_commands, json_end, relay_sync, remote_ask, remote_pair, remote_projects,
                             remote_setup_run, remote_upgrade, setup_rust)
 from mulebox.client.guard import UsageError
 from mulebox.client.remote import Remote
@@ -168,6 +168,8 @@ def _status(args: argparse.Namespace) -> int:
           f"{', '.join(found.get('projects') or []) or 'none'}")
     if found.get("compose") is not None:
         print(f"compose jobs from away: {', '.join(found['compose']) or 'of no project'}")
+    if "relays" in found:
+        print(relay_sync.line(found["relays"], found["relay_in_use"], found["through_relay"]))
     if found["through_relay"]:
         for line in remote_ask.refused_here(found):
             _say(line)

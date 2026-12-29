@@ -17,6 +17,13 @@ export interface RelayBody {
   home: boolean;     // the node answers on this network
   relay: { state: "on" | "off" | "unknown"; until: number | null; nodes: boolean | null };
   lock: Lock | null; // the node's own, told at home alone
+  relays?: OwnRelay[];  // each of them, only where there are several; `relay` is then those this machine uses, as one
+}
+// One of several relays (M36.4), by its id: the VPS behind it is known to this machine's server alone.
+export interface OwnRelay {
+  id: string; name: string; vps: boolean;
+  use: "own" | "backup" | null;  // whether this machine comes by it
+  relay: RelayBody["relay"]; lock: Lock | null;
 }
 interface State { body: RelayBody | null; problem: string | null }
 export const relayStore = createStore<State>({ body: null, problem: null });
@@ -47,5 +54,5 @@ async function act(body: Record<string, unknown>): Promise<Refusal | null> {
     return null;
   } catch (failure) { return refused(failure); } finally { await readRelay(); }
 }
-export const startRelay = (length: Length, code: string) => act({ act: "on", ...length, ...(code ? { code } : {}) });
-export const stopRelay = (lock: boolean) => act({ act: "off", ...(lock ? { lock } : {}) });
+export const startRelay = (length: Length, code: string, relay?: string) => act({ act: "on", ...(relay ? { relay } : {}), ...length, ...(code ? { code } : {}) });
+export const stopRelay = (lock: boolean, relay?: string) => act({ act: "off", ...(relay ? { relay } : {}), ...(lock ? { lock } : {}) });

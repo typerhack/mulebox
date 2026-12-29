@@ -10,8 +10,17 @@ use mulebox_remote::wsio::WsIo;
 
 use super::Shared;
 use super::log::{self, Line};
-use super::registry::Held;
+use super::registry::{Count, Held};
 use super::session::{Session, bye, mark_used};
+use crate::relays::Relay;
+
+/// A device a relay announced: the id it waits under, whose token it showed, and from where, as the relay
+/// says. Nothing of it is believed before the certificate.
+pub struct Waiting {
+    pub id: String,
+    pub label: String,
+    pub from: String,
+}
 
 const HANDSHAKE_WAIT: Duration = Duration::from_secs(15);
 /// Tries for one device's accept connection, all begun within [`TRY_WITHIN`]: the relay holds the
@@ -40,16 +49,19 @@ async fn reach(target: &dial::Target, token: &str, id: &str) -> Result<dial::Ws,
     }
 }
 
-/// Answers the device the relay holds as `id`, whose token is `label`'s.
+/// Answers the device that waits at `relay`. `pending` counts it as the relay's own until the certificate
+/// says whose it is.
 pub async fn accept(
     shared: Arc<Shared>,
     target: dial::Target,
-    home_token: String,
-    id: String,
-    label: String,
-    from: String,
-    held: Held,
+    relay: Relay,
+    waiting: Waiting,
+    pending: Held,
 ) {
+    let Waiting { id, label, from } = waiting;
+    // Named in the log once there are several.
+    let several = shared.snapshot.borrow().relays.len() > 1;
+    let through = several.then(|| relay.name());
     let refused = |fingerprint: Option<&str>, why: &str| {
         log::write(
             &shared.dir,
@@ -60,12 +72,13 @@ pub async fn accept(
                 fingerprint,
                 from: Some(&from),
                 error: Some(why),
+                relay: through.as_deref(),
                 ..Line::default()
             },
         );
         log::say(&format!("refused a session as {label} from {from}: {why}"));
     };
-    let ws = match reach(&target, &home_token, &id).await {
+    let ws = match reach(&target, &relay.config.home_token, &id).await {
         Ok(ws) => ws,
         Err(e) => return refused(None, &format!("the accept connection: {e}")),
     };
@@ -84,7 +97,7 @@ pub async fn accept(
     let snap = shared.snapshot.borrow().clone();
     let checked = snap
         .check(&fingerprint)
-        .and_then(|d| snap.lets_in(d.role).map(|()| d));
+        .and_then(|d| snap.admits(d, &relay.id).map(|()| d));
     let device = match checked {
         Ok(d) if d.name == label => d.clone(),
         Ok(d) => {
@@ -97,6 +110,14 @@ pub async fn accept(
             return refused(Some(&fingerprint), e.code());
         }
     };
+    let limit = snap.limits.sessions;
+    let session = (shared.registry).take(Count::Session, &device.name, limit, shared.now());
+    drop(pending);
+    let Some(held) = session else {
+        let why = format!("{} holds all the sessions it may have", device.name);
+        let _ = bye(&mut tls, "remote.limit", &why).await;
+        return refused(Some(&fingerprint), &why);
+    };
     mark_used(&shared, &fingerprint);
     log::write(
         &shared.dir,
@@ -106,10 +127,11 @@ pub async fn accept(
             device: Some(&device.name),
             fingerprint: Some(&fingerprint),
             from: Some(&from),
+            relay: through.as_deref(),
             ..Line::default()
         },
     );
-    let mut session = Session::new(shared.clone(), tls, device, held);
+    let mut session = Session::new(shared.clone(), tls, device, &relay, held);
     let why = session.run().await;
     log::write(
         &shared.dir,
@@ -119,6 +141,7 @@ pub async fn accept(
             device: Some(&session.device().name),
             from: Some(&from),
             error: Some(&why),
+            relay: through.as_deref(),
             ..Line::default()
         },
     );

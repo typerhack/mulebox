@@ -2,6 +2,8 @@
 //! `begin` takes the device's public key, `finish` the app's code, and signs its certificate. The
 //! root and 2FA secret are `init`'s (setup.rs), the first pairing's only when trying it out.
 
+use std::collections::BTreeMap;
+
 use mulebox_tls::{Algorithm, MAX_LEAF_DAYS, PublicKey, Role as CertRole};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -9,7 +11,8 @@ use serde_json::{Value, json};
 use crate::audit::{self, Record};
 use crate::authority::{self, Authority};
 use crate::devices::{self, Device, Devices, Role};
-use crate::relay_link::{self, RelayConfig};
+use crate::relay_link;
+use crate::relay_uses;
 use crate::store::Store;
 use crate::two_factor::{self, Outcome, TwoFactor};
 use crate::{DAY, Error, Now, Settings};
@@ -256,8 +259,9 @@ pub fn finish(
         .issue(kind, &pending.name, &key, days, authority::at(now)?)?;
     // Its relay token, made now and shown only in this reply; the store keeps its hash.
     let (relay_token, relay_hash) = relay_link::device_token();
-    let relay: Option<RelayConfig> = store.read_json(relay_link::FILE)?;
-    let device = Device {
+    let mut table: Devices = store.read_json(devices::FILE)?.unwrap_or_default();
+    let relay = relay_uses::at_pairing(store, table.live(&pending.name), now)?;
+    let mut device = Device {
         name: pending.name,
         role: pending.role,
         fingerprint: pending.fingerprint,
@@ -268,11 +272,15 @@ pub fn finish(
         cert_until: now - 300 + i64::from(days) * DAY,
         revoked_at: None,
         revoked_why: None,
-        relay_hash: Some(relay_hash),
+        relay_hash: None,
         compose: Vec::new(),
         // Kept for a node alone, whose certificate is made again without it (renewal.rs).
         public_key: (pending.role == Role::Node).then_some(pending.public_key),
+        relays: None,
+        relay_hashes: BTreeMap::new(),
     };
+    device.pick(&relay.picked);
+    device.set_token_hash(&relay.picked[0], Some(relay_hash));
     let mut record = Record::new(now, "paired");
     record.device = Some(&device.name);
     record.fingerprint = Some(&device.fingerprint);
@@ -283,7 +291,6 @@ pub fn finish(
         factor.confirmed = true;
         store.write_json(two_factor::FILE, &factor)?;
     }
-    let mut table: Devices = store.read_json(devices::FILE)?.unwrap_or_default();
     table.add(device.clone(), now);
     store.write_json(devices::FILE, &table)?;
     store.remove(PENDING)?;
@@ -301,7 +308,8 @@ pub fn finish(
         "certificate_ends": device.cert_until,
         "unused_days": s.unused_days,
         "total_days": s.total_days,
-        "relay": relay.map(|r| r.url),
+        "relay": relay.url,
+        "relays": relay.picked,
         "relay_token": relay_token,
     }))
 }

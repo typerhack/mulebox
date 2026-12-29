@@ -1,7 +1,7 @@
 // The relay's switch on a dev machine's own page (M36.2): it works with the node silent, names only what is
 // known, and sends a code at home alone.
 
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { connStore, queueStore } from "../../state/live";
@@ -86,5 +86,23 @@ describe("the relay's switch", () => {
     expect(asks()).toBe(3);
     await act(async () => { connStore.set({ state: "live", text: "" }); await vi.advanceTimersByTimeAsync(121_000); });
     expect(asks()).toBe(3);
+  });
+
+  it("has a row for each of several, and names the one it starts or stops", async () => {
+    const on = { state: "on", until: null, nodes: false } as const, off = { state: "off", until: null, nodes: null } as const;
+    const relays = [{ id: "first", name: "main", vps: true, use: "own" as const, relay: on, lock: null }, { id: "3f1c9a5b7d2e4860", name: "studio", vps: true, use: "backup" as const, relay: off, lock: null },
+                    { id: "b82d0c6e19f4a735", name: "spare", vps: false, use: null, relay: { state: "unknown" as const, until: null, nodes: null }, lock: null }];
+    await open(body("on", { relays }));
+    const row = (name: string) => within(screen.getByRole("group", { name }));
+    expect(row("spare").getByText("mulebox away status --relay spare --vps <its ssh name>")).toBeTruthy();
+    await act(async () => { fireEvent.click(row("main").getByRole("button", { name: "Stop" })); });
+    expect(screen.getByText(/This machine has no other relay that runs, so it loses build-1/)).toBeTruthy();
+    await press("Stop it now");
+    expect(sent).toEqual([{ act: "off", relay: "first" }]);
+    cleanup();
+    await open(body("on", { relays }));
+    await act(async () => { fireEvent.click(row("studio").getByRole("button", { name: "Start" })); });
+    await press("Start the relay");
+    expect(sent.at(-1)).toEqual({ act: "on", relay: "3f1c9a5b7d2e4860", seconds: 28800 });
   });
 });

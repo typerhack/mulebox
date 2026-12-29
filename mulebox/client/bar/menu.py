@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from mulebox.client import away, remote_state
+from mulebox.client import relays, remote_state
 from mulebox.client.bar import pictures, words
 from mulebox.client.bar.status import UNREACHABLE, Tries
 from mulebox.client.bar.text import ROW, ago, argument, clean, clock
@@ -174,7 +174,7 @@ def _pauses(said: dict[str, Any]) -> list[Row]:
 def has_relay() -> bool:
     """Whether this dev machine has a relay to switch: it is paired through one, or knows its VPS."""
     try:
-        return bool((remote_state.read() or {}).get("relay") or away.vps(None))
+        return bool((remote_state.read() or {}).get("relay") or relays.known())
     except (OSError, MuleboxError):
         return False
 

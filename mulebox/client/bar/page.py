@@ -20,7 +20,7 @@ import webbrowser
 from collections.abc import Callable
 from typing import TextIO
 
-from mulebox.client import away, node_here, relay_switch, report, route, tunnel
+from mulebox.client import node_here, relay_switch, relays, report, route, tunnel
 from mulebox.client.bar.ask import Asker
 from mulebox.client.bar.keep import Keep
 from mulebox.client.bar.text import argument
@@ -68,10 +68,11 @@ def _on_the_lan(url: object, probe: Callable[[str], bool]) -> str | None:
 
 
 def relay_off() -> bool:
-    """Whether the VPS says that the relay is stopped; False when it is not known here, or silent."""
+    """Whether the VPS says that the relay is stopped, and that of this machine's backup too; False when one is
+    not known here, or silent."""
     try:
-        target = away.vps(None)
-        return bool(target) and relay_switch.relay_state(target) == "off"
+        targets = [relays.vps(None, one) for one in relays.used_here()]
+        return all(targets) and all(relay_switch.relay_state(str(one)) == "off" for one in targets)
     except MuleboxError:
         return False
 

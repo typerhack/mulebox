@@ -8,7 +8,7 @@ import { useEffect } from "react";
 
 import { getJson, post, problemText } from "../lib/api";
 import type { Length } from "../lib/howLong";
-import type { Limits, RemoteBody } from "../lib/remote";
+import { when, type Limits, type RemoteBody } from "../lib/remote";
 import type { AuditPage } from "../lib/remoteAudit";
 import { createStore, useStore } from "../lib/store";
 import { watched } from "../lib/watched";
@@ -46,15 +46,24 @@ export function useRemote(): State {
 
 // An action's refusal in the gateway's own words (a 409 body is `{error, message}`; a read's
 // failure starts with its status).
-export interface Refusal { error: string; message: string }
+// `put_back` false: the lock was not put back as it was after a failure, and stands as the rest says; `shut`: it is
+// shut, and only its line in the audit log is missing.
+export interface Refusal { error: string; message: string; put_back?: boolean; away?: boolean; always?: boolean; until?: number | null; shut?: boolean }
 export function refused(failure: unknown): Refusal {
   const text = problemText(failure);
   try {
     const said = JSON.parse(text.slice(Math.max(0, text.indexOf("{")))) as Partial<Refusal>;
-    return { error: said.error ?? "", message: said.message || said.error || text };
+    return { ...said, error: said.error ?? "", message: said.message || said.error || text };
   } catch { return { error: "", message: text }; }
 }
 export const refusal = (failure: unknown): string => refused(failure).message;
+
+// How the lock stands after a failure that did not put it back; null when it is as it was.
+export function standsNow(said: Refusal, now: number): string | null {
+  if (said.put_back !== false) return null;
+  if (!said.away) return "The lock was left shut.";
+  return `The lock was not put back as it was: it is open ${said.always || !said.until ? "until you turn it off" : `until ${when(said.until, now)}`}.`;
+}
 
 async function act(url: string, body: unknown): Promise<string | null> {
   try {
@@ -72,13 +81,18 @@ async function ask(url: string, body: unknown): Promise<Refusal | null> {
     return null;
   } catch (failure) { return refused(failure); } finally { await refreshRemote(); }
 }
-export const probeRelay = () => ask("/api/remote/probe", {});
-export const turnRemoteOn = (length: Length, code: string, anyway: boolean) => ask("/api/remote/on", { ...length, code, ...(anyway ? { anyway } : {}) });
+const of = (relay: string | null) => (relay ? { relay } : {});  // null: the one relay of an older gateway
+export const probeRelay = (relay: string | null = null) => ask("/api/remote/probe", of(relay));
+export const turnRemoteOn = (length: Length, code: string, anyway: boolean, relay: string | null = null) => ask("/api/remote/on", { ...of(relay), ...length, code, ...(anyway ? { anyway } : {}) });
 export const setRelay = (url: string, token: string, length: Length, code: string) => ask("/api/remote/relay", { url, token, ...length, code });
+export const addRelay = (name: string, url: string, token: string, length: Length, code: string) => ask("/api/remote/relay", { add: true, ...(name ? { name } : {}), url, token, ...length, code });
+export const renameRelay = (relay: string, name: string) => act("/api/remote/relay-name", { relay, name: name || null });
+export const removeRelay = (relay: string) => act("/api/remote/relay-remove", { relay });
+export const setDeviceRelays = (name: string, set: string[], code: string) => ask("/api/remote/device-relays", { name, set, ...(code ? { code } : {}) });
 
 export const revokeDevice = (name: string) => act("/api/remote/revoke", { name });
 export const letNodesOut = () => act("/api/remote/nodes-off", {});
-export const turnAwayOff = () => act("/api/remote/away-off", {});
+export const turnAwayOff = (relay: string | null = null) => act("/api/remote/away-off", of(relay));
 
 const withCode = (code: string) => (code ? { code } : {});
 export const setLimits = (set: Partial<Limits>, code: string) => act("/api/remote/limits", { set, ...withCode(code) });

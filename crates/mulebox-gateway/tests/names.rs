@@ -3,8 +3,9 @@
 
 mod common;
 
-use common::{T0, TempStore, app_code, device_key, pair, protected};
+use common::{T0, TempStore, app_code, device_key, open_for, pair, protected};
 use mulebox_gateway::devices::{self, Device, Devices};
+use mulebox_gateway::relays::FIRST;
 use mulebox_gateway::store::Store;
 use mulebox_gateway::{Error, Now, projects, remote_page, request};
 use serde_json::{Value, json};
@@ -23,7 +24,7 @@ const ODD: [&str; 7] = [
 fn paired(t: &TempStore) -> (Store, Device) {
     let store = t.open();
     pair(&store, "alice-laptop", &device_key(), T0 - 600);
-    mulebox_gateway::away::on(&store, Some(86_400), "test", T0 - 200).unwrap();
+    open_for(&store, 86_400, T0 - 200);
     let device = row(&store);
     (store, device)
 }
@@ -41,7 +42,7 @@ fn put(store: &Store, change: impl FnOnce(&mut Device)) {
 
 fn send(store: &Store, device: &Device, body: &Value, now: Now) -> Result<bool, Error> {
     let change = remote_page::screen(body)?;
-    remote_page::change(store, device, &change, now, &protected())
+    remote_page::change(store, device, FIRST, &change, now, &protected())
 }
 
 fn code_of(refused: Error) -> String {

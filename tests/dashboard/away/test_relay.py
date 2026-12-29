@@ -9,7 +9,7 @@ import time
 import pytest
 from aiohttp.test_utils import TestClient, TestServer
 
-from mulebox.client import away, relay_switch, remote_pair, route
+from mulebox.client import away, relay_switch, relays, remote_pair, route
 from mulebox.common.errors import MuleboxError
 from mulebox.common import ssh
 from mulebox.common.config import ClientConfig
@@ -209,7 +209,7 @@ def test_one_act_at_a_time(page, world):
 
 @pytest.mark.parametrize("name", ["-oProxyCommand=x", "vps-1; rm -rf x", "vps 1", "", None, 5])
 def test_a_vps_name_that_is_not_one_reaches_no_ssh(page, world, name):
-    kept = away.remote_state.folder() / away.FILE
+    kept = relays.remote_state.folder() / relays.FILE
     kept.write_text(json.dumps({"vps": name}))
 
     async def scene(client):

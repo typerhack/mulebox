@@ -26,7 +26,7 @@ from typing import Any
 
 from mulebox.common.log import get_logger
 from mulebox.common.protocol import JobState
-from mulebox.coordinator import (ahead, gateway_admin, job_marks, line, logo, password_ask, pause_notes,
+from mulebox.coordinator import (ahead, gateway_admin, gateway_locks, job_marks, line, logo, password_ask, pause_notes,
                                  progress, project_pause, queue, setting_asks, shown, start_estimate,
                                  steer_rules, usual, workers)
 from mulebox.coordinator import store as st
@@ -102,7 +102,7 @@ def away_until() -> dict[str, Any]:
         return {}
     if not reply.get("ok"):
         return {}
-    return {"away_until": reply.get("until") if reply.get("away") else None}
+    return {"away_until": gateway_locks.open_until(reply)[1]}
 
 
 def body(conn: sqlite3.Connection, now: float, *, caller: Principal, client: str | None,

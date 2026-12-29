@@ -19,15 +19,17 @@ does), never through the relay:
 
 from __future__ import annotations
 
+import contextlib
 import json
 import subprocess
 import sys
 from collections.abc import Callable
+from pathlib import Path
 from typing import Any
 
-from mulebox.client import device_key, owner_ssh, remote_state
+from mulebox.client import device_key, owner_ssh, relay_sync, remote_state
 from mulebox.client.remote import Remote, request
-from mulebox.common import rust_bins
+from mulebox.common import relay_files, rust_bins
 from mulebox.common.config import ClientConfig
 from mulebox.common.device_config import NAME
 from mulebox.common.error_codes import CODES, FAILED, REFUSED, USAGE
@@ -141,9 +143,23 @@ def pair(config: ClientConfig, say: Say, name: str | None, code: str | None,
             _show_setup(begun, say)
         done = _finish(config, begun, code, read_code if person else None, say)
         kept = remote_state.keep(done, config.coordinator)
+        if len(done.get("relays") or []) > 1:
+            _relays(config, say)
     finally:
         (remote_state.folder() / remote_state.NEW_KEY).unlink(missing_ok=True)
     return {**kept, "protected": bool(begun.get("protected"))}
+
+
+def _relays(config: ClientConfig, say: Say) -> None:
+    """The backup the owner gave this machine when it was paired before (relay_sync.py). It has a token for its
+    own already, so one that cannot be asked now is asked beside the next requests."""
+    try:
+        relay_sync.at_home(config)
+    except (MuleboxError, OSError, ValueError) as exc:
+        say(f"the node did not say which relays this machine uses ({exc}); it is asked again by itself")
+        return
+    if len(relay_files.held(remote_state.folder())) > 1:
+        say(f"relay: {relay_sync.names(remote_state.folder())}")
 
 
 def _show_setup(begun: dict[str, Any], say: Say) -> None:
@@ -204,17 +220,30 @@ def status(config: ClientConfig) -> dict[str, Any]:
     if mine is None:
         return {"paired": False}
     remote = Remote(config)
+    kept = remote_state.folder()
     if remote.route.relay:
         said = remote.call(request(MessageType.MACHINES)).body.get("away")
         told = said if isinstance(said, dict) else {}  # an older node does not say it
         return {"paired": True, **mine, "through_relay": True, "state": "trusted",
                 "last_used": None, "projects": told.get("projects", mine.get("projects")),
                 "compose": told.get("compose"), "asks": told.get("asks") is True,
-                "remote_page": told.get("remote_page") is True, "at_node": told.get("at_node")}
+                "remote_page": told.get("remote_page") is True, "at_node": told.get("at_node"),
+                **_road(kept)}
+    with contextlib.suppress(MuleboxError, OSError, ValueError):  # what is kept is said then
+        relay_sync.at_home(config)
     rows = listing(config).get("devices", [])
     row = next((r for r in rows if r.get("fingerprint") == mine.get("fingerprint")), None)
     return {"paired": True, **mine, "state": row["state"] if row else "unknown to the node",
             "last_used": row.get("last_used") if row else None,
             "through_relay": False, "compose": row.get("compose") if row else None,
             "projects": row.get("projects", mine.get("projects")) if row else mine.get("projects"),
-            "trust_ends": row.get("trust_ends") if row else mine.get("trust_ends")}
+            "trust_ends": row.get("trust_ends") if row else mine.get("trust_ends"), **_road(kept)}
+
+
+def _road(kept: Path) -> dict[str, Any]:
+    """The relays of this machine, its own first, and the one last used; nothing with one."""
+    rows = relay_files.held(kept)
+    if len(rows) < 2:
+        return {}
+    return {"relays": [{"id": r["id"], "name": r["name"], "url": r["url"], "backup": n > 0} for n, r in enumerate(rows)],
+            "relay_in_use": relay_files.used(kept)}

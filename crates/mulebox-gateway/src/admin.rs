@@ -7,7 +7,7 @@ use crate::audit::{self, Record};
 use crate::authority;
 use crate::devices::{self, Device, Devices};
 use crate::enroll;
-use crate::relay_link::{self, RelayConfig};
+use crate::relays;
 use crate::store::Store;
 use crate::two_factor::{self, TwoFactor};
 use crate::{Error, Now, Settings};
@@ -31,7 +31,7 @@ pub fn list(store: &Store, now: Now, s: &Settings) -> Result<Value, Error> {
         "gateway_pin": authority.as_ref().map(|a| a.gateway_pin.text()),
         "unused_days": s.unused_days,
         "total_days": s.total_days,
-        "relay": store.read_json::<RelayConfig>(relay_link::FILE)?.map(|r| r.url),
+        "relay": relays::load(store.dir(), now)?.first().map(|r| r.config.url.clone()),
     }))
 }
 
@@ -43,6 +43,8 @@ pub(crate) fn row(d: &Device, now: Now, s: &Settings) -> Value {
         "algorithm": d.algorithm,
         "projects": d.projects,
         "compose": d.compose,
+        "relays": d.picked(),
+        "relays_heard": d.picked().into_iter().filter(|id| d.token_hash(id).is_some()).collect::<Vec<_>>(),
         "paired_at": d.paired_at,
         "last_used": d.last_used,
         "trust_ends": d.trust_ends(s),

@@ -1,42 +1,44 @@
 //! Remote access turned on from the dashboard, tried before it counts (design.md, Always connected, and
-//! on from the dashboard, M36.2). A request that opens the lock or sets the relay may say `wait_s`: the
-//! gateway then waits that long for its service to reach the relay, and if it does not, puts the
+//! on from the dashboard, M36.2). A request that opens a lock or sets a relay may say `wait_s`: the
+//! gateway then waits that long for its service to reach that relay, and if it does not, puts the
 //! lock and the relay back as they were and says which step failed. It does so itself, not whoever
 //! asked, as opening a lock again would take a code. A word said meanwhile stands: only what this
-//! request wrote is put back.
+//! request wrote is put back. And only towards shut: a lock that was open for longer than what was asked now
+//! stays as asked (`put_back` false), or a failed line would open it without a code.
 //!
-//! `relay_probe` looks first whether the relay answers, so that no code is spent on one that is off:
-//! the one time the gateway dials while its lock is shut, only when asked, and only the relay that is
-//! set. It lists no device there, so nobody gets in. While the lock is open the service dials, and is
-//! asked instead: a second line would take the place of its own.
+//! `relay_probe` looks first whether a relay answers, so that no code is spent on one that is off (probe.rs).
 
+use std::collections::BTreeMap;
 use std::path::Path;
 use std::time::{Duration, Instant};
 
-use mulebox_remote::dial;
 use serde::Deserialize;
 use serde_json::{Value, json};
 
 use crate::audit::{self, Record};
-use crate::relay_link::{self, RelayConfig};
-use crate::serve::hello::{self, Ends};
-use crate::serve::state::Snapshot;
+use crate::devices::{self, Device, Devices};
+use crate::lock::Lock;
+use crate::relays::{self, asked, file};
+use crate::serve::hello;
 use crate::store::{Store, peek_json};
-use crate::{Error, Now, Settings, always, away, request};
+use crate::{Error, Now, Settings, always, away, lock, probe, relay_link, request};
 
 /// The longest a request waits for the line.
 const MOST_S: u64 = 30;
 const LOOK: Duration = Duration::from_millis(200);
 /// The service writes its status every 5 s, and at once when its line changes.
 const FRESH_S: i64 = 20;
-const OPENS: [&str; 3] = ["away_on", "always_on", "relay_set"];
+const ADDS: &str = "relay_add";
+const OPENS: [&str; 4] = ["away_on", "always_on", "relay_set", ADDS];
 
-#[derive(Deserialize)]
+#[derive(Default, Deserialize)]
 struct Head {
     #[serde(default)]
     command: String,
     #[serde(default)]
     wait_s: Option<u64>,
+    #[serde(default)]
+    relay: Option<String>,
 }
 
 /// Answers one request line for the store at `dir`: as [`request::answer`], with a wait or a probe
@@ -55,92 +57,162 @@ pub fn answer(
     } else {
         serde_json::from_str::<Head>(line).ok()
     };
-    let wait = match head {
-        Some(head) if head.command == "relay_probe" => {
-            let said = probe(dir, clock(), settings);
-            return Ok(said.unwrap_or_else(|e| request::reply_error(&e)));
-        }
-        Some(head) if OPENS.contains(&head.command.as_str()) => head.wait_s,
-        _ => None,
-    };
+    let head = head.unwrap_or_default();
+    if head.command == "relay_probe" {
+        let said = Store::open(dir)
+            .and_then(|store| asked(&store, head.relay.as_deref(), clock()))
+            .and_then(|relay| probe::answer(dir, &relay, clock(), settings));
+        return Ok(said.unwrap_or_else(|e| request::reply_error(&e)));
+    }
     let store = Store::open(dir)?;
+    let wait = (head.wait_s).filter(|_| OPENS.contains(&head.command.as_str()));
     let Some(wait) = wait else {
         return Ok(request::answer(&store, line, clock(), settings));
     };
-    let (before, begun) = (Kept::read(&store)?, clock());
+    let begun = clock();
+    let before = match head.command.as_str() {
+        ADDS => Kept::default(), // it was not there, whatever an older gateway left in its place
+        "relay_set" => Kept::read(&store, relays::FIRST)?,
+        _ => match asked(&store, head.relay.as_deref(), begun) {
+            Ok(relay) => Kept::read(&store, &relay)?,
+            Err(e) => return Ok(request::reply_error(&e)),
+        },
+    };
+    let given = tokens(&store, relays::FIRST)?;
     let said = request::answer(&store, line, begun, settings);
-    if said["ok"] != true {
+    let Some(relay) = said["relay_id"].as_str().filter(|_| said["ok"] == true) else {
         return Ok(said);
-    }
-    let written = Kept::read(&store)?;
+    };
+    let written = Kept::read(&store, relay)?;
     drop(store);
-    match reached(dir, begun, Duration::from_secs(wait.min(MOST_S))) {
+    match reached(dir, relay, begun, Duration::from_secs(wait.min(MOST_S))) {
         Ok(()) => {
-            let mut now = away::status(&Store::open(dir)?, clock())?;
+            let mut now = away::status(&Store::open(dir)?, clock(), settings)?;
             now["ok"] = true.into();
+            for kept in ["away", "always", "until", "was_always", "relay_id"] {
+                now[kept] = said[kept].clone(); // of the relay that was asked, as in the answer above
+            }
             Ok(now)
         }
         Err(why) => {
             let store = Store::open(dir)?;
-            let back = Kept::read(&store)? == written;
+            let stands = Kept::read(&store, relay)? == written;
+            let back = stands && before.no_wider(&written, clock());
             if back {
-                before.write(&store, clock(), why.code())?;
+                before.write(&store, relay, clock(), why.code())?;
+                if before.0[2].is_some() && relay == relays::FIRST {
+                    give_back(&store, relay, &given)?;
+                }
             }
             let mut refused = request::reply_error(&why);
             refused["step"] = "connect".into();
             refused["put_back"] = back.into();
+            let left = Lock::peek(dir, relay)?;
+            refused["away"] = left.on(clock()).into();
+            refused["always"] = left.always.is_some().into();
+            refused["until"] = left.until(clock()).into();
             Ok(refused)
         }
     }
 }
 
 /// The lock and the relay as the store has them, to put back.
-#[derive(PartialEq)]
+#[derive(Default, PartialEq)]
 struct Kept([Option<String>; 3]);
+
+/// The devices' tokens for `relay` by their names: another address takes them away (`relay_link::set`).
+fn tokens(store: &Store, relay: &str) -> Result<BTreeMap<String, String>, Error> {
+    let table: Devices = store.read_json(devices::FILE)?.unwrap_or_default();
+    let of = |d: &Device| Some((d.name.clone(), d.token_hash(relay)?.clone()));
+    Ok(table.all().filter_map(of).collect())
+}
+
+/// Gives back those that were taken away and not made anew since.
+fn give_back(store: &Store, relay: &str, had: &BTreeMap<String, String>) -> Result<(), Error> {
+    let mut table: Devices = store.read_json(devices::FILE)?.unwrap_or_default();
+    let before = table.clone();
+    for device in table.all_mut() {
+        if let Some(hash) = had
+            .get(&device.name)
+            .filter(|_| device.token_hash(relay).is_none())
+        {
+            device.set_token_hash(relay, Some(hash.clone()));
+        }
+    }
+    if table != before {
+        store.write_json(devices::FILE, &table)?;
+    }
+    Ok(())
+}
 
 impl Kept {
     const FILES: [&'static str; 3] = [always::FILE, away::FILE, relay_link::FILE];
 
-    fn read(store: &Store) -> Result<Self, Error> {
-        let [a, b, c] = Self::FILES.map(|name| store.read(name));
+    fn read(store: &Store, relay: &str) -> Result<Self, Error> {
+        let [a, b, c] = Self::FILES.map(|name| store.read(&file(relay, name)));
         Ok(Self([a?, b?, c?]))
     }
 
+    fn lock(&self) -> Lock {
+        Lock {
+            always: self.0[0]
+                .as_deref()
+                .and_then(|t| serde_json::from_str(t).ok()),
+            away: self.0[1]
+                .as_deref()
+                .and_then(|t| serde_json::from_str(t).ok()),
+        }
+    }
+
+    /// Whether this lock is open for no longer than `other`'s.
+    fn no_wider(&self, other: &Self, now: Now) -> bool {
+        self.lock().reach(now) <= other.lock().reach(now)
+    }
+
     /// Written with a line in the audit log that says how the lock is now, in the words [`always::settle`] reads.
-    fn write(&self, store: &Store, now: Now, why: &str) -> Result<(), Error> {
-        let event = match &self.0 {
-            [Some(_), ..] => "always_on",
-            [_, Some(_), _] => "away_on",
-            _ => "away_off",
+    fn write(&self, store: &Store, relay: &str, now: Now, why: &str) -> Result<(), Error> {
+        if self.0[2].is_none() {
+            relays::drop_files(store, relay)?;
+        }
+        lock::clear(store, relay)?; // first, whatever else fails
+        let lock = self.lock();
+        let event = match (&lock.always, &lock.away) {
+            (Some(_), _) => "always_on",
+            (None, Some(_)) => "away_on",
+            _ => lock::SHUT,
         };
-        let mut record = Record::new(now, event);
-        let until = self.0[1]
-            .as_deref()
-            .and_then(|text| serde_json::from_str::<away::Away>(text).ok())
-            .map(|away| away.until.to_string());
+        let until = lock.away.map(|away| away.until.to_string());
         let by = format!("the gateway, put back as it was: {why}");
+        let mut record = Record::new(now, event);
         record.by = Some(&by);
         record.detail = until.as_deref();
+        record.relay = Some(relay);
         audit::write(store, &record)?;
+        if self.0[2].is_none() {
+            return Ok(()); // no relay, so no lock
+        }
         for (name, text) in Self::FILES.iter().zip(&self.0) {
-            match text {
-                Some(text) => store.write(name, text)?,
-                None => store.remove(name)?,
+            if let Some(text) = text {
+                store.write(&file(relay, name), text)?;
             }
         }
         Ok(())
     }
 }
 
-/// Waits until the service says that it holds the line to the relay that is set now; else why not, as
-/// soon as the relay refused the token.
-fn reached(dir: &Path, begun: Now, wait: Duration) -> Result<(), Error> {
+/// Waits until the service says that it holds the line to the relay `id` as it is set now, in a word no older
+/// than the request; else why not, as soon as the relay refused the token.
+fn reached(dir: &Path, id: &str, begun: Now, wait: Duration) -> Result<(), Error> {
     let ends = Instant::now() + wait;
     loop {
-        let relay: Option<RelayConfig> = peek_json(dir, relay_link::FILE)?;
-        let said: Value = peek_json(dir, away::STATUS)?.unwrap_or_default();
-        let here = said["relay_set_at"] == json!(relay.as_ref().map(|r| r.set_at));
-        if here && said["running"] == true && said["connected"] == true {
+        let set_at =
+            (relays::load(dir, begun)?.iter().find(|r| r.id == id)).map(|r| r.config.set_at);
+        let status: Value = peek_json(dir, away::STATUS)?.unwrap_or_default();
+        let running = status["running"] == true;
+        let at = status["at"].as_i64().unwrap_or(0);
+        let said = of(&status, id);
+        let here = said["relay_set_at"] == json!(set_at);
+        if here && running && at >= begun && said["connected"] == true {
             return Ok(());
         }
         let new = here && said["last_error_at"].as_i64().is_some_and(|at| at >= begun);
@@ -149,11 +221,9 @@ fn reached(dir: &Path, begun: Now, wait: Duration) -> Result<(), Error> {
             return Err(failed(&said));
         }
         if over {
-            let alive = said["running"] == true
-                && said["at"].as_i64().is_some_and(|at| at >= begun - FRESH_S);
             return Err(Error::refused(
                 "remote.relay_unreachable",
-                if alive {
+                if running && at >= begun - FRESH_S {
                     "the node did not reach the relay in time".to_owned()
                 } else {
                     "the gateway's service does not run on the node, so nothing dials the relay"
@@ -165,57 +235,22 @@ fn reached(dir: &Path, begun: Now, wait: Duration) -> Result<(), Error> {
     }
 }
 
+/// What the service's `status` says of the line to the relay `id`; nothing when it does not know it yet.
+#[must_use]
+pub fn of(status: &Value, id: &str) -> Value {
+    (status["relays"].as_array().into_iter().flatten())
+        .find(|row| row["id"] == id)
+        .cloned()
+        .unwrap_or_default()
+}
+
 /// The service's last error as a refusal.
-fn failed(said: &Value) -> Error {
+#[must_use]
+pub fn failed(said: &Value) -> Error {
     let code = if said["last_error_kind"] == hello::OFF {
         "remote.relay_off"
     } else {
         "remote.relay_unreachable"
     };
     Error::refused(code, said["last_error"].as_str().unwrap_or("unreachable"))
-}
-
-/// Whether the relay that is set answers this node: `answers`, and until when it runs.
-fn probe(dir: &Path, now: Now, settings: &Settings) -> Result<Value, Error> {
-    let snap = Snapshot::load(dir, now, settings);
-    if let Some(why) = snap.broken {
-        return Err(Error::Store(why));
-    }
-    let Some(relay) = snap.relay.clone() else {
-        return Err(Error::refused(
-            "remote.relay_unset",
-            "no relay is set on the node yet",
-        ));
-    };
-    if snap.dial() {
-        let said: Value = peek_json(dir, away::STATUS)?.unwrap_or_default();
-        if said["connected"] != true && said["last_error"].is_string() {
-            return Err(failed(&said));
-        }
-        return Ok(json!({"ok": true, "answers": said["connected"] == true,
-                         "relay_until": said["relay_until"], "relay_says": said["relay_says"]}));
-    }
-    let ends = tokio::runtime::Builder::new_current_thread()
-        .enable_all()
-        .build()?
-        .block_on(knock(dir, &relay))?;
-    let mut said = json!({"ok": true, "answers": true});
-    ends.tell(&mut said);
-    Ok(said)
-}
-
-/// One line to the relay, up to its hello, and closed.
-async fn knock(dir: &Path, relay: &RelayConfig) -> Result<Ends, Error> {
-    let refused =
-        |kind: &str, why: String| failed(&json!({"last_error_kind": kind, "last_error": why}));
-    let target = dial::parse(&relay.url).map_err(|e| refused("address", e.to_string()))?;
-    let (mut ws, version) = dial::dial_home(&target, &relay.home_token)
-        .await
-        .map_err(|e| {
-            let lost = hello::lost(&e, hello::worked(dir, relay));
-            refused(lost.kind, lost.why)
-        })?;
-    let ends = hello::take(&mut ws, version).await;
-    let _ = tokio::time::timeout(Duration::from_secs(2), ws.close(None)).await;
-    ends.map_err(|lost| refused(lost.kind, lost.why))
 }

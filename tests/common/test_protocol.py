@@ -20,6 +20,7 @@ from mulebox.common.protocol import (
 S = JobState
 
 SAMPLE_VALUES = {
+    "relays": [], "have": [],
     "name": "trivy", "off": [],
     "seconds": 60,
     "total": {}, "by": {}, "days": [], "machines": {},
@@ -109,6 +110,7 @@ def test_enum_values_match_contract():
         "queue_rules", "queue_rules_ok",
         "submit", "submit_ok", "upload_done", "status", "status_ok", "upload_plan_ok", "cancel",
         "board", "board_ok", "remote_read", "remote_read_ok", "remote_change", "remote_change_ok",
+        "relays", "relays_ok",
         "heartbeat",
         "claim", "claim_ok", "claim_none", "ahead", "ahead_ok", "job_update", "log_chunk", "result", "steps", "error",
         "queue", "queue_ok", "projects", "projects_ok", "machines", "machines_ok", "logs", "watch",

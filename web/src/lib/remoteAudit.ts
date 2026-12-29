@@ -11,6 +11,7 @@ import { GB } from "./remoteLimits";
 export interface AuditEntry {
   at: number; event: string; log?: "pairing" | "requests";
   device?: string | null; fingerprint?: string | null; by?: string | null; detail?: string | null;
+  relay?: string | null;  // the relay it is about or came by, by its id (M36.4)
   from?: string | null; op?: string | null; message?: string | null; project?: string | null;
   digest?: string | null; outcome?: "done" | "refused" | "broken" | null; exit?: number | null; error?: string | null;
 }
@@ -65,7 +66,11 @@ function pairingWhat(e: AuditEntry, now: number): string {
     case "away_off": return "Turned away mode off";
     case "limits_set": return `Set the limits: ${limitsSaid(e.detail)}`;
     case "relay_set": return `Set the relay to ${mono(e.detail)}`;
-    case "relay_forgotten": return "Forgot the relay";
+    case "relay_named": return `Named a relay ${mono(e.detail)}`;
+    case "relay_probed": return `Asked whether the relay ${mono(e.detail)} answers`;
+    case "relay_token_given": return `Gave ${device} a new token for a relay it uses`;
+    case "device_relays": return `Set the relays of ${device}: ${listOf(e.detail, "relays:")}`;
+    case "relay_forgotten": return `Removed the relay${e.detail ? ` ${mono(e.detail)}` : ""}`;
     case "projects_set": return `Set the projects ${device} may use from away: ${listOf(e.detail, "projects:")}`;
     case "project_added": return `Added ${listOf(e.detail, "added from away:")} to the projects of ${device}`;
     case "compose_set": return `Set the compose projects of ${device}: ${listOf(e.detail, "compose from away:")}`;
@@ -98,6 +103,7 @@ const MESSAGE_WORDS: Record<string, string> = {
   group: "Read a group of jobs", heartbeat: "Checked in on a job", queue: "Read the queue", history: "Read the history",
   projects: "Read the projects", machines: "Read the machines", asks: "Read the settings history",
   board: "Looked at the dashboard", queue_watch: "Followed the queue from the desktop's icon",
+  relays: "Asked which relays it uses",
   permission: "Asked for a permission, or for its answer", remote_read: "Opened its Remote access page", remote_change: "Changed its remote access",
   upgrade: "Asked for or followed an upgrade of a node",
   // A node in another place, about its own jobs.
@@ -140,10 +146,14 @@ function verdictOf(e: AuditEntry): { verdict: Verdict; says: string } {
   return { verdict: "allowed", says: "Allowed" };
 }
 
-// The one sentence of a line: who, what, and the verdict.
-export function auditWords(entry: AuditEntry, now: number): AuditWords {
+// Lines whose words name their relay already.
+const NAMES_IT = new Set(["relay_set", "relay_named", "relay_probed", "relay_forgotten"]);
+
+// The one sentence of a line: who, what, and the verdict. `relays`: their names by id, where there are several.
+export function auditWords(entry: AuditEntry, now: number, relays: Record<string, string> = {}): AuditWords {
   const requests = entry.log === "requests" || entry.event === "request" || entry.event.startsWith("session_");
   const by = entry.by === "home" ? "at home" : entry.by;
   const who = (requests ? entry.device : by ?? entry.device) || "the gateway";
-  return { who, what: requests ? requestWhat(entry) : pairingWhat(entry, now), ...verdictOf(entry) };
+  const relay = entry.relay && !NAMES_IT.has(entry.event) && entry.event !== "request" ? relays[entry.relay] : undefined;
+  return { who, what: `${requests ? requestWhat(entry) : pairingWhat(entry, now)}${relay ? `, relay ${mono(relay)}` : ""}`, ...verdictOf(entry) };
 }

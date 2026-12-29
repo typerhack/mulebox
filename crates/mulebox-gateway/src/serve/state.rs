@@ -11,27 +11,22 @@ use std::time::Duration;
 use mulebox_relay::wire::DeviceToken;
 use tokio::sync::watch;
 
-use crate::always::{self, Always};
-use crate::away::{self, Away};
 use crate::devices::{self, Device, Devices, Role, State};
 use crate::limits::{self, Limits};
 use crate::nodes;
-use crate::relay_link::{self, RelayConfig};
+use crate::relays::{self, Relay};
 use crate::store::peek_json;
 use crate::{Error, Now, Settings};
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Snapshot {
     pub devices: Devices,
-    pub away: Option<Away>,
-    /// Always connected: the lock open until it is shut.
-    pub always: Option<Always>,
-    pub relay: Option<RelayConfig>,
+    /// Each relay with its lock, and whether that was open at the time it was read.
+    pub relays: Vec<Relay>,
     pub limits: Limits,
-    /// Worked out at the time it was read: whether away mode is on, and the keys trusted then.
-    pub away_on: bool,
     /// Whether the nodes' switch is on (nodes.rs).
     pub nodes_on: bool,
+    /// The keys trusted at the time it was read.
     pub trusted: BTreeSet<String>,
     /// Why the store did not read, if it did not: the service then holds no connection.
     pub broken: Option<String>,
@@ -52,7 +47,6 @@ impl Snapshot {
 
     fn read(dir: &Path, now: Now, settings: &Settings) -> Result<Self, Error> {
         let devices: Devices = peek_json(dir, devices::FILE)?.unwrap_or_default();
-        let (away, always) = (away::peek(dir)?, always::peek(dir)?);
         let trusted = devices
             .all()
             .filter(|d| d.state(now, settings) == State::Trusted)
@@ -60,10 +54,7 @@ impl Snapshot {
             .collect();
         Ok(Self {
             nodes_on: nodes::peek(dir)?,
-            away_on: always.is_some() || away.as_ref().is_some_and(|a| a.on(now)),
-            away,
-            always,
-            relay: peek_json(dir, relay_link::FILE)?,
+            relays: relays::load(dir, now)?,
             limits: peek_json(dir, limits::FILE)?.unwrap_or_default(),
             trusted,
             devices,
@@ -71,28 +62,48 @@ impl Snapshot {
         })
     }
 
-    /// Until when the lock is open; none while it is shut or always open.
     #[must_use]
-    pub fn until(&self) -> Option<Now> {
-        let timed = self.away_on && self.always.is_none();
-        self.away.as_ref().filter(|_| timed).map(|a| a.until)
+    pub fn relay(&self, id: &str) -> Option<&Relay> {
+        self.relays.iter().find(|r| r.id == id)
     }
 
-    /// Whether the service should hold a connection to the relay.
+    /// Whether dev machines are let in by any relay.
     #[must_use]
-    pub fn dial(&self) -> bool {
-        (self.away_on || self.nodes_on) && self.relay.is_some() && self.broken.is_none()
+    pub fn any_open(&self) -> bool {
+        self.relays.iter().any(|r| r.open)
     }
 
-    /// Whether the switch of `role` is on: away mode for dev machines, the nodes' for nodes.
+    /// Whether the service should hold a line to the relay `id`: its lock is open, or the nodes' switch is
+    /// on and a node uses it. The first is held for that switch while no node is paired yet, too, as one
+    /// is about to be.
+    #[must_use]
+    pub fn dial(&self, id: &str) -> bool {
+        let trusted = |d: &&Device| self.trusted.contains(&d.fingerprint);
+        let mut nodes = self.devices.nodes.iter().filter(trusted).peekable();
+        let first = self.relays.first().is_some_and(|r| r.id == id);
+        let for_nodes =
+            self.nodes_on && ((first && nodes.peek().is_none()) || nodes.any(|d| d.uses(id)));
+        self.broken.is_none() && self.relay(id).is_some_and(|r| r.open || for_nodes)
+    }
+
+    /// Whether the switch of `role` is on: the lock of the relay `id` for dev machines, the nodes' for nodes.
     ///
     /// # Errors
     /// `remote.away_off` or `remote.nodes_off`.
-    pub fn lets_in(&self, role: Role) -> Result<(), Error> {
+    pub fn lets_in(&self, role: Role, id: &str) -> Result<(), Error> {
+        let relay = self.relay(id);
         match role {
-            Role::Device if !self.away_on => Err(Error::refused(
+            _ if relay.is_none() => Err(Error::refused(
                 "remote.away_off",
-                "away mode is off on the node",
+                "this relay was removed on the node",
+            )),
+            Role::Device if !relay.is_some_and(|r| r.open) => Err(Error::refused(
+                "remote.away_off",
+                if self.relays.len() > 1 {
+                    "remote access through this relay is off on the node"
+                } else {
+                    "away mode is off on the node"
+                },
             )),
             Role::Node if !self.nodes_on => Err(Error::refused(
                 "remote.nodes_off",
@@ -126,29 +137,46 @@ impl Snapshot {
         }
     }
 
-    /// Whether `device` may still use its session: trusted, and its switch on.
+    /// Whether `device` may use a session that came by the relay `id`: trusted, given that relay by the owner,
+    /// and its switch on.
     ///
     /// # Errors
-    /// Those of [`Self::check`] and [`Self::lets_in`].
-    pub fn admits(&self, device: &Device) -> Result<(), Error> {
-        self.check(&device.fingerprint)?;
-        self.lets_in(device.role)
+    /// Those of [`Self::check`] and [`Self::lets_in`]; `remote.relay_not_given`.
+    pub fn admits(&self, device: &Device, id: &str) -> Result<(), Error> {
+        let now = self.check(&device.fingerprint)?;
+        self.lets_in(now.role, id)?;
+        if now.uses(id) {
+            Ok(())
+        } else {
+            Err(Error::refused(
+                "remote.relay_not_given",
+                format!("the owner has not given {} this relay", now.name),
+            ))
+        }
     }
 
-    /// The device tokens the relay is to admit: those of trusted devices and nodes whose switch is
-    /// on, named by the device.
+    /// The device tokens the relay `id` is to admit, and the only ones it is ever told: those of trusted
+    /// devices and nodes that use it, while their switch is on, named by the device.
     #[must_use]
-    pub fn tokens(&self) -> Vec<DeviceToken> {
+    pub fn tokens(&self, id: &str) -> Vec<DeviceToken> {
         self.devices
             .all()
-            .filter(|d| self.trusted.contains(&d.fingerprint) && self.lets_in(d.role).is_ok())
+            .filter(|d| self.trusted.contains(&d.fingerprint) && d.uses(id))
+            .filter(|d| self.lets_in(d.role, id).is_ok())
             .filter_map(|d| {
-                d.relay_hash.as_ref().map(|hash| DeviceToken {
+                d.token_hash(id).map(|hash| DeviceToken {
                     id: d.name.clone(),
                     hash: hash.clone(),
                 })
             })
             .collect()
+    }
+
+    /// Whether `label`, as the relay `id` announces it, is a device or node that uses that relay; one revoked
+    /// a moment ago too, so that it is told why.
+    #[must_use]
+    pub fn known_at(&self, label: &str, id: &str) -> bool {
+        (self.devices.all()).any(|d| d.name == label && d.uses(id))
     }
 }
 

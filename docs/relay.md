@@ -266,6 +266,8 @@ A home is one coordinator; its token (`mbh1_...`) is shown once and kept nowhere
 is for the coordinator's gateway: give it to `mulebox-gateway ... relay set --url
 wss://m.example.com` on the node (install.md, The gateway's service), where it is asked at the
 terminal, never on a command line. Keep it secret.
+A second relay, on another VPS, is installed the same way, with a home token of its own: on the node it is added, not set
+([More than one relay](away.md#more-than-one-relay)). Neither relay knows of the other, and a token of one is refused at the other.
 `relay home list` shows the homes, `relay home remove <home>` stops its token at its next
 connection, and `relay home add <home> --replace` gives it a new one. A token admits to the relay
 only and gives no right in mulebox.

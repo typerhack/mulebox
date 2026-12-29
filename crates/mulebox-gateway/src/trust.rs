@@ -14,12 +14,11 @@ pub const SOON_DAYS: i64 = 14;
 ///
 /// # Errors
 /// A store that does not read.
-pub fn soon(store: &Store, now: Now) -> Result<Vec<Value>, Error> {
-    let s = Settings::default();
+pub fn soon(store: &Store, now: Now, s: &Settings) -> Result<Vec<Value>, Error> {
     let table: Devices = store.read_json(devices::FILE)?.unwrap_or_default();
     let mut rows: Vec<(Now, Value)> = (table.devices.iter())
-        .filter(|d| d.role == Role::Device && d.state(now, &s) == State::Trusted)
-        .map(|d| (d.trust_ends(&s), d))
+        .filter(|d| d.role == Role::Device && d.state(now, s) == State::Trusted)
+        .map(|d| (d.trust_ends(s), d))
         .filter(|(ends, _)| ends - now <= SOON_DAYS * DAY)
         .map(|(ends, d)| {
             let last = d.cert_until.min(d.paired_at + s.total_days * DAY);

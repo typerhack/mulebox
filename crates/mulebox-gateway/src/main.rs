@@ -8,6 +8,8 @@
 //!                                    (asked at a terminal with echo off), never as an argument;
 //!                                    a node's first relay is always connected from then on, but
 //!                                    with `--for-a-time` after the address
+//!     mulebox-gateway --store <dir> relay add --name <name> --url <wss://...>   another relay beside
+//!                                    it, the same way (relay_terminal.rs; M36.4)
 //!     mulebox-gateway systemd-unit [--store <dir>] [--entry <socket>]   the service's unit
 //!     mulebox-gateway --store <dir> init [--label <name>]   at a terminal: the trust root and
 //!                                    the owner's 2FA secret, kept once a first code came back
@@ -25,14 +27,14 @@ use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 use mulebox_gateway::store::Store;
-use mulebox_gateway::{
-    Error, Settings, admin, enroll, now, relay_link, request, serve, setup, trial,
-};
+use mulebox_gateway::{Error, Settings, admin, enroll, now, request, serve, setup, trial};
+
+mod relay_terminal;
 
 const USAGE: &str = "usage: mulebox-gateway --version | --store <dir> init [--on-page] [--label <name>] \
                      | --store <dir> request [--unprotected] | --store <dir> reset-2fa \
                      | --store <dir> serve [--entry <socket>] | --store <dir> relay set --url \
-                     <url> [--for-a-time] | systemd-unit [--store <dir>] [--entry <socket>]";
+                     <url> [--for-a-time] | --store <dir> relay add --name <name> --url <url> [--for-a-time] | systemd-unit [--store <dir>] [--entry <socket>]";
 const STORE: &str = "/var/lib/mulebox-gateway";
 
 fn usage() -> ExitCode {
@@ -67,8 +69,7 @@ fn main() -> ExitCode {
         }),
         ["serve"] => return serve(&dir, Path::new(serve::ENTRY)),
         ["serve", "--entry", entry] => return serve(&dir, Path::new(entry)),
-        ["relay", "set", "--url", url] => return relay_set(&dir, url, false),
-        ["relay", "set", "--url", url, "--for-a-time"] => return relay_set(&dir, url, true),
+        ["relay", words @ ..] => return relay_terminal::run(&dir, words).unwrap_or_else(usage),
         ["init"] => return init(&dir, "home"),
         ["init", "--label", label] => return init(&dir, label),
         ["init", "--on-page"] => return offer(&dir, "home"),
@@ -213,56 +214,6 @@ async fn stopped() {
     tokio::select! {
         _ = term.recv() => {}
         _ = tokio::signal::ctrl_c() => {}
-    }
-}
-
-/// Reads the home's token without showing it: echo off at a terminal (`stty`), else one line on
-/// stdin. Never an argument, which any user on the node could read with `ps`.
-fn relay_set(dir: &Path, url: &str, for_a_time: bool) -> ExitCode {
-    let terminal = std::io::stdin().is_terminal();
-    let echo = |on: bool| {
-        if terminal {
-            let _ = std::process::Command::new("stty")
-                .arg(if on { "echo" } else { "-echo" })
-                .stdin(std::process::Stdio::inherit())
-                .status();
-        }
-    };
-    echo(false); // before the prompt: a token typed or pasted at once is never shown
-    if terminal {
-        eprint!("the home's token from `mulebox-relay home add` (not shown): ");
-    }
-    let mut line = String::new();
-    let read = std::io::stdin().lock().take(4096).read_line(&mut line);
-    echo(true);
-    if terminal {
-        eprintln!();
-    }
-    if read.is_err() || line.trim().is_empty() {
-        eprintln!("mulebox-gateway: no token given");
-        return ExitCode::from(2);
-    }
-    let by = "the gateway's user on the node";
-    let done =
-        Store::open(dir).and_then(|s| relay_link::set_up(&s, url, &line, for_a_time, by, now()));
-    line.clear();
-    match done {
-        Ok(kept) => {
-            println!(
-                "kept: the gateway dials {} {}",
-                kept["url"].as_str().unwrap_or_default(),
-                if kept["always"] == true {
-                    "from now on, until you turn remote access off: always connected"
-                } else {
-                    "while away mode is on"
-                }
-            );
-            ExitCode::SUCCESS
-        }
-        Err(e) => {
-            eprintln!("mulebox-gateway: {e} [{}]", e.code());
-            ExitCode::from(1)
-        }
     }
 }
 

@@ -1,33 +1,35 @@
-//! One device's session, once accept.rs let it in: its requests one at a time (exec.rs). The table is checked again on every request and on every change of
-//! the store: a revoked device, one whose trust ran out, or away mode switched off ends the session
+//! One device's session, once accept.rs let it in: its requests one at a time (requests.rs, exec.rs). The table is checked again on every request and on every change of
+//! the store: a revoked device, one whose trust ran out or that is no longer given the relay it came by, or that relay's lock shut, ends the session
 //! at once, with what was running. Keys are renewed every hour (TLS `KeyUpdate`), and a session ends
 //! after a day, so a full handshake follows at least daily.
 
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use mulebox_remote::SESSION_MAX;
-use mulebox_remote::frames::{self, Bye, Frame, Kind, Open};
+use mulebox_remote::frames::{Frame, Kind};
 use mulebox_remote::outer::Outer;
 use mulebox_remote::stream::FrameStream;
 use mulebox_remote::wsio::WsIo;
-use serde_json::Value;
 use tokio::io::AsyncWriteExt as _;
 use tokio::sync::{mpsc, watch};
 use tokio_rustls::server::TlsStream;
 
 use super::Shared;
-use super::entry::{Back, Out};
+use super::entry::Out;
 use super::exec::{Ctx, Exec, Taken};
-use super::log::{self, Line};
-use super::own;
+use super::log;
 use super::registry::Held;
 use super::state::Snapshot;
 use crate::devices::Device;
+use crate::relays::Relay;
 use crate::store::Store;
-use crate::{allow, renewal};
 
 mod audit;
+mod ending;
+mod requests;
+
+pub(super) use ending::bye;
+use ending::{By, End, Next, Ready, bye_frame, over, ready, still_allowed};
 
 /// How long the goodbye of a session that ends may take, and a write cut off by that end.
 const GOODBYE: Duration = Duration::from_secs(3);
@@ -36,24 +38,6 @@ const GOODBYE: Duration = Duration::from_secs(3);
 const MARK_USED: Duration = Duration::from_mins(10);
 
 pub(super) type Tls = TlsStream<WsIo<Outer>>;
-
-/// Why a session ended: quietly, or with a `Bye` to the device first.
-enum End {
-    Quiet(String),
-    Bye(&'static str, String),
-}
-
-fn bye_frame(code: &str, message: &str) -> Frame {
-    let said = Bye {
-        error: code.to_owned(),
-        message: message.to_owned(),
-    };
-    Frame::json(Kind::Bye, &said)
-}
-
-pub(super) async fn bye(tls: &mut Tls, code: &str, message: &str) -> std::io::Result<()> {
-    frames::write(tls, &bye_frame(code, message)).await
-}
 
 /// Marks the device used, which keeps its trust (devices.rs, `admit`), under the store's lock.
 pub(super) fn mark_used(shared: &Arc<Shared>, fingerprint: &str) {
@@ -80,6 +64,7 @@ pub(super) struct Session {
     shared: Arc<Shared>,
     stream: FrameStream<Tls>,
     device: Device,
+    by: By,
     /// A frame of input the entry had no room for yet; nothing more is read until it has.
     held_back: Option<Frame>,
     exec: Option<Exec>,
@@ -91,84 +76,14 @@ pub(super) struct Session {
     _held: Held,
 }
 
-/// What one turn of a session's loop left to do.
-#[derive(Clone, Copy, PartialEq)]
-enum Next {
-    /// More may be read already: take the next frame.
-    Frame,
-    /// Nothing whole is read: wait for more bytes.
-    Bytes,
-    /// A frame is held back until the entry has room.
-    Room,
-}
-
-/// What a session waits for, apart from the checks that go first.
-enum Ready {
-    Turn,
-    Read(std::io::Result<bool>),
-    Out(Out),
-}
-
-/// Still trusted, and the switch that let it in on.
-fn still_allowed(device: &Device, snap: &Snapshot) -> Result<(), End> {
-    snap.admits(device)
-        .map_err(|e| End::Bye(e.code(), e.to_string()))
-}
-
-/// Waits until the session must end whatever it is doing: a change of the store after which the
-/// device is not let in, or its day over. Safe to cancel.
-async fn over(
-    snapshot: &mut watch::Receiver<Arc<Snapshot>>,
-    device: &Device,
-    started: Instant,
-) -> End {
-    let day = tokio::time::sleep_until((started + SESSION_MAX).into());
-    let mut day = std::pin::pin!(day);
-    loop {
-        tokio::select! {
-            changed = snapshot.changed() => {
-                if changed.is_err() {
-                    return End::Quiet("the service stops".to_owned());
-                }
-                let snap = snapshot.borrow_and_update().clone();
-                if let Err(end) = still_allowed(device, &snap) {
-                    return end;
-                }
-            }
-            () = &mut day => {
-                let why = "a session lasts a day at most: connect again";
-                return End::Bye("remote.session_ended", why.into());
-            }
-        }
-    }
-}
-
-async fn room(exec: Option<&Exec>) {
-    match exec.and_then(Exec::input) {
-        Some(tx) => drop(tx.reserve().await),
-        None => std::future::pending().await,
-    }
-}
-
-/// The device's side and the entry's output, whichever is ready, neither always first. Safe to
-/// cancel, as each of its waits is.
-async fn ready(
-    next: Next,
-    stream: &mut FrameStream<Tls>,
-    exec: Option<&Exec>,
-    out_rx: &mut mpsc::Receiver<Out>,
-) -> Ready {
-    tokio::select! {
-        // A yield, so that the checks and the other tasks are looked at between two frames.
-        () = tokio::task::yield_now(), if next == Next::Frame => Ready::Turn,
-        more = stream.fill(), if next == Next::Bytes => Ready::Read(more),
-        () = room(exec), if next == Next::Room => Ready::Turn,
-        Some(out) = out_rx.recv() => Ready::Out(out),
-    }
-}
-
 impl Session {
-    pub(super) fn new(shared: Arc<Shared>, tls: Tls, device: Device, held: Held) -> Self {
+    pub(super) fn new(
+        shared: Arc<Shared>,
+        tls: Tls,
+        device: Device,
+        relay: &Relay,
+        held: Held,
+    ) -> Self {
         let (out_tx, out_rx) = mpsc::channel(16);
         let mut snapshot = shared.snapshot.clone();
         snapshot.mark_unchanged();
@@ -176,6 +91,10 @@ impl Session {
             shared,
             stream: FrameStream::new(tls),
             device,
+            by: By {
+                id: relay.id.clone(),
+                url: relay.config.url.clone(),
+            },
             held_back: None,
             exec: None,
             serial: 0,
@@ -220,7 +139,7 @@ impl Session {
             let next = self.process().await?;
             tokio::select! {
                 biased;
-                end = over(&mut self.snapshot, &self.device, self.started) => return Err(end),
+                end = over(&mut self.snapshot, &self.device, &self.by, self.started) => return Err(end),
                 _ = tick.tick() => {
                     if self.stream.silent(self.shared.config.silence).await {
                         return Err(End::Quiet(format!("nothing heard for {} s", self.shared.config.silence.as_secs())));
@@ -268,7 +187,7 @@ impl Session {
         let mut write = std::pin::pin!(write);
         let written = tokio::select! {
             biased;
-            end = over(&mut self.snapshot, &self.device, self.started) => {
+            end = over(&mut self.snapshot, &self.device, &self.by, self.started) => {
                 if let Some(exec) = &mut self.exec {
                     exec.stop();
                 }
@@ -303,7 +222,7 @@ impl Session {
             Kind::Open => self.open(&frame).await?,
             Kind::Data | Kind::End => {
                 let snap = self.shared.snapshot.borrow().clone();
-                still_allowed(&self.device, &snap)?; // on every request, as it is sent
+                still_allowed(&self.device, &self.by, &snap)?; // on every request, as it is sent
                 let Some(mut exec) = self.exec.take() else {
                     return Ok(Next::Frame); // input of a request that ended already
                 };
@@ -311,12 +230,13 @@ impl Session {
                     let ctx = Ctx {
                         shared: &self.shared,
                         device: &self.device,
+                        relay: &self.by.id,
                         out: &self.out_tx,
                     };
                     // It may wait on the node or the store: a revoke meanwhile ends it there.
                     tokio::select! {
                         biased;
-                        end = over(&mut self.snapshot, &self.device, self.started) => Err(end),
+                        end = over(&mut self.snapshot, &self.device, &self.by, self.started) => Err(end),
                         taken = exec.take(frame, &ctx) => Ok(taken),
                     }
                 };
@@ -346,129 +266,5 @@ impl Session {
             }
         }
         Ok(Next::Frame)
-    }
-
-    async fn open(&mut self, frame: &Frame) -> Result<(), End> {
-        if self.exec.is_some() {
-            return Err(End::Bye(
-                "remote.request_invalid",
-                "a request opened before the last ended".into(),
-            ));
-        }
-        let open: Open = frame
-            .parse()
-            .map_err(|e| End::Bye("remote.request_invalid", e.to_string()))?;
-        // The store as it is now, not the snapshot read up to a second ago: a request on a session
-        // held open (mulebox-link hold) right after a revoke or away mode off is refused.
-        let fresh = self.shared.fresh().await;
-        let fresh = fresh.map_err(|e| End::Quiet(format!("reading the store: {e}")))?;
-        still_allowed(&self.device, &fresh)?;
-        if let Ok(now) = fresh.check(&self.device.fingerprint) {
-            self.device = now.clone(); // its projects as they are now (projects.rs)
-        }
-        if open.op == renewal::OP && allow::op_allowed(self.device.role, &open.op, &open.args) {
-            return self.renew(&open).await;
-        }
-        self.serial += 1;
-        let ctx = Ctx {
-            shared: &self.shared,
-            device: &self.device,
-            out: &self.out_tx,
-        };
-        let begun = tokio::select! {
-            biased;
-            end = over(&mut self.snapshot, &self.device, self.started) => return Err(end),
-            begun = Exec::start(open.clone(), self.serial, &ctx) => begun,
-        };
-        match begun {
-            Ok(exec) => self.exec = Some(exec),
-            Err(exit) => {
-                let line = Line {
-                    op: Some(&open.op),
-                    ..Line::default()
-                };
-                self.log(line, "refused", &exit);
-                self.send(&Frame::json(Kind::Exit, &exit)).await?;
-            }
-        }
-        Ok(())
-    }
-
-    /// A node's certificate, answered by the gateway itself (renewal.rs).
-    async fn renew(&mut self, open: &Open) -> Result<(), End> {
-        let (dir, now, settings) = (
-            self.shared.dir.clone(),
-            self.shared.now(),
-            self.shared.config.settings,
-        );
-        let (key, held) = (self.device.fingerprint.clone(), open.args[0].clone());
-        let done = tokio::task::spawn_blocking(move || {
-            Store::open(&dir).and_then(|s| renewal::renew(&s, &key, &held, now, &settings))
-        })
-        .await
-        .map_err(|e| End::Quiet(format!("renewing a certificate: {e}")))?;
-        let (exit, outcome) = match done {
-            Ok(reply) => {
-                self.send(&Frame::json(Kind::Data, &reply)).await?;
-                (frames::Exit::default(), "done")
-            }
-            Err(e) => (super::exec::refusal(e.code(), e.to_string()), "refused"),
-        };
-        let line = Line {
-            op: Some(&open.op),
-            ..Line::default()
-        };
-        self.log(line, outcome, &exit);
-        self.send(&Frame::json(Kind::Exit, &exit)).await
-    }
-
-    /// A message the gateway answers itself (own.rs). Not cut short by a revoke meanwhile, which it
-    /// finds under the store's lock: what it did change is always told. After a change that ends
-    /// this session, its answer goes out first, as a goodbye does.
-    async fn answer(&mut self, exec: Exec, asked: &Value) -> Result<(), End> {
-        let (line, ends) = match own::answer(&self.shared, &self.device, asked).await {
-            Ok(answered) => answered,
-            Err(exit) => return self.finish(exec, exit).await,
-        };
-        let exit = frames::Exit::default();
-        self.record(&exec, "done", Some(&exit), None);
-        let said = (line.chunks(frames::MAX_FRAME))
-            .map(|part| Frame::new(Kind::Data, part.to_vec()))
-            .chain([Frame::json(Kind::Exit, &exit)]);
-        for frame in said {
-            if ends {
-                let sent = tokio::time::timeout(GOODBYE, self.stream.send(&frame)).await;
-                sent.map_err(|_| End::Quiet("its last answer was not taken".to_owned()))?
-                    .map_err(|e| End::Quiet(format!("the connection broke: {e}")))?;
-            } else {
-                self.send(&frame).await?;
-            }
-        }
-        Ok(())
-    }
-
-    async fn deliver(&mut self, out: Out) -> Result<(), End> {
-        let current = self.exec.as_ref().is_some_and(|e| e.serial == out.serial);
-        if !current {
-            return Ok(()); // what a request ended already still had on its way
-        }
-        match out.what {
-            Back::Frame(frame) => self.send(&frame).await,
-            Back::Done(exit) => {
-                let exec = self.exec.take().expect("the current request");
-                self.finish(exec, exit).await
-            }
-        }
-    }
-
-    async fn finish(&mut self, exec: Exec, exit: frames::Exit) -> Result<(), End> {
-        let outcome = if exit.error.is_some() && exit.code != 0 {
-            "refused"
-        } else {
-            "done"
-        };
-        self.record(&exec, outcome, Some(&exit), None);
-        drop(exec);
-        self.send(&Frame::json(Kind::Exit, &exit)).await
     }
 }

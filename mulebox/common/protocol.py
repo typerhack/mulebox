@@ -106,10 +106,12 @@ class MessageType(StrEnum):
     BOARD_OK = "board_ok"
     PERMISSION = "permission"
     PERMISSION_OK = "permission_ok"
-    REMOTE_READ = "remote_read"  # these four: the gateway's own, never the coordinator's (M36)
+    REMOTE_READ = "remote_read"  # these six: the gateway's own, never the coordinator's (M36)
     REMOTE_READ_OK = "remote_read_ok"
     REMOTE_CHANGE = "remote_change"
     REMOTE_CHANGE_OK = "remote_change_ok"
+    RELAYS = "relays"  # which relays this machine uses, a token for each it has none for (M36.4)
+    RELAYS_OK = "relays_ok"
     PROJECTS = "projects"
     PROJECTS_OK = "projects_ok"
     MACHINES = "machines"
@@ -265,6 +267,8 @@ REQUIRED_FIELDS: dict[MessageType, frozenset[str]] = {
     MessageType.REMOTE_READ_OK: frozenset({"features", "device", "may"}),
     MessageType.REMOTE_CHANGE: frozenset({"change"}),
     MessageType.REMOTE_CHANGE_OK: frozenset({"change", "changed", "ends"}),
+    MessageType.RELAYS: frozenset({"have"}),
+    MessageType.RELAYS_OK: frozenset({"features", "relays"}),
     MessageType.PROJECTS: frozenset(),
     MessageType.PROJECTS_OK: frozenset({"projects"}),
     # client -> coordinator: what the machines offer, for `mulebox doctor`.

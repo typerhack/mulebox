@@ -3,7 +3,8 @@
 //! renamed over the old one), never through a link, and readable by their owner alone.
 //!
 //! What it holds: `root.key` and `root.crt` (the trust root), `gateway.key` and `gateway.crt`,
-//! `authority.json`, `two_factor.json`, `devices.json`, `pending.json` and `audit.jsonl`.
+//! `authority.json`, `two_factor.json`, `devices.json`, `pending.json` and `audit.jsonl`; the first relay's
+//! files beside them, each further one's in `relays/<id>/` (relays.rs).
 
 use std::fs::{self, DirBuilder, File, OpenOptions};
 use std::io::Write as _;
@@ -106,10 +107,33 @@ impl Store {
     /// # Errors
     /// When it is there and cannot be removed.
     pub fn remove(&self, name: &str) -> Result<(), Error> {
-        match fs::remove_file(self.path(name)) {
+        let path = self.path(name);
+        match fs::remove_file(&path) {
             Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(e.into()),
-            _ => Ok(()),
+            Err(_) => Ok(()),
+            Ok(()) => {
+                // On the disk too, where it can be: a power cut must not open a lock again.
+                let _ = path.parent().map(|dir| File::open(dir)?.sync_all());
+                Ok(())
+            }
         }
+    }
+
+    /// Makes the folder `name` (0700), if it is not there.
+    ///
+    /// # Errors
+    /// When it cannot be made, or is a link or a file.
+    pub fn make_folder(&self, name: &str) -> Result<(), Error> {
+        let path = self.path(name);
+        match fs::symlink_metadata(&path) {
+            Ok(meta) if meta.is_dir() => return Ok(()),
+            Ok(_) => {
+                return Err(Error::Store(format!("{} is not a folder", path.display())));
+            }
+            Err(_) => {}
+        }
+        DirBuilder::new().mode(0o700).create(&path)?;
+        Ok(())
     }
 
     /// Adds one line at the end of `name`, synced.
@@ -127,17 +151,21 @@ impl Store {
 /// # Errors
 /// When it cannot be written.
 pub fn write_whole(dir: &Path, name: &str, text: &str) -> Result<(), Error> {
-    let temp = dir.join(format!(".{name}.new"));
+    let path = dir.join(name);
+    let (Some(folder), Some(file)) = (path.parent(), path.file_name()) else {
+        return Err(Error::Store(format!("{name:?} is not a file's name")));
+    };
+    let temp = folder.join(format!(".{}.new", file.to_string_lossy()));
     let _ = fs::remove_file(&temp); // left by a crash; never followed, as create_new refuses
-    let mut file = OpenOptions::new()
+    let mut new = OpenOptions::new()
         .write(true)
         .create_new(true)
         .mode(0o600)
         .open(&temp)?;
-    file.write_all(text.as_bytes())?;
-    file.sync_all()?;
-    fs::rename(&temp, dir.join(name))?;
-    File::open(dir)?.sync_all()?;
+    new.write_all(text.as_bytes())?;
+    new.sync_all()?;
+    fs::rename(&temp, &path)?;
+    File::open(folder)?.sync_all()?;
     Ok(())
 }
 

@@ -110,7 +110,8 @@ def home(tmp_path, monkeypatch, node, store, staging):
                                       stderr=subprocess.DEVNULL))
         until(lambda: (ask({"command": "away_status"})[1].get("service") or {}).get("connected"),
               "the gateway's connection to the relay")
-        yield {"store": store, "staging": staging, "gw": gw, "token": home_token}
+        yield {"store": store, "staging": staging, "gw": gw, "token": home_token, "procs": procs,
+               "short": short, "secret": secret["secret"]}
     finally:
         stop.set()
         for proc in procs:

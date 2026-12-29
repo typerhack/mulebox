@@ -1179,10 +1179,13 @@ sudo systemctl daemon-reload && sudo systemctl enable --now mulebox-gateway
   as a shell over ssh that runs one command may not have it on its PATH.)
 - The first `relay set` turns remote access on, always connected; `--for-a-time` after the address leaves it off until
   `mulebox away on`. A gateway that had a relay keeps what it had. The node's dashboard sets a relay too, with your code:
-  Remote access, Add a relay ([away.md](away.md#always-connected-and-the-relays-switch)).
+  Remote access, Add a relay ([away.md](away.md#always-connected-and-the-relays-switch)); the token is typed there only over HTTPS or
+  through `mulebox dashboard open`.
+- `relay set` is the first relay. `relay add --name studio --url wss://relay.example.net` adds another beside it, from the same prompt for its own
+  token, and the dashboard says who uses which ([More than one relay](away.md#more-than-one-relay)).
 - `relay set` asks for the home token at the terminal, with nothing shown as you type (or reads
   it from stdin); it is never on a command line, in a log or in an answer, and lives only in the
-  gateway's store (`relay.json`, mode 0600). Set the relay **before pairing**: a device gets its
+  gateway's store (`relay.json`, mode 0600). Set the first relay **before pairing**: a device gets its
   own relay token, and the relay's address, at pairing, and keeps them in
   `~/.mulebox/remote/relay.json`; the node keeps only the token's hash. A device paired before
   1.70.0, or before the relay was set, pairs again.

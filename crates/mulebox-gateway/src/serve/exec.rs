@@ -27,6 +27,8 @@ pub const MAX_LINE: usize = 1 << 20;
 pub struct Ctx<'a> {
     pub shared: &'a Arc<Shared>,
     pub device: &'a Device,
+    /// The relay its session came by.
+    pub relay: &'a str,
     pub out: &'a mpsc::Sender<Out>,
 }
 
@@ -180,7 +182,7 @@ impl Exec {
             // What came before may have waited (a code, the node's answer), and this starts it.
             let fresh = ctx.shared.fresh().await;
             let fresh = fresh.map_err(|e| refusal("remote.internal", e.to_string()))?;
-            let admitted = fresh.admits(ctx.device);
+            let admitted = fresh.admits(ctx.device, ctx.relay);
             admitted.map_err(|e| refusal(e.code(), e.to_string()))?;
         }
         let (tx, rx) = mpsc::channel(16);
@@ -351,10 +353,11 @@ impl Exec {
             return Ok(());
         };
         let (dir, device) = (ctx.shared.dir.clone(), ctx.device.clone());
+        let relay = ctx.relay.to_owned();
         let (now, settings) = (ctx.shared.now(), ctx.shared.config.settings);
         let added = tokio::task::spawn_blocking(move || {
             let store = Store::open(&dir)?;
-            Snapshot::load(&dir, now, &settings).admits(&device)?;
+            Snapshot::load(&dir, now, &settings).admits(&device, &relay)?;
             crate::projects::add_from_away(
                 &store,
                 &device.fingerprint,

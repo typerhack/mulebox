@@ -17,7 +17,7 @@ from typing import Any
 
 from mulebox.coordinator import gateway_admin
 from mulebox.coordinator.gateway_admin import installed
-from mulebox.dashboard import access_news
+from mulebox.dashboard import access_news, remote_relays
 
 _log = logging.getLogger(__name__)
 BY = "the owner on the dashboard"
@@ -37,10 +37,12 @@ def route_of(away: dict[str, Any], now: float, nodes: bool | None = None) -> dic
     (`nodes`, else as the service last said) is on; else away (the relay connected; `nodes` with
     away mode off), connecting, unreachable (the service's last error), or unknown (its report is
     stale). With it `always` when the lock has no end, and `trust_soon`, whose pairing ends within two
-    weeks."""
-    said = _state(away, now, nodes)
-    if away.get("always"):
-        said["always"] = True
+    weeks. With several relays it is about them all (remote_relays.py)."""
+    said = remote_relays.mark(away, now, nodes, _state)
+    if said is None:
+        said = _state(away, now, nodes)
+        if away.get("always"):
+            said["always"] = True
     if soon := away.get("trust_ends_soon"):
         said["trust_soon"] = soon
     return said

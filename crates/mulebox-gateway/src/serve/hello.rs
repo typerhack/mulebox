@@ -13,11 +13,12 @@ use tokio_tungstenite::tungstenite::Message;
 
 use crate::Now;
 use crate::relay_link::RelayConfig;
+use crate::relays::{Relay, file};
 use crate::store::{peek_json, write_whole};
 
 const HELLO_WAIT: Duration = Duration::from_secs(10);
-/// The relay that took this home's token once, by when its token was set.
-const WORKED: &str = "relay-worked.json";
+/// Beside a relay's own file: that it took this home's token once, by when that was set.
+pub const WORKED: &str = "relay-worked.json";
 /// The kinds of a lost line that something is made of: the relay's 404, and another gateway in its place.
 pub const OFF: &str = "off";
 pub const REPLACED: &str = "replaced";
@@ -107,17 +108,18 @@ pub async fn take(ws: &mut Ws, version: u32) -> Result<Ends, Lost> {
 
 /// Whether `relay` took this token before.
 #[must_use]
-pub fn worked(dir: &Path, relay: &RelayConfig) -> bool {
-    peek_json::<Value>(dir, WORKED)
+pub fn worked(dir: &Path, relay: &Relay) -> bool {
+    let RelayConfig { url, set_at, .. } = &relay.config;
+    peek_json::<Value>(dir, &file(&relay.id, WORKED))
         .ok()
         .flatten()
-        .is_some_and(|had| had["set_at"] == relay.set_at && had["url"] == relay.url.as_str())
+        .is_some_and(|had| had["set_at"] == *set_at && had["url"] == url.as_str())
 }
 
 /// Keeps that `relay` took this token; the service alone writes it.
-pub fn note(dir: &Path, relay: &RelayConfig, now: Now) {
-    let had = json!({"url": relay.url, "set_at": relay.set_at, "at": now});
-    let _ = write_whole(dir, WORKED, &had.to_string());
+pub fn note(dir: &Path, relay: &Relay, now: Now) {
+    let had = json!({"url": relay.config.url, "set_at": relay.config.set_at, "at": now});
+    let _ = write_whole(dir, &file(&relay.id, WORKED), &had.to_string());
 }
 
 #[cfg(test)]

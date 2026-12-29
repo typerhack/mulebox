@@ -5,9 +5,10 @@
 mod common;
 
 use common::serve::{World, call, rpc_line};
-use common::{T0, TempStore, app_code, device_key, pair, protected, wrong_code};
+use common::{T0, TempStore, app_code, device_key, open_for, pair, protected, wrong_code};
 use mulebox_gateway::audit::{self, Record};
 use mulebox_gateway::devices::{self, Devices};
+use mulebox_gateway::relays::FIRST;
 use mulebox_gateway::store::Store;
 use mulebox_gateway::{Now, permission, remote_page, request};
 use serde_json::{Value, json};
@@ -103,12 +104,12 @@ fn the_news_is_what_was_changed_from_away_and_each_lock_out() {
         before["features"],
         json!(mulebox_gateway::remote_page::FEATURES)
     );
-    mulebox_gateway::away::on(&store, Some(86_400), "test", T0 - 200).unwrap();
+    open_for(&store, 86_400, T0 - 200);
     let table: Devices = store.read_json(devices::FILE).unwrap().unwrap();
     let device = table.live("alice-laptop").unwrap();
     let send = |body: Value, now: Now| {
         let change = remote_page::screen(&body).unwrap();
-        remote_page::change(&store, device, &change, now, &protected())
+        remote_page::change(&store, device, FIRST, &change, now, &protected())
     };
     let on = json!({"change": "compose_on", "project": "example-app",
                     "code": app_code(&store, T0)});
@@ -171,11 +172,11 @@ fn many_lock_outs_never_push_out_a_permission_that_holds() {
     let (store, key) = two(&t);
     let table: Devices = store.read_json(devices::FILE).unwrap().unwrap();
     let device = table.live("alice-laptop").unwrap();
-    mulebox_gateway::away::on(&store, Some(86_400), "test", T0 - 200).unwrap();
+    open_for(&store, 86_400, T0 - 200);
     let on =
         json!({"change": "compose_on", "project": "example-app", "code": app_code(&store, T0)});
     let on = remote_page::screen(&on).unwrap();
-    assert!(remote_page::change(&store, device, &on, T0, &protected()).unwrap());
+    assert!(remote_page::change(&store, device, FIRST, &on, T0, &protected()).unwrap());
     let write = |event: &str, name: &str, by: &str, at: Now| {
         let mut record = Record::new(at, event);
         (record.device, record.by) = (Some(name), Some(by));

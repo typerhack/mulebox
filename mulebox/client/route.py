@@ -83,15 +83,18 @@ def remote_dir(home: Path | None = None) -> Path:
     return (home or Path.home()) / ".mulebox" / "remote"
 
 
+def paired_node(home: Path | None = None) -> str | None:
+    """The coordinator this dev machine is paired with, a relay to reach it by or not."""
+    try:
+        pairing = json.loads((remote_dir(home) / "pairing.json").read_text())
+    except (OSError, ValueError):
+        return None
+    return pairing.get("node") if isinstance(pairing, dict) else None
+
+
 def paired_with(target: str, home: Path | None = None) -> bool:
     """Whether this dev machine is paired with `target`'s gateway, with a relay to reach it by."""
-    folder = remote_dir(home)
-    try:
-        pairing = json.loads((folder / "pairing.json").read_text())
-    except (OSError, ValueError):
-        return False
-    return (isinstance(pairing, dict) and pairing.get("node") == target
-            and (folder / "relay.json").is_file())
+    return paired_node(home) == target and (remote_dir(home) / "relay.json").is_file()
 
 
 def choose(target: str, env: Mapping[str, str] | None = None, home: Path | None = None) -> Route:

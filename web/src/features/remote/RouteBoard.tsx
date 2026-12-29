@@ -8,6 +8,7 @@ import { useState, type ReactNode } from "react";
 
 import { hostOf, relayLink, type LinkLook, type RemoteBody } from "../../lib/remote";
 import { canTurnOn } from "../../lib/relayRow";
+import { relaysOf, several } from "../../lib/relays";
 import { bothWays, devicesGroup, fold, homeFlow, homeNodes, homeSays, nodesGroup, type BoardRow, type Flow, type Group, type RowState } from "../../lib/remoteBoard";
 import type { Machine } from "../../lib/types";
 import { useQueue } from "../../state/live";
@@ -67,6 +68,18 @@ function Rows({ title, group, control }: { title: string; group: Group; control:
 
 function Relay({ body, down }: { body: RemoteBody; down: boolean }) {
   const host = hostOf(body.relay);
+  if (several(body)) {
+    return (
+      <>
+        <h3><Cloud aria-hidden className="size-icon flex-none" /><span>Relays</span></h3>
+        <ul className="lb-relays">{relaysOf(body).map((one) => {
+          const on = one.away.on || one.service?.connected;
+          return <li key={one.id}><b className="font-semibold wrap-anywhere">{one.name}</b> <span>{!on ? "off" : one.service?.connected ? "connected" : "not answering"}</span></li>;
+        })}</ul>
+        <span>Each passes sealed bytes, reads none, and knows of no other.</span>
+      </>
+    );
+  }
   return (
     <>
       <h3><Cloud aria-hidden className="size-icon flex-none" /><span>Relay</span></h3>

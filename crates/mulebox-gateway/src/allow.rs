@@ -63,7 +63,9 @@ pub const MESSAGES: [&str; 18] = [
 /// The messages the gateway answers itself (`remote_page.rs`, M36): a device's own remote access, read
 /// and changed from away. Never passed on, so the node's user sees no code, and on none of the
 /// coordinator's lists, which refuse them if they come.
-pub const GATEWAY_MESSAGES: [&str; 2] = ["remote_read", "remote_change"];
+pub const GATEWAY_MESSAGES: [&str; 3] = ["remote_read", "remote_change", "relays"];
+/// Which relays a paired machine uses, for `relay_uses`: the one of these a node in another place may ask too.
+const RELAYS: &str = "relays";
 
 /// What every request of a dev machine says of its mulebox, beside its message's own fields.
 pub const DEV_MACHINE: &str = "dev_machine";
@@ -105,10 +107,10 @@ pub fn op_allowed(role: Role, op: &str, args: &[String]) -> bool {
     ops.iter().any(|(name, n)| *name == op && *n == args.len()) && args.iter().all(plain)
 }
 
-/// Whether the gateway answers `kind` itself for a key of `role`: a dev machine's alone.
+/// Whether the gateway answers `kind` itself for a key of `role`.
 #[must_use]
 pub fn answered_here(role: Role, kind: &str) -> bool {
-    role == Role::Device && GATEWAY_MESSAGES.contains(&kind)
+    kind == RELAYS || (role == Role::Device && GATEWAY_MESSAGES.contains(&kind))
 }
 
 #[must_use]

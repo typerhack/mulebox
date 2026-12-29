@@ -7,7 +7,8 @@
   its projects and when its trust ends;
 - `relay.json`: the relay's address and this device's relay token (from 1.70.0), given once at
   pairing; the node keeps only its hash. It lets the device through the relay to its home, and
-  nothing more: what it may do there the inner TLS and the gateway decide.
+  nothing more: what it may do there the inner TLS and the gateway decide. With a second relay
+  as its backup, `relays.json` beside it (common/relay_files.py).
 
 Each file is written whole and readable by its owner alone. A new pairing is made beside the
 old one (`device.key.new`) and takes its place only once the node signed it.
@@ -20,12 +21,12 @@ import os
 from pathlib import Path
 from typing import Any
 
-from mulebox.common import private_file
+from mulebox.common import private_file, relay_files
 
 DIR = "~/.mulebox/remote"
 KEY, NEW_KEY, CERT, ROOT, PAIRING = ("device.key", "device.key.new", "device.crt", "root.crt",
                                      "pairing.json")
-RELAY = "relay.json"
+RELAY = relay_files.RELAY
 
 
 def folder() -> Path:
@@ -62,11 +63,11 @@ def keep(done: dict[str, Any], node: str) -> dict[str, Any]:
         "trust_ends": done["trust_ends"], "unused_days": done.get("unused_days"),
         "total_days": done.get("total_days"), "relay": done.get("relay"),
     }
+    relay_files.forget(here)  # those of the pairing before
     if done.get("relay_token"):
-        write(here / RELAY, json.dumps({"url": done.get("relay"),
+        own = (done.get("relays") or ["first"])[0]  # its id, where it is another than the first (M36.4)
+        write(here / RELAY, json.dumps({**({"id": own} if own != "first" else {}), "url": done.get("relay"),
                                         "token": done["relay_token"]}) + "\n")
-    else:  # a node before 1.70.0
-        (here / RELAY).unlink(missing_ok=True)
     write(here / PAIRING, json.dumps(kept, indent=2) + "\n")
     return kept
 
@@ -75,6 +76,7 @@ def forget() -> bool:
     """Removes this dev machine's pairing (after it was revoked); whether there was one."""
     here = Path(os.path.expanduser(DIR))
     had = (here / PAIRING).exists()
-    for name in (PAIRING, RELAY, CERT, ROOT, KEY, NEW_KEY):
+    for name in (PAIRING, CERT, ROOT, KEY, NEW_KEY):
         (here / name).unlink(missing_ok=True)
+    relay_files.forget(here)
     return had

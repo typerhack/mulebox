@@ -59,7 +59,7 @@ DEVICE_MESSAGES = frozenset({
 })
 # What the gateway answers a device itself (allow.rs, GATEWAY_MESSAGES; design.md, M36): remote access
 # read and changed from away. No role may send them here: one that comes was passed on by mistake.
-GATEWAY_MESSAGES = frozenset({MessageType.REMOTE_READ, MessageType.REMOTE_CHANGE})
+GATEWAY_MESSAGES = frozenset({MessageType.REMOTE_READ, MessageType.REMOTE_CHANGE, MessageType.RELAYS})
 # The gateway says so in its header where it answers them (remote_page.rs, FEATURE).
 REMOTE_PAGE = "remote-page-v1"
 ASKS = "asks-v1"  # ... and where it passes on a device's questions (permission.rs, FEATURE)

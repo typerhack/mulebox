@@ -1,7 +1,7 @@
 // The scenes of a page a dev machine opens away from home (M27.22, M36; mulebox/dashboard/away/), for
 // `npm run dev`: `away` with every change open, `away-locked` after too many wrong codes, `away-old`
 // with a gateway that does not answer remote access from away yet. The page is told by `data-away`, as the
-// real server writes it. Any six digits are a right code but 000000. Every name is an example.
+// real server writes it. `away-several`: with a relay and a backup (M36.4). Any six digits are a right code but 000000. Every name is an example.
 
 import type { Plugin } from "vite";
 
@@ -25,7 +25,10 @@ export function awayRemote(): Body {
   }
   return {
     features: ["remote-page-v1"], now: now(), device, away: { on: true, until: now() + 5 * 3600 }, others, uploads: 1, watches: 1,
-    relays: [{ url: "wss://m.example.com", connected_since: now() - 3 * 3600 }], sessions: [{ since: now() - 600 }, { since: now() - 20 }],
+    relays: WHICH === "away-several" ? [
+      { id: "first", name: "main", url: "wss://m.example.com", connected_since: now() - 3 * 3600, on: true, until: now() + 5 * 3600, always: false, in_use: true },
+      { id: "3f1c9a5b7d2e4860", name: "studio", url: "wss://relay.example.net", connected_since: now() - DAY, on: true, until: null, always: true, in_use: false },
+    ] : [{ url: "wss://m.example.com", connected_since: now() - 3 * 3600 }], sessions: [{ since: now() - 600 }, { since: now() - 20 }],
     limits: { sessions: 8, uploads: 2, upload_bytes: 2 * 1024 ** 3, watches: 8, queued_jobs: 20 },
     codes_locked_until: WHICH === "away-locked" ? now() + 1700 : null,
     may: ["compose_on", "project_add", ...(others.length ? ["revoke"] : []), "compose_off", "project_off", "revoke_self", "lock"],

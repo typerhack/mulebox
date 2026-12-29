@@ -2,6 +2,9 @@
 
 #![allow(dead_code)] // each test file uses its own part of this
 
+pub mod entry;
+pub mod fake;
+pub mod relay;
 pub mod serve;
 pub mod tamper;
 pub mod tls;
@@ -11,13 +14,17 @@ use std::sync::atomic::{AtomicU32, Ordering};
 
 use mulebox_gateway::devices::Role;
 use mulebox_gateway::pairing::{self, Begin, Finish};
+use mulebox_gateway::relays::FIRST;
 use mulebox_gateway::store::Store;
-use mulebox_gateway::{Now, Settings, totp, two_factor};
+use mulebox_gateway::{Now, Settings, away, relay_link, totp, two_factor};
 use mulebox_tls::{Algorithm, Key};
 use serde_json::Value;
 
 /// 2026-12-06 12:00:00 UTC: a fixed clock, moved by hand.
 pub const T0: Now = 1_796_558_400;
+
+pub const HOME_TOKEN: &str =
+    "mbh1_0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
 
 pub struct TempStore {
     pub dir: PathBuf,
@@ -115,4 +122,17 @@ pub fn audit_events(store: &Store) -> Vec<String> {
                 .to_owned()
         })
         .collect()
+}
+
+/// The first relay's lock open for `seconds`, with a relay to have one.
+pub fn open_for(store: &Store, seconds: i64, now: Now) {
+    if store.read(relay_link::FILE).unwrap().is_none() {
+        relay_link::set(store, "wss://m.example.com", HOME_TOKEN, "test", now).unwrap();
+    }
+    away::on(store, FIRST, Some(seconds), "test", now).unwrap();
+}
+
+/// What `away_status` says at `now`.
+pub fn status(store: &Store, now: Now) -> Value {
+    away::status(store, now, &protected()).unwrap()
 }

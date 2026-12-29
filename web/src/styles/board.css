@@ -47,6 +47,7 @@
   .lb-band, .lb-relay, .lb-home { display: grid; align-content: start; min-width: 0; padding: var(--space-3); border: 1px solid var(--border-strong); border-radius: var(--radius-m); }
   .lb-band, .lb-relay { gap: var(--space-1); background: var(--surface-2); }
   .lb-relay { display: none; }
+  .lb-relays { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); }
   .lb-link { display: grid; align-content: start; gap: var(--space-1); padding-top: var(--space-6); min-width: 0; text-align: center; }
   .lb-link > div { display: grid; justify-items: center; gap: var(--spacing-hair); padding-inline: var(--space-3); overflow-wrap: anywhere; }
   .lb-home { gap: var(--space-3); }

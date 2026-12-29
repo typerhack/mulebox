@@ -48,6 +48,13 @@ describe("the remote-access route mark", () => {
     expect(icon("away")).toMatch(/lucide-route(?!-off)/);
   });
 
+  it("counts the relays where several are on, and says how many are not reached", () => {
+    expect(routeWords({ state: "away", until: null, count: 2, lost: 0 })).toEqual({ long: "2 relays on", short: "2 on", look: "calm" });
+    expect(routeWords({ state: "away", count: 3, lost: 1 })).toEqual({ long: "3 relays on, 1 not reached", short: "1 of 3 lost", look: "warning" });
+    expect(routeWords({ state: "unreachable", count: 2, lost: 2 }).long).toBe("2 relays on, none reached");
+    expect(routeWords({ state: "unknown", count: 2, lost: 0 }).look).toBe("quiet");
+  });
+
   it("turns amber when the relay cannot be reached, and is its icon alone on a phone", () => {
     expect(routeWords({ state: "unreachable" })).toEqual({ long: "Relay unreachable", short: "Unreachable", look: "warning" });
     expect(routeWords({ state: "unknown" }).long).toBe("Relay status unknown");
