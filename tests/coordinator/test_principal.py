@@ -5,8 +5,9 @@ import json
 
 import pytest
 
+from mulebox.common import off_mark
 from mulebox.common.protocol import Message, MessageType, encode
-from mulebox.coordinator import principal, rpc
+from mulebox.coordinator import api, principal, rpc
 from mulebox.coordinator.errors import BadRequest
 from mulebox.coordinator.principal import DEVICE_ROLE, OWNER, Principal
 
@@ -112,3 +113,36 @@ def test_every_list_names_only_real_messages():
     assert principal._ACTIONS[(principal.DEVICE_ROLE, MessageType.UPGRADE)] == {
         "release_check", "release", "follow"}
     assert MessageType.UPGRADE not in principal.LAN_DEVICE_MESSAGES
+
+
+def test_a_device_away_hears_that_mulebox_is_off_in_every_reply_and_never_who_or_why(store, staging, tmp_path, monkeypatch):
+    """Requests over the whole path (rpc.py): the queue, a status, a watch, the machines and a refusal."""
+    monkeypatch.setenv("HOME", str(tmp_path))
+    away, by = principal.device("alice-laptop", frozenset({"example-app"}), 2), {"person": "bob", "machine": "bob-mac"}
+    why = 'moving, by train; "soon"'
+    job_id = queued(store, staging, project="example-app")
+
+    def said(caller, kind, **body):
+        out = io.BytesIO()
+        ticks = iter(range(1000, 1100))
+        rpc.run_rpc(store, staging, io.BytesIO(encode(request(kind, **body))), out, caller=caller,
+                    clock=lambda: float(next(ticks)), sleep=lambda s: api.handle(
+                        store, staging, request("cancel", job_id=job_id), 1050.0))
+        return out.getvalue().decode()
+    api.handle(store, staging, request("claim", worker="build-1", capabilities=[], free_slots=0), 999.0)
+    api.handle(store, staging, request("machine", worker="build-1", action="drain", off=True, by=by,
+                                       why=f"mulebox off: {why}"), 999.0)
+    paused = [said(away, "queue"), said(away, "machines"), said(away, "queue", bar=True)]
+    assert "paused by the owner" in paused[0]
+    off_mark.write({"state": "turning-off", "since": 990.0, "by": by, "why": why, "node": "build-1"})
+    asked = [("queue", {}), ("queue", {"bar": True}), ("status", {"job_id": job_id}), ("machines", {}),
+             ("submit", submit_body(project="example-app")), ("watch", {"job_id": job_id, "offset": 0})]
+    assert all("train" in said(OWNER, kind, **body) for kind, body in asked[:-1])
+    replies = [said(away, kind, **body) for kind, body in asked]
+    for text in [*paused, *replies]:
+        assert text and not any(word in text for word in ("bob", "train", "soon")), text
+    for text in (replies[0], replies[2], replies[4], replies[5]):
+        assert "mulebox is being turned off since" in text, text
+    assert '"node.off"' in replies[4] and "nothing was put in line" in replies[4]
+    found = json.loads(replies[0])["body"]["off"]
+    assert found == {"state": "turning-off", "since": 990.0, "node": "build-1"}

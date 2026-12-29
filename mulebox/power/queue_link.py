@@ -13,7 +13,7 @@ from typing import Any
 
 from mulebox.common import status
 from mulebox.common.errors import MuleboxError
-from mulebox.common.protocol import MessageType
+from mulebox.common.protocol import MessageType, Outcome
 
 FINISHED = 50  # enough to say how the jobs waited for ended
 RUNNER, UPGRADE = "runner", "upgrade"
@@ -49,11 +49,19 @@ class QueueLink:
     def resume(self) -> str | None:
         return self._machine("resume")
 
-    def rows(self) -> list[dict[str, Any]] | None:
-        """The queue: what runs, waits and just ended."""
+    def queue(self) -> tuple[list[dict[str, Any]], dict[str, Any] | None] | None:
+        """What runs, waits and just ended, and the mark of the coordinator's own machine while it is off."""
         said = self._ask(MessageType.QUEUE, limit=FINISHED)
         jobs = said.get("jobs") if isinstance(said, dict) else None
-        return [j for j in jobs if isinstance(j, dict)] if isinstance(jobs, list) else None
+        return ([j for j in jobs if isinstance(j, dict)], said.get("off")) if isinstance(jobs, list) else None
+
+    def rows(self) -> list[dict[str, Any]] | None:
+        found = self.queue()
+        return None if found is None else found[0]
+
+    def let_go(self, job_id: str) -> None:
+        """The slot of a GitHub run that was cut off here. With no answer its lease ends it."""
+        self._ask(MessageType.RELEASE, job_id=job_id, outcome=Outcome.INTERRUPTED.value)
 
 
 def named(row: dict[str, Any]) -> str:

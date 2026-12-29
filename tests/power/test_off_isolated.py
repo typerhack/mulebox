@@ -19,7 +19,11 @@ class Containers(dict):
     def __call__(self):
         return self
 
+    broken = frozenset()  # the verbs that fail
+
     def run(self, verb, *args):
+        if verb in self.broken:
+            raise DockerError("no answer from the daemon")
         if verb == "inspect":
             return "true\n" if args[-1] in self else "false\n"
         if verb == "top":
@@ -27,6 +31,8 @@ class Containers(dict):
             if isinstance(said := self[args[0]], Exception):
                 raise said
             return said
+        if verb == "ps" and "--format" in args:
+            return "\n".join(self)
         if verb == "ps":
             place = args[-1].rpartition("=")[2]
             return "\n".join(name for name in self if name.startswith(f"mulebox-place-{place}-"))
@@ -120,3 +126,67 @@ def test_the_worker_ends_those_without_a_run_while_off_waits_and_starts_them_aft
         assert sync() == {"ci-1", "ci-2"}, "`off` was given up"
     finally:
         keeper.shutdown()
+
+
+def with_a_slot(home, folder):
+    """The run of `folder`'s runner holds a slot, as its hook asked for it."""
+    home.ask("claim", worker="build-1", capabilities=[], free_slots=0, slots=2)
+    said = home.ask("reserve", worker="build-1", runner=folder.name, repository="alice/example-app",
+                    idempotency_key="run-1", workflow="ci", job="check", ref="main", run_id="1", run_number="1",
+                    run_attempt="1", sha="a" * 40).body
+    assert home.ask("acquire", job_id=said["job_id"], slots=2).body["state"] == "running"
+    (folder / ".mulebox-reservation").write_text(said["job_id"] + "\n")
+    return said["job_id"]
+
+
+def test_now_releases_the_slot_of_the_run_it_cuts_so_a_second_off_waits_for_nothing(home, typed, containers):
+    home.node()
+    folder = isolated(home, containers, "ci-1", RUNS)
+    job_id = with_a_slot(home, folder)
+    assert typed("off", "--now")[0] == 0
+    assert not (folder / ".mulebox-reservation").exists()
+    assert home.ask("status", job_id=job_id).body["outcome"] == "interrupted"
+    code, out, _ = typed("off")
+    assert code == 0 and "waiting for" not in out
+
+
+def test_a_slot_left_by_an_earlier_off_is_released_too(home, typed, containers):
+    home.node()
+    folder = isolated(home, containers, "ci-1", RUNS)
+    assert typed("off", "--now")[0] == 0
+    (folder / ".mulebox-reservation").write_text("job-01ARZ3NDEKTSV4RRFFQ69G5FAV\n")
+    code, out, _ = typed("off")
+    assert code == 0 and "waiting for" not in out and not (folder / ".mulebox-reservation").exists()
+
+
+def test_an_inspect_that_fails_is_not_taken_for_a_stopped_container(home, containers):
+    home.node()
+    folder = isolated(home, containers, "ci-1", RUNS)
+    containers.broken = {"inspect"}
+    assert place_idle.up(folder) is None and place_idle.on_a_run(folder) is None  # it is in the list
+    containers.broken = {"inspect", "ps"}
+    assert place_idle.on_a_run(folder) is None
+    containers.broken = {"inspect"}
+    containers.clear()
+    assert place_idle.on_a_run(folder) is False  # gone, as the list says
+
+
+def test_off_does_not_go_on_while_docker_cannot_be_asked(home, typed, containers, monkeypatch):
+    home.node()
+    isolated(home, containers, "ci-1", RUNS)
+    containers.broken = {"inspect"}
+    monkeypatch.setattr("mulebox.power.wait.WORKER_SAYS_S", -1.0)
+    assert typed("off")[0] == 1 and containers and "worker" in home.on()
+
+
+@pytest.mark.parametrize("broken", [{"rm"}, {"inspect", "ps"}])
+def test_a_container_that_is_not_seen_gone_is_a_failed_step(broken, home, typed, containers, monkeypatch):
+    home.node()
+    isolated(home, containers, "ci-1", RUNS)
+    monkeypatch.setattr(place_idle.time, "sleep", lambda s: None)
+    containers.broken = broken
+    code, out, _ = typed("off", "--now")
+    assert code == 1 and "runner ci-1: failed" in out and "stopped runner ci-1" not in out
+    assert home.mark["state"] == "turning-off"
+    containers.broken = frozenset()
+    assert typed("off", "--now")[0] == 0 and not containers and home.mark["state"] == "off"

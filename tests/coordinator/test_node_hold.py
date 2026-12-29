@@ -1,5 +1,6 @@
 """A person's hold on a node (coordinator/node_hold.py), with the real coordinator code."""
 
+from mulebox.common import off_mark
 from mulebox.common.protocol import MessageType
 from mulebox.coordinator import leases, node_hold, queue
 from mulebox.coordinator import store as st
@@ -114,3 +115,18 @@ def test_an_upgrade_waits_for_the_hold(store, staging):
     assert not call(store, staging, "upgrade", T0 + 3, action="turn", job_id=up["job_id"]).body["go"]
     call(store, staging, "hold", T0 + 4, action="release", job_id=job_id)
     assert call(store, staging, "upgrade", T0 + 5, action="turn", job_id=up["job_id"]).body["go"]
+
+
+def test_a_waiting_hold_gets_no_turn_while_mulebox_is_off_here(store, staging, tmp_path, monkeypatch):
+    monkeypatch.setenv("HOME", str(tmp_path))
+    node(store, staging)
+    first = held(store, staging)
+    waits = hold(store, staging, T0 + 2).body["job_id"]
+    off_mark.write({"state": "turning-off", "since": T0, "node": "wrk-a"})
+    assert turn(store, staging, first, T0 + 3)["go"]  # one that has the node keeps it, and can let go
+    call(store, staging, "hold", T0 + 4, action="release", job_id=first)
+    said = turn(store, staging, waits, T0 + 5)
+    assert not said["go"] and "mulebox is being turned off" in said["waiting_for"]
+    assert store.get_job(waits)["client_lease_until"] == T0 + 5 + node_hold.LEASE_S
+    off_mark.remove()
+    assert turn(store, staging, waits, T0 + 6)["go"]

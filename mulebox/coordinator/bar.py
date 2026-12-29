@@ -17,7 +17,7 @@ whether the icon has the number of running jobs beside it. A device from away re
 projects is taken out, and `busy` with it, as it counts their jobs.
 
 Beside `bar`, `off` is the mark of this machine while `mulebox off` is at work or done here (off.py), and a
-worker that turned itself off says `off: true`. A device from away hears who and why of neither.
+worker that turned itself off says `off: true`. A device from away hears who and why of neither (remote_views.py).
 """
 
 from __future__ import annotations
@@ -75,8 +75,7 @@ def _workers(conn: sqlite3.Connection, now: float, caller: Principal) -> list[di
     for row in workers.listing(conn):
         said = {"worker": row["worker"], "online": workers.is_online(row, now),
                 "slots": row["slots"], "draining": bool(row.get("draining")),
-                **({"drain_note": row.get("drain_note")}
-                   if row.get("draining") and caller.role != DEVICE_ROLE else {}),
+                **({"drain_note": row.get("drain_note")} if row.get("draining") else {}),
                 **({"off": True} if row.get("draining") and (row.get("drain_note") or {}).get("off") is True
                    else {})}
         if caller.role != DEVICE_ROLE:
@@ -112,13 +111,6 @@ def away_until(caller: Principal) -> dict[str, Any]:
     return {"away_open": opened, "away_until": until}
 
 
-def _off(caller: Principal) -> dict[str, Any]:
-    said = off.field()
-    if said and caller.role == DEVICE_ROLE:
-        said["off"] = {key: said["off"][key] for key in ("state", "since", "node")}
-    return said
-
-
 def body(conn: sqlite3.Connection, now: float, *, caller: Principal, client: str | None,
          cluster_slots: int, dashboard: dict[str, Any] | None,
          away: dict[str, Any] | None = None) -> dict[str, Any]:
@@ -147,7 +139,7 @@ def body(conn: sqlite3.Connection, now: float, *, caller: Principal, client: str
     if caller.role == DEVICE_ROLE:
         said["projects"] = sorted(caller.projects or ())
     return {"jobs": rows, "bar": said, "features": [FEATURE], "dashboard": dashboard,
-            **_off(caller)}
+            **off.field()}
 
 
 def changes(conn: sqlite3.Connection, now: float) -> tuple:

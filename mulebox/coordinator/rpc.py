@@ -60,7 +60,7 @@ def run_rpc(store: Store, staging: Staging, stdin: BinaryIO, stdout: BinaryIO,
         msg = principal.stamp(caller, msg)
         if msg.type is MessageType.WATCH:
             return watch(store, staging, msg, stdin, stdout, clock=clock, sleep=sleep,
-                         poll_s=poll_s, cluster_slots=cluster_slots)
+                         poll_s=poll_s, cluster_slots=cluster_slots, caller=caller)
         if msg.type is MessageType.QUEUE_WATCH:
             return queue_watch(store, msg, stdin, stdout, caller=caller, dashboard=dashboard,
                                cluster_slots=cluster_slots, clock=clock, sleep=sleep)
@@ -69,9 +69,8 @@ def run_rpc(store: Store, staging: Staging, stdin: BinaryIO, stdout: BinaryIO,
                                cluster_slots=cluster_slots, clock=clock, sleep=sleep)
         if msg.type is MessageType.PERMISSION and msg.body.get("action") == "wait":
             return permission_api.wait(store, msg, stdout, caller=caller, clock=clock, sleep=sleep)
-        reply = remote_views.shape(caller, api.handle(store, staging, msg, clock(),
-                                                      cluster_slots=cluster_slots,
-                                                      dashboard=dashboard, caller=caller))
+        reply = api.handle(store, staging, msg, clock(), cluster_slots=cluster_slots, dashboard=dashboard,
+                           caller=caller)
     except CoordinatorError as exc:
         reply = error_reply(request_id, exc)
     except ProtocolError as exc:
@@ -81,7 +80,7 @@ def run_rpc(store: Store, staging: Staging, stdin: BinaryIO, stdout: BinaryIO,
     except Exception as exc:  # noqa: BLE001
         _log.exception("internal error in rpc")
         reply = error_message(request_id, "internal", f"internal error: {type(exc).__name__}")
-    return _send_reply(stdout, stderr, reply)
+    return _send_reply(stdout, stderr, remote_views.shape(caller, reply))
 
 
 def run_upload(store: Store, staging: Staging, job_id: str, sha256: str, stdin: BinaryIO,

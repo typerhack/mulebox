@@ -655,7 +655,8 @@ When it ends with `context deadline exceeded` after 5 minutes, the scanner gave 
   refused; jobs already in line wait, and the queue, logs and results can still be read. `mulebox setup`,
   `mulebox service install` or `restart` and adding a runner give the same code on a node that is
   off, as each would turn it on.
-- **Confirm**: `mulebox status` on the dev machine or on the node says since when, by whom and why.
+- **Confirm**: `mulebox status` on the dev machine or on the node says since when, by whom and why; away
+  from home only since when.
 - **Fix**: `mulebox on build-1` on a dev machine at home, or `mulebox on` on the node; then send it again.
 - **Who**: the owner. An agent passes this on and does not turn it on by itself.
 
@@ -665,6 +666,8 @@ When it ends with `context deadline exceeded` after 5 minutes, the scanner gave 
   build-1: failed` means that the queue's machine did not answer, so the node may still get no job. `is at
   work on this machine` means that another `off` or `on`, or a change of the services, has not ended. `could
   not be read` means that what still runs is not known; `mulebox off --now` does not wait for it.
+  `its container ... is still there`, or a Docker error after a runner's name, means that an isolated runner's container
+  was not seen gone: `docker ps` on the node shows it, and Docker must answer first.
   Before 1.220.7 a job's slice that had just ended by itself (`NoSuchUnit`) and an icon that could not start
   counted as such a part too, and the node took no job until the command was typed again.
 - **Confirm**: `mulebox status` shows each service and what still runs.

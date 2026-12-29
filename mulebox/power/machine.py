@@ -119,7 +119,7 @@ def turn_off(m: Machine, by: dict[str, Any], why: str | None, say: Say, now: boo
     with _to_the_end():
         steps = Steps(say)
         if m.services:
-            m.services.stop(steps)
+            m.services.stop(steps, m.queue.let_go)
         dev.icon_off(steps, m.sleep, m.clock)
         dev.session_off(steps, m.sleep, m.clock)
         dev.page_off(steps, m.sleep, m.clock)

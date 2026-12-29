@@ -6377,7 +6377,7 @@ how it stands: `mulebox off [node]`, `mulebox on [node]`, `mulebox status`. In `
   `on` waits until each service and runner is seen running; one that is enabled and down is started again.
 - **Order.** The node's pause, the wait, the worker, the runners, the slices they left, the dashboard, the
   coordinator, then the icon and what a dev machine keeps. `on` brings the icon back last, once the node takes jobs. The containers of a
-  failed job kept for a rerun go with the worker. Until the first stop, Ctrl-C, a closed
+  failed job kept for a rerun go with the worker, also one whose removal had failed and waited for its next try. Until the first stop, Ctrl-C, a closed
   terminal or a dropped ssh undoes everything; from then on they are ignored, as half stopped is worse,
   and so is output that no one can read any more. An undo that cannot lift the pause keeps the mark and
   says that the node takes no job. An upgrade that installs now refuses `off`, also with `--now`: the queue
@@ -6386,7 +6386,8 @@ how it stands: `mulebox off [node]`, `mulebox on [node]`, `mulebox status`. In `
 - **GitHub runs** are waited for by what runs here, never by the queue alone: a runner's process, GitHub's
   `Runner.Worker` inside an isolated runner's container (which is up while it only stands by, too; the worker ends those
   as soon as it sees the mark), its reservation, a just-in-time runner until it is through. What cannot be looked at counts as
-  not known, and only `--now` goes on. A runner that listens and has no run is stopped at once, as it could
+  not known, and only `--now` goes on. With `--now` its container must be seen gone, or the step failed; the slot of the run
+  it cut is then released as interrupted, as the stopped worker no longer can. A runner that listens and has no run is stopped at once, as it could
   take one during the wait. A run that a runner of this node took just before gets its slot past the line
   (`off.leaving`), else both would wait for ever.
 - **The pause is the node's own** (`machine` with `off: true`): a worker's key may send it for itself alone;
@@ -6397,11 +6398,12 @@ how it stands: `mulebox off [node]`, `mulebox on [node]`, `mulebox status`. In `
   what runs is what the worker itself writes down (worker/agent_off.py).
 - **The queue's machine.** Requests are answered by a process of their own over ssh, service or not, so a job
   sent to a coordinator that is off would be taken and never run. `coordinator/off.py` refuses what
-  would only wait (a submit, a hold, an upgrade) with `node.off` and gives no node a job; reads, `cancel` and the
+  would only wait (a submit, a hold, an upgrade) with `node.off` and gives no node a job, nor a hold that waits its turn; reads, `cancel` and the
   results of other nodes' jobs go on. A GitHub run on another node is refused its slot too, and its hook
   waits and asks again, as for a coordinator out of reach (a hook before this version fails the GitHub
   job). From away the entry is the coordinator's service, which is gone, so
-  all is `remote.entry_down`, whose fix names `mulebox on`.
+  all is `remote.entry_down`, whose fix names `mulebox on`. Until then, and while another node is off, a device from
+  away hears that mulebox is off and since when, never by whom or why, in replies and refusals alike (remote_views.py).
 - **A dev machine** ends only what is proven mulebox's and this user's: the held session by its socket, which it
   watches; the page from away by its own secret; `dashboard open` by what Ctrl-C sends, only when it runs
   this installation's own program and still does at that moment. A command that

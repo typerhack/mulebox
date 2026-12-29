@@ -87,15 +87,31 @@ def remove(docker: Docker, container: str) -> None:
 
 def remove_left(docker: Docker, place: str) -> list[str]:
     """Remove every container of this place: what a crash or a stop left running."""
-    found = docker.run("ps", "--all", "--quiet", "--filter", f"label={LABEL}={place}").split()
+    found = left(docker, place)
     for container in found:
         remove(docker, container)
     return found
 
 
+def left(docker: Docker, place: str) -> list[str]:
+    """The ids of this place's containers, running or not."""
+    return docker.run("ps", "--all", "--quiet", "--filter", f"label={LABEL}={place}").split()
+
+
 def running(docker: Docker, container: str) -> bool:
+    return known_running(docker, container) is True
+
+
+def known_running(docker: Docker, container: str) -> bool | None:
+    """Whether it runs; None when Docker cannot say. `inspect` fails for one that is gone as for a Docker
+    in trouble, so the list of all containers decides."""
     try:
         return docker.run("inspect", "--format", "{{.State.Running}}",
                           container).strip() == "true"
     except DockerError:
-        return False
+        pass
+    try:
+        names = docker.run("ps", "--all", "--format", "{{.Names}}", "--filter", f"name={container}").split()
+    except DockerError:
+        return None
+    return None if container in names else False

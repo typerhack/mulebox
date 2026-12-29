@@ -139,3 +139,11 @@ def test_a_worker_whose_coordinator_never_answers_is_told_in_time_too(home, type
     assert code == 0 and time.monotonic() - began < 2
     assert "could not be asked for the queue" in out and "services: worker unknown" in out
     assert "running here: not known" in out
+
+
+def test_a_worker_says_that_the_node_with_the_queue_is_off(home, typed, monkeypatch):
+    home.node('["worker"]', 'coordinator = "pc"')
+    mark = {"state": "off", "since": 1000.0, "by": {"person": "bob"}, "why": "a new disk", "node": "pc"}
+    monkeypatch.setattr("mulebox.worker.commands.open_link", lambda node, paths: Far({"queue": {"jobs": [], "off": mark}}))
+    assert "node pc: mulebox is off since" in typed("status")[1]
+    assert json.loads(typed("status", "--json")[1])["queue"]["off"] == mark

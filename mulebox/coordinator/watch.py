@@ -26,12 +26,13 @@ from typing import BinaryIO
 
 from mulebox.common.log import get_logger
 from mulebox.common.protocol import JobState, Message, MessageType, ProtocolError, decode
-from mulebox.coordinator import (api, attendance, leases, line, progress, queue, rerun, reuse,
+from mulebox.coordinator import (api, attendance, leases, line, progress, queue, remote_views, rerun, reuse,
                                  start_estimate, steps, stuck_notices, usual, went_back)
 from mulebox.coordinator import store as st
 from mulebox.coordinator import validate as v
 from mulebox.coordinator.errors import CoordinatorError
 from mulebox.coordinator.lineio import read_line, write_message
+from mulebox.coordinator.principal import OWNER, Principal
 from mulebox.coordinator.staging import Staging
 from mulebox.coordinator.store import Store
 from mulebox.coordinator.views import result_body, running_ahead, status_body, waiting_for
@@ -99,7 +100,7 @@ def _rows(store: Store, job_id: str, teller: stuck_notices.Teller, now: float) -
 def watch(store: Store, staging: Staging, msg: Message, stdin: BinaryIO, stdout: BinaryIO,
           *, clock: Callable[[], float] = time.time,
           sleep: Callable[[float], None] = time.sleep, poll_s: float = POLL_S,
-          cluster_slots: int = 1) -> int:
+          cluster_slots: int = 1, caller: Principal = OWNER) -> int:
     """Stream the job until it is finished; return 0. Raises CoordinatorError up front
     (unknown job, bad fields) before anything is streamed."""
     job_id = v.job_id(msg.body)
@@ -118,7 +119,7 @@ def watch(store: Store, staging: Staging, msg: Message, stdin: BinaryIO, stdout:
     reader.start()
 
     def send(type_: MessageType, body: dict) -> None:
-        write_message(stdout, Message(type_, msg.request_id, body))
+        write_message(stdout, remote_views.shape(caller, Message(type_, msg.request_id, body)))
 
     last: tuple[str, int | None, str | None] | None = None
     with store.read() as conn:

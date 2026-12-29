@@ -9,6 +9,12 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.221.2 - 2026-12-29 - patch
+- Turning mulebox off, after Astra's review: a device away from home hears only that the node is off and since when, never by whom or why, in every
+  reply. `off` after `off --now` no longer waits for a run that is gone, says so when a container does not stop or Docker does not answer, and
+  removes what a failed cleanup left. A waiting hold gets no turn meanwhile. `status` on a worker says that the queue's node is off, an icon
+  hidden until the next login stays so, and `mulebox help run|nodes|away` show their group too
+
 ## 1.221.1 - 2026-12-29 - patch
 - From Astra's review: a device away from home is no longer told who paused a project and why, as it is not for a node; Waybar's tooltip has the
   command that turns a node on before any failure. A test no longer has the minute in its name, which could stop a full check

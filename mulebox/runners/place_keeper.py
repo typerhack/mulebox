@@ -64,7 +64,7 @@ class PlaceKeeper:
         for name, folder in wanted.items():
             thread = self.running.get(name)
             if (thread is None or not thread[0].is_alive()) and name not in self.stopping \
-                    and (not off or place_idle.up(folder)):  # GitHub gave it a run as it was to end
+                    and (not off or place_idle.up(folder) is True):  # GitHub gave it a run as it was to end
                 self._start(name, folder)
         if self.mirrors is not None:
             try:

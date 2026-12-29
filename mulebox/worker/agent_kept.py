@@ -55,6 +55,11 @@ class Keeping:
         kept is left to the next worker's start, which removes it (docker_cleanup.py)."""
         if off_mark.read() is None:
             return []
+        for entry in list(self.unkeeping):  # one that failed is tried again now: no tick comes any more
+            task, gone, _ = entry
+            if task is None or (task.done and task.error is not None):
+                self.unkeeping.remove(entry)
+                self._unkeep(gone, now)
         for gone in self.kept.every():
             self._unkeep(gone, now)
         return [task for task, _, _ in self.unkeeping if task is not None]

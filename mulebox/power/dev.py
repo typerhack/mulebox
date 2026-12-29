@@ -43,7 +43,8 @@ def icon_was() -> dict[str, Any] | None:
         return None
     if not now.get("installed") or not (now.get("running") or now.get("autostart")):
         return None
-    return {"running": bool(now.get("running")), "autostart": bool(now.get("autostart"))}
+    return {"running": bool(now.get("running")), "autostart": bool(now.get("autostart")),
+            **({"hidden": icon_state.UNTIL_LOGIN} if now.get("hidden") == icon_state.UNTIL_LOGIN else {})}
 
 
 def icon_off(steps: Steps, sleep: Sleep = time.sleep,
@@ -65,6 +66,8 @@ def icon_on(steps: Steps, was: dict[str, Any] | None) -> None:
         part = tray.part()
         if not was.get("running"):
             part.autostart(True)  # it was hidden until the next login, and is again
+            if was.get("hidden"):
+                part.hide(until_login=True)
             return
         if not part.show().get("running"):
             raise PowerError("its program did not stay up; `mulebox tray status` says more")

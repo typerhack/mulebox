@@ -7,7 +7,7 @@ runs nothing for it. Its slots, `hold_slots` or all of the node's for 0, count a
 - `make`: in line behind the jobs waiting, or first with `next`.
 - `turn`: the dev machine asks every few seconds while it waits, and every 30 s once held. Its
   turn comes when nothing ahead in line could start on its node (reservations.ahead), no upgrade
-  of the node comes first, and enough slots are free. Each ask renews its lease: a waiting hold
+  of the node comes first, enough slots are free and mulebox is not off here (off.py). Each ask renews its lease: a waiting hold
   ends after LEASE_S without one (`expire`), a held one through the worker lease, which `turn`
   renews (leases.expire).
 - `release`: let go. `mulebox cancel` lets go too (api.cancel). Past `for_s` (timeout_min) a
@@ -22,7 +22,7 @@ from typing import Any
 
 from mulebox.common.ids import new_id
 from mulebox.common.protocol import JobState, Message, MessageType, Outcome
-from mulebox.coordinator import (job_marks, line, line_moves, pause_notes, queue, reservations, steer_log, steer_rules,
+from mulebox.coordinator import (job_marks, line, line_moves, off, pause_notes, queue, reservations, steer_log, steer_rules,
                                  upgrades, workers)
 from mulebox.coordinator import store as st
 from mulebox.coordinator import validate as v
@@ -82,7 +82,7 @@ def due(conn: sqlite3.Connection, job: dict[str, Any], now: float,
     """Whether a waiting hold may take its node now."""
     order = order or line.read(conn, now)
     worker = job["pinned_worker"]
-    if job["paused"] or reservations.ahead(conn, job, now, order) > 0:
+    if off.stopped(conn, now) or job["paused"] or reservations.ahead(conn, job, now, order) > 0:
         return False
     if upgrades.blocks(conn, worker, job, order):
         return False

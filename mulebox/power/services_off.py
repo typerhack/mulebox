@@ -14,7 +14,7 @@ from typing import Any
 from mulebox.common.command import CommandError
 from mulebox.common.errors import MuleboxError
 from mulebox.power.steps import PowerError, Steps
-from mulebox.runners import jit_host, layout, place_idle
+from mulebox.runners import jit_host, layout, place_idle, reservation_file
 from mulebox.services.base import MISSING, RUNNING, SERVICES, SETTLE_S, settled_state
 from mulebox.worker.paths import NodePaths
 
@@ -42,18 +42,29 @@ class NodeServices:
 
     # --- off ------------------------------------------------------------------------------
 
-    def stop(self, steps: Steps) -> None:
-        """Everything that is on now, whether or not it was when `off` began."""
+    def stop(self, steps: Steps, let_go: Callable[[str], None]) -> None:
+        """Everything that is on now, whether or not it was when `off` began. `let_go` releases the slot of a
+        GitHub run that was cut off, by its job id."""
         self._service_off(steps, "worker")
         for folder in self.runners():  # a stopped worker leaves one that has a run to the next worker
-            if place_idle.isolated(folder) and place_idle.up(folder):
-                steps.do(f"runner {folder.name}", lambda f=folder: place_idle.remove(f),
-                         f"stopped runner {folder.name}")
+            if not place_idle.isolated(folder):
+                continue
+            up = place_idle.up(folder) is not False  # not known counts as up: it must be seen gone
+            if up or layout.is_busy(folder):
+                steps.do(f"runner {folder.name}", lambda f=folder: self._isolated_off(f, let_go),
+                         f"stopped runner {folder.name}" if up else None)
         runners = [f.name for f in [*self.runners(), *jit_host.folders(self.paths)]]
         self.stop_runners(steps, runners)
         self._rounds(steps, runners)
         for name in STOP_ORDER[1:]:
             self._service_off(steps, name)
+
+    def _isolated_off(self, folder: Path, let_go: Callable[[str], None]) -> None:
+        """Its container, then the slot of its run, which the stopped worker can no longer release."""
+        place_idle.remove(folder)
+        if (job_id := reservation_file.read(self.paths, folder.name)) is not None:
+            let_go(job_id)
+        reservation_file.remove(self.paths, folder.name)
 
     def stop_runners(self, steps: Steps, names: list[str]) -> None:
         for name in names:

@@ -47,6 +47,8 @@ def test_the_short_help_fits_a_terminal(argv, capsys, monkeypatch):
 
 @pytest.mark.parametrize(("word", "has"), [
     ("all", "Typed on the VPS, with sudo"), ("steer", "mulebox boost <id>"),
+    ("run", "mulebox check [job]"), ("run", "usage: mulebox run"), ("nodes", "mulebox off [node]"),
+    ("nodes", "usage: mulebox nodes"), ("away", "mulebox remote pair"), ("away", "usage: mulebox away"),
     ("check", "usage: mulebox check"), ("docker", "mulebox mirrors"), ("relay", "relay on --for 3h"),
 ])
 def test_help_about_a_word(word, has, capsys):

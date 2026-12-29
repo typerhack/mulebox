@@ -35,7 +35,7 @@ def busy_runners(m: Machine) -> dict[str, Path] | None:
 
     def busy(folder: Path) -> bool | None:
         if place_idle.isolated(folder):
-            return place_idle.on_a_run(folder)
+            return place_idle.on_a_run(folder, tended)
         if supervise.runner_alive_ps(folder, lambda: lines) or supervise.runner_alive(folder):
             return True
         return tended and layout.is_busy(folder)  # with no worker, a crash may have left the file
@@ -79,7 +79,7 @@ def standing_by(m: Machine) -> bool:
     (runners/place_keeper.py), so that none takes a run between the wait and the stop."""
     assert m.services is not None
     return m.services.worker_runs() and any(
-        place_idle.isolated(f) and place_idle.up(f) for f in m.services.runners())
+        place_idle.isolated(f) and place_idle.up(f) is not False for f in m.services.runners())
 
 
 def rest_idle(m: Machine, mark: off_mark.Mark, say: Say) -> None:

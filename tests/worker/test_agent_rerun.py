@@ -2,6 +2,7 @@
 test_agent_compose.py; the job scripts really run, with a stand-in `docker` on PATH."""
 
 from mulebox.common import compose, off_mark
+from mulebox.common.errors import MuleboxError
 from mulebox.common.protocol import MessageType
 
 from .fake_docker import ok
@@ -152,3 +153,22 @@ def test_a_job_that_fails_while_off_waits_is_not_kept(agent, fake_link, daemon, 
     monkeypatch.setattr(off_mark, "read", lambda *a: {"state": "turning-off", "since": 0.0})
     run_until(agent, results(fake_link, 1))
     assert not agent.kept.jobs and sorted(daemon.left()) == sorted(FOREIGN)
+
+
+def test_a_removal_that_failed_is_tried_again_as_the_worker_stops_for_off(agent, fake_link, daemon, stand_in, clock,
+                                                                         monkeypatch):
+    first, _ = fail_first(agent, fake_link, daemon, stand_in)
+    real, broken = agent._clean_kept, [True]
+
+    def clean(gone):
+        if broken:
+            raise MuleboxError("docker hangs")
+        real(gone)
+    monkeypatch.setattr(agent, "_clean_kept", clean)
+    clock.now += 15 * 60 + 1
+    run_until(agent, lambda: agent.unkeeping and agent.unkeeping[0][0] is None)  # waits for its next try
+    assert f"containers-{first}" in daemon.left()
+    broken.clear()
+    monkeypatch.setattr(off_mark, "read", lambda *a: {"state": "turning-off"})
+    agent.shutdown()
+    assert sorted(daemon.left()) == sorted(FOREIGN)

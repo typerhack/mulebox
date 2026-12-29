@@ -50,6 +50,15 @@ def test_an_icon_hidden_before_stays_hidden(home, typed):
     assert not home.icon.running and home.icon.hidden == "for-good"
 
 
+def test_an_icon_hidden_until_the_next_login_is_so_again(home, typed):
+    home.dev()
+    home.icon.installed = home.icon.autostart_on = True
+    home.icon.hidden = "until-login"
+    assert typed("off")[0] == 0 and home.icon.hidden == "for-good"
+    assert typed("on")[0] == 0
+    assert (home.icon.running, home.icon.autostart_on, home.icon.hidden) == (False, True, "until-login")
+
+
 @pytest.mark.parametrize(("words", "module", "name"), [
     (("check",), client_commands, "_check"), (("run", "--", "true"), client_commands, "_run"),
     (("warm",), client_commands, "_warm"), (("hold", "build-1"), hold, "_hold"),

@@ -71,7 +71,8 @@ class FakeIcon:
                 "autostart": self.autostart_on}
 
     def hide(self, until_login=False):
-        self.running, self.autostart_on, self.hidden = False, until_login, "for-good"
+        self.running, self.hidden = False, "until-login" if until_login else "for-good"
+        self.autostart_on = self.autostart_on and until_login
         return self.status()
 
     def show(self):

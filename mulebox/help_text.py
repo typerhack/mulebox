@@ -187,8 +187,9 @@ def about(word: str, parser: argparse.ArgumentParser) -> tuple[str, int]:
         return everything(), 0
     known = commands(parser)
     group = next((g for g in GROUPS if g.key == word), None)
-    if group and word not in known:
-        return "\n".join(_group(group)).rstrip(), 0
+    if group:  # `run`, `nodes` and `away` name a command too: both are shown
+        text = "\n".join(_group(group)).rstrip()
+        return (f"{text}\n\n{known[word].format_help().rstrip()}" if word in known else text), 0
     if word in known:
         text = known[word].format_help().rstrip()
         mine = [line for g in GROUPS for line in g.lines if line.usage.split()[0] == word]

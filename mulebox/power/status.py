@@ -138,8 +138,8 @@ def _node_part(m: machine.Machine, until: float) -> dict[str, Any]:
     from mulebox.coordinator import gateway_admin
 
     asks_away = m.coordinates and gateway_admin.installed()
-    rows, away = _beside(m.queue.rows), _beside(lambda: [notes.away()]) if asks_away else None
-    rows = rows(until)
+    queue, away = _beside(m.queue.queue), _beside(lambda: [notes.away()]) if asks_away else None
+    rows, off = queue(until) or (None, None)
     remote = None
     if away:
         found = away(until)
@@ -148,7 +148,7 @@ def _node_part(m: machine.Machine, until: float) -> dict[str, Any]:
     return {"queue": None if rows is None else _from_rows(
                 rows, reached="here" if m.coordinates else "home",
                 node=m.node.name if m.coordinates else m.node.coordinator, version=None, nodes=[],
-                off=None),
+                off=off),
             "unreachable": None if rows is not None else "this node's coordinator could not be asked "
             "for the queue", "remote": remote}
 
