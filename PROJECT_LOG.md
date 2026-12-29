@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.220.3 - 2026-12-29 - patch
+- Tests: the decoy's test sets the relay before it pairs a machine, as a first relay now clears the machines' tokens
+
 ## 1.220.2 - 2026-12-29 - patch
 - Fixed, from a security review of several relays (no way in found): whatever takes access away works on a full disk too, or says plainly that it did
   not; a relay that announces machines without end can neither fill the disk nor slow the others; a relay turned off, and who uses which, hold through
