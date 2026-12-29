@@ -109,9 +109,11 @@ def test_repeated_failures_lock_even_the_right_password(lan):
         for _ in range(FREE_FAILURES + 1):
             await sign_in(http, url, "wrong")
         reply = await sign_in(http, url)
-        return reply.status, await reply.text()
-    status, text = lan(go)
-    assert status == 429 and "Try again" in text
+        again = await http.get(f"{url}/login")
+        return [(one.status, await one.text(), one.headers["Content-Security-Policy"]) for one in (reply, again)]
+    for status, text, policy in lan(go):  # the page itself says so too, not only the next try
+        assert status == 429 and "Try again" in text and " UTC" in text and "{{" not in text
+        assert "mulebox dashboard password" in text and policy == LOGIN_CSP
 
 
 def test_attempts_sent_together_get_no_more_guesses(lan, monkeypatch):

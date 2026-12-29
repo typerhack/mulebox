@@ -5951,7 +5951,14 @@ what still works and the one thing to do. They are one component of the web app 
 | This page has closed | dev machine | `mulebox dashboard open` |
 
 A lost connection never covers a queue that was already shown: that stays, marked as old, as today. "This page has closed" is made by the server
-itself, with no script, as the app cannot load without the cookie.
+itself, with no script of its own, as the app cannot load without the cookie.
+
+As built (M36.7): the app's screens are `web/src/features/screens/`, their causes `web/src/lib/causes.ts`; the servers' own are made by the same
+components at build time and sent by `mulebox/dashboard/screens.py` ([interfaces-m2.md](interfaces-m2.md), Screens). There are more
+causes than the table has, each by its error code: the relay refused, mulebox not running on the node, this machine revoked, never paired or its trust run
+out, a node too old. "Too many wrong codes" as a whole screen is the sign-in's; where a code is asked on a page with data, the
+lock is said beside the field, as before. "Off" is `mulebox off`'s mark, seen only in the short time that a dashboard still runs under it.
+**Maintenance with a time is not built**: nothing in mulebox closes a page until a set time.
 
 **Relay off, or node not reachable?** The relay's 404 cannot tell: a stopped relay, a node not connected and a token not listed all get it. So
 the dev machine's server asks the VPS over ssh whether the relay runs (`away.relay_state`, no sudo). Where the VPS is not known or does

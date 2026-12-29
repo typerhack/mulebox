@@ -27,6 +27,9 @@ settings window shows (with `MULEBOX_MOCK_MACHINES=4`, build-4 on 1.25 without t
 1.26, and build-2 with a size limit and cleanup on its own off), `order` has the order rules on (`dev/order.ts`), `quick` has Quick jobs first on with a job in the quick place (`dev/quick.ts`), `tests` has a finished job in each situation of
 "Proof that tests ran" (`dev/tests.ts`), and
 `where` (with `MULEBOX_MOCK_MACHINES=4`) has nodes in other places for Where jobs go (`dev/placement.ts`);
+`home-broken`, `home-gone`, `home-updating`, `home-off`, `home-fault` and, for a dev machine's own page, `away-relay-off`, `away-lock-shut`,
+`away-unreachable` and more have nothing to show and say why (`dev/screens.ts`; `/api/dev/screen?show=<name>` switches while the server
+runs). The screens the servers send by themselves are at `/app/screens/<name>.html` (`dev/screenPages.tsx`);
 `MULEBOX_MOCK_CONTROLS=off` turns the controls off.
 
 To see real data, point it at a dashboard; requests go through Vite's proxy:

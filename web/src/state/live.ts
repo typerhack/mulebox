@@ -21,8 +21,13 @@ export interface QueueState {
   at: number;  // performance.now() when it came, so times tick from it
 }
 // `heard`: wall time in ms the page last heard from the coordinator, kept while not connected.
-export type Conn = { state: "connecting" | "live" | "lost"; text: string; heard?: number };
-export type Health = { version?: string; sign_in?: boolean; ok?: boolean; at?: number; problem?: string | null };
+// `gone`: not even the server that made this page answers.
+export type Conn = { state: "connecting" | "live" | "lost"; text: string; heard?: number; gone?: boolean };
+// `standing`: why the node may have nothing to say, `updating` or `off` (dashboard/standing.py). On a dev
+// machine's own page `problem` and its code say why the node does not answer, `relay` whether the VPS says
+// that the relay runs.
+export type Health = { version?: string; sign_in?: boolean; ok?: boolean; at?: number; standing?: string | null;
+                       problem?: string | null; problem_code?: string | null; relay?: string | null };
 
 export const queueStore = createStore<QueueState>({ snapshot: null, at: 0 });
 export const machinesStore = createStore<MachinesPanel | null>(null);
@@ -43,13 +48,20 @@ function takePanel(panel: MachinesPanel) {
   heardLogo(panel.logo);
 }
 
-async function sessionEnded() {
+// Why the stream is not there. `closed`: the browser gave up on it. Else it retries by itself, and this is
+// asked only by a page with nothing to show, or a dev machine's own, whose server may have ended for good.
+async function whyLost(closed: boolean) {
+  if (!closed && !away() && queueStore.get().snapshot) return;
+  const asked = Date.now() / 1000;
   const reply = await fetch(keyed("/healthz")).catch(() => null);
-  if (reply?.status === 401) window.location.assign("/login");
-  else if (away()) {  // this machine's own server answers and the node does not: it goes on trying
-    if (reply?.ok) healthStore.set({ ...(await reply.json() as Health), at: Date.now() / 1000 });
+  if (connStore.get().state === "live") return;  // back meanwhile
+  if (reply?.status === 401) return window.location.assign("/login");
+  if (reply?.ok && (away() || !queueStore.get().snapshot)) {  // it answers and what it shows does not come
+    healthStore.set({ ...(await reply.json() as Health), at: asked });
   }
-  else connStore.set({ ...connStore.get(), state: "lost", text: "Closed; reload the page" });
+  // With nothing to show a screen says why, and that the page goes on trying (features/screens/).
+  const text = closed && !away() && queueStore.get().snapshot ? "Closed; reload the page" : connStore.get().text;
+  connStore.set({ ...connStore.get(), state: "lost", text, gone: reply === null });
 }
 
 // The version the page loaded with, from its first `/healthz`; a later one that differs means
@@ -175,6 +187,23 @@ function streamQueue(snapshot: QueueSnapshot) {
   queueStore.set({ snapshot, at: performance.now() });
 }
 
+// A dev machine's own server holds the first stream open while it tries the node, so that the facts come the
+// moment there are any. Whether that failed already is asked of it meanwhile, until there is an answer.
+const EARLY_MS = 2000;
+function whyNotYet(): () => void {
+  let timer = setTimeout(ask, EARLY_MS);
+  async function ask() {
+    const waits = () => connStore.get().state === "connecting" && !queueStore.get().snapshot;
+    if (!away() || !waits()) return;
+    const asked = Date.now() / 1000, health = await getJson<Health>("/healthz").catch(() => null);
+    if (!waits()) return;
+    if (!health?.problem) { timer = setTimeout(ask, EARLY_MS); return; }
+    healthStore.set({ ...health, at: asked });
+    connStore.set({ ...connStore.get(), state: "lost", text: "Reconnecting", gone: false });
+  }
+  return () => clearTimeout(timer);
+}
+
 const hearing = (handle: (event: MessageEvent<string>) => void) => (event: MessageEvent<string>) => {
   heard = Date.now();
   handle(event);
@@ -202,11 +231,12 @@ export function startLive(): () => void {
     lost: (closed) => {
       streamLost();
       // The time last heard stays the one from before the loss, however often it is retried.
-      connStore.set({ state: "lost", text: "Reconnecting", heard: connStore.get().heard ?? (heard || Date.now()) });
+      connStore.set({ ...connStore.get(), state: "lost", text: "Reconnecting", heard: connStore.get().heard ?? (heard || Date.now()) });
       // The browser retries a dropped connection by itself, but gives up on a refused one.
-      if (closed) void sessionEnded();
+      void whyLost(closed);
     },
   });
+  const notYet = whyNotYet();
   const clock = setInterval(() => { if (!document.hidden) tickStore.set((n) => n + 1); }, 1000);
   const health = setInterval(() => { if (!isTold() || buildDue) void readHealth(); }, HEALTH_EVERY_MS);
   const seen = () => { if (!document.hidden) void readHealth(); };
@@ -214,7 +244,7 @@ export function startLive(): () => void {
   window.addEventListener("pageshow", seen);  // back from the browser's page cache
   void actionToken();
   return () => {
-    stop(); clearInterval(clock); clearInterval(health); clearTimeout(retry); waiting?.();
+    stop(); notYet(); clearInterval(clock); clearInterval(health); clearTimeout(retry); waiting?.();
     document.removeEventListener("visibilitychange", seen);
     window.removeEventListener("pageshow", seen);
   };

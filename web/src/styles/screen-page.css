@@ -1,0 +1,19 @@
+/* The page around a screen the server answers with by itself (dev/screenPages.tsx): what base.css
+   and fonts.css give the app. The fonts are the bundled ones, open before a sign-in as for the sign-in
+   page; where they do not come, the system's stand in. */
+@font-face {
+  font-family: "Geist";
+  font-display: swap;
+  font-weight: 400 600;
+  src: url("/app/fonts/geist-latin-wght-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Geist Mono";
+  font-display: swap;
+  font-weight: 400 600;
+  src: url("/app/fonts/geist-mono-latin-wght-normal.woff2") format("woff2");
+}
+:root { color-scheme: light dark; }
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+body { margin: 0; }

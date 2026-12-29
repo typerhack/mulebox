@@ -69,6 +69,44 @@ describe("a page across a restart of the coordinator", () => {
     stop();
   });
 
+  it("asks why there is no queue, only while it has none, and tells an ended server from one that answers", async () => {
+    vi.stubGlobal("fetch", vi.fn(async (url: string) => (url === "/healthz"
+      ? new Response(JSON.stringify({ ok: true, version: "1.1.0", standing: "updating" })) : new Response("", { status: 503 }))));
+    const live = await import("./live");
+    const stop = live.startLive();
+    await vi.advanceTimersByTimeAsync(0);
+    Source.last.onerror?.();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(live.connStore.get()).toMatchObject({ state: "lost", gone: false });
+    expect(live.healthStore.get().standing).toBe("updating");
+    vi.stubGlobal("fetch", vi.fn(async () => { throw new TypeError("refused"); }));
+    Source.last.onerror?.();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(live.connStore.get().gone).toBe(true);
+    Source.last.onopen?.();
+    expect(live.connStore.get().gone).toBeUndefined();
+    Source.last.send("queue", queue);
+    Source.last.onerror?.();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(live.connStore.get().gone).toBeUndefined();  // it has its data, and shows that
+    stop();
+  });
+
+  it("from away, says why before the held stream ends, and goes live on it", async () => {
+    document.documentElement.dataset.away = JSON.stringify({ node: "build-1", device: "alice-pc" });
+    vi.stubGlobal("fetch", vi.fn(async (url: string) => (url.startsWith("/healthz")
+      ? new Response(JSON.stringify({ ok: true, problem: "no", problem_code: "remote.away_off" })) : new Response("", { status: 503 }))));
+    const live = await import("./live");
+    const stop = live.startLive();
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(live.connStore.get()).toMatchObject({ state: "lost", gone: false });
+    expect(live.healthStore.get().problem_code).toBe("remote.away_off");
+    Source.last.onopen?.();
+    expect(live.connStore.get().state).toBe("live");
+    stop();
+    delete document.documentElement.dataset.away;
+  });
+
   it("reloads on a new version, carrying the queue for the new page", async () => {
     const { stop } = await opened();
     Source.last.onerror?.();

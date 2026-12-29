@@ -361,7 +361,8 @@ card's line, M34.8). A page from a node without them works the kind out from `ki
   forward to the master and exit, and Ctrl-C could not close it. When the route is the relay
   it starts `mulebox dashboard serve-away` on this machine, or finds it, opens its page and exits 0
   (dashboard/away/; `~/.mulebox/away-page/`). That server has these routes of this page's: `/healthz` (+ `problem`,
-  why the node does not answer), `/api/session` (`action_token` null), `/api/events`,
+  why the node does not answer, its error code `problem_code`, `standing` as on the node, known for 15 minutes after the node was last heard, and `relay`, `on` or `off` as the VPS says
+  over ssh, asked at most once a minute and only where a stopped relay may be why, else null), `/api/session` (`action_token` null), `/api/events`,
   `/api/queue`, `/api/machines`, `/api/metrics`, `/api/history`, `/api/jobs/<id>`, its `log`, `log.txt` and
   `cancel`. Every other `/api/` address is a 404. All need the cookie that `/open?pass=...` gives and `key`, which it puts after the `#` of the page's address; without them, 401. A cancel has the key in `X-Mulebox-Token` too.
 
@@ -480,6 +481,12 @@ serving), `login.py` (rules and pages), `session.py`, `password.py`, `cert.py`,
   pages are readable by anyone who can capture the network's traffic. It suits a network
   where everyone is trusted; `lan_tls` covers the rest. A warning on every visit was
   judged worse than no encryption at home.
+- **Screens** (dashboard/screens.py, both servers). A browser that opens a page (`text/html` in `Accept`, not under `/api/`, not
+  `/healthz`) gets an unknown address (404), a failure (500), an upgrade that installs or `mulebox off` when a page failed (503) and a closed
+  page on a dev machine as one HTML file with its stylesheet in it, which the front end's build makes (`app/screens/`,
+  web/dev/screenPages.tsx). The policy of that answer alone allows that one stylesheet, by its hash; everything else keeps the policy and
+  the short text answers. With no build the same is said in plain HTML. The error is in the log, never on the page, and
+  before a sign-in an unknown address still leads to `/login`.
 - **Order on the LAN listener.** Host must be `lan_address` (421), the peer must be in
   `lan_range` (403), then a session is needed. Only `/login`, its stylesheet `/app/login.css`,
   `/app/theme.js`, the tab icons under `/app/icons/` and the bundled fonts under `/app/fonts/` are open without one (`login.is_public`). Pages redirect to `/login`; `/healthz` and `/api/` get 401.
@@ -499,7 +506,7 @@ serving), `login.py` (rules and pages), `session.py`, `password.py`, `cert.py`,
   whose sign-in ended returns to `/login` on its own. Cookie: `HttpOnly`, 30 days,
   `SameSite=Strict`, and `Secure` with `lan_tls`.
 - **Failed logins.** Per address: 5 free, then a wait of 30 s doubling to 15 min (429),
-  even for the right password. One scrypt at a time, so logins cannot starve jobs.
+  even for the right password. Until it is over `/login` answers with a screen that says until when and leads back by itself. One scrypt at a time, so logins cannot starve jobs.
 - **Cross-site posts.** `SameSite=Strict` keeps the cookie off them, and `Sec-Fetch-Site`,
   sent by browsers only over HTTPS, refuses them. `Origin` cannot do this: with the
   `no-referrer` policy, browsers send `Origin: null` on a same-site form post.
@@ -593,7 +600,7 @@ What the protection below keeps out is other web pages in the same browser.
 
 | Route | Reply |
 | --- | --- |
-| `GET /healthz` | `{ok, version, lan, sign_in}`; `lan` is true on the LAN listener, `sign_in` when it needs a password. The page reads it each time its live stream opens, when it comes back into view and, while no stream is open, every minute, and reloads itself when `version` differs from the one it loaded with, once no window is open (1.31; view and minute 1.32.3, for a tab the browser put to sleep in the background) |
+| `GET /healthz` | `{ok, version, lan, sign_in, standing}`; `lan` is true on the LAN listener, `sign_in` when it needs a password; `standing` is why there may be nothing to show: `updating` while an upgrade of this node installs, `off` while `mulebox off` has its mark here, else null (dashboard/standing.py). The page reads it each time its live stream opens, when it comes back into view and, while no stream is open, every minute, and reloads itself when `version` differs from the one it loaded with, once no window is open (1.31; view and minute 1.32.3, for a tab the browser put to sleep in the background) |
 | `GET`, `POST /login` | sign-in page and form; LAN listener only, else 404 |
 | `POST /seen` | a person is using the page: this sign-in's 7 days start again; 204, 404 where none is asked for (1.184) |
 | `POST /logout` | ends the session, 204; LAN listener only, else 404 |

@@ -737,10 +737,12 @@ each screen has mockups to pick from.
       share the network of another one of its own job. Open: a dead session is noticed after 60 s, still; a warning in `doctor` for
       what the walls refuse. Astra's review of the walls found no way out. Done when: on the real node, a job watched through a change from the relay to the LAN and back
       goes on with its log and result, and that project's check runs from away.
-- [ ] M36.7 Error screens in the dashboards (the owner, 2026-12-29), in Astra's approved design, "The courier" (design-system/m36/errors.html): a page that
+- [~] M36.7 Error screens in the dashboards (the owner, 2026-12-29), in Astra's approved design, "The courier" (design-system/m36/errors.html): a page that
       does not exist, something broke, too many wrong codes, the relay off or the node not reachable, updating, and a page that has closed. Drawn for the
       relay's address first; the owner decided the same day that it keeps the web server's plain 404, so that nobody learns that mulebox is
       there. Done when: on the deployed dashboard and on the dev machine's own, each is seen, dark and light, at desktop and phone width.
+      Built 2026-12-29 (1.216.0), with tests, seen in headless Edge against real servers and the stand-in, dark and light, at both widths. mulebox has no
+      state of maintenance with a time, so that screen is not built. Open: the done-when.
 - [-] M36.8 Node settings from the relay's page: dropped the day it was asked (the owner, 2026-12-29). The relay only passes sealed messages
       between a dev machine and the node, holds no key and never makes a command; a page on the VPS that changes the node would break that. In its place
       M36.10. A phone could later get a page served by the node itself, the VPS passing only ciphertext; not planned.

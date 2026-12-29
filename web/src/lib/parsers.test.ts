@@ -50,7 +50,9 @@ describe("small helpers", () => {
     expect(parseRoute("#/stats")).toEqual({ page: "stats" });
     expect(parseRoute("#/machines")).toEqual({ page: "machines" });
     expect(parseRoute("#/job/job-1%2Fx")).toEqual({ page: "job", jobId: "job-1/x" });
-    expect(parseRoute("#/nothing")).toEqual({ page: "queue" });
+    expect(parseRoute("#/nothing")).toEqual({ page: "missing" });
+    expect(parseRoute("#/job/")).toEqual({ page: "missing" });
+    for (const hash of ["", "#/", "#/?x=1", "#place", "#/settings/password"]) expect(parseRoute(hash)).toEqual({ page: "queue" });
   });
 
   it("makes Auto Rainbow in light and Gauge in dark", () => {

@@ -1,11 +1,12 @@
 // The page: the header with its marks, the one line kept in sight for what stops work, the top
 // row that every page keeps, and under it the view the hash names. Every other notice is in the
 // panel the header's mark opens (features/notices/); what just happened is a toast.
+// Where there is nothing to show, a screen stands under the header and says why (features/screens/).
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 
-import { away, AWAY_VIEWS } from "./lib/away";
-import { go, useHash, useRoute } from "./lib/router";
+import { away, AWAY_VIEWS, type Away } from "./lib/away";
+import { go, useHash, useRoute, type Route } from "./lib/router";
 import { startLive } from "./state/live";
 import { startSeen } from "./state/seen";
 import { startStorage } from "./state/storage";
@@ -29,14 +30,38 @@ import { StoragePage } from "./features/storage/StoragePage";
 import { UsagePage } from "./features/usage/UsagePage";
 import { RetiredPage } from "./features/retired/RetiredPage";
 import { RemotePage } from "./features/remote/RemotePage";
+import { CauseScreen, Guard, Missing, NoSuchJob, useCause } from "./features/screens/InPlace";
 import { RetireWindowHost } from "./features/retired/RetireWindow";
 import { TopRow } from "./features/top/TopRow";
 import { TipProvider } from "./ui/Tip";
 
 const AT_HOME: Record<string, string> = { storage: "Storage", stats: "Statistics", usage: "Usage", retired: "Retired projects" };
 
+// The top row and the page under it; a job nobody knows is a screen of its own (features/screens/).
+function Page({ route, at }: { route: Route; at: Away | null }) {
+  const [unknown, setUnknown] = useState<string | null>(null);
+  const place = route.page === "job" ? `job/${route.jobId}` : route.page;
+  useEffect(() => setUnknown(null), [place]);  // asked again each time it is opened
+  if (route.page === "job" && unknown === route.jobId) return <NoSuchJob id={route.jobId} />;
+  return (
+    <main className="grid gap-gap px-gutter pt-gap pb-7">
+      <TopRow />
+      {at && !AWAY_VIEWS.has(route.page) ? <OnlyAtHome at={at} name={AT_HOME[route.page] ?? "This page"} />
+        : route.page === "job" ? <JobPage key={route.jobId} jobId={route.jobId} onUnknown={() => setUnknown(route.jobId)} />
+        : route.page === "machines" ? <MachinesPage />
+        : route.page === "storage" ? <StoragePage />
+          : route.page === "history" ? <HistoryPage />
+            : route.page === "stats" ? <StatsPage />
+              : route.page === "usage" ? <UsagePage />
+                : route.page === "retired" ? <RetiredPage />
+                : route.page === "remote" ? (at ? <AwayRemotePage at={at} /> : <RemotePage />)
+                : <JobsBox />}
+    </main>
+  );
+}
+
 export function App() {
-  const route = useRoute();
+  const route = useRoute(), cause = useCause(route.page);
   useEffect(() => startLive(), []);
   useEffect(() => startSeen(), []);
   const at = away();  // served by this dev machine, away from home: no storage, retirements or asks there
@@ -53,19 +78,9 @@ export function App() {
   return (
     <TipProvider>
       <Header page={route.page} />
-      <main className="grid gap-gap px-gutter pt-gap pb-7">
-        <TopRow />
-        {at && !AWAY_VIEWS.has(route.page) ? <OnlyAtHome at={at} name={AT_HOME[route.page] ?? "This page"} />
-          : route.page === "job" ? <JobPage key={route.jobId} jobId={route.jobId} />
-          : route.page === "machines" ? <MachinesPage />
-          : route.page === "storage" ? <StoragePage />
-            : route.page === "history" ? <HistoryPage />
-              : route.page === "stats" ? <StatsPage />
-                : route.page === "usage" ? <UsagePage />
-                  : route.page === "retired" ? <RetiredPage />
-                  : route.page === "remote" ? (at ? <AwayRemotePage at={at} /> : <RemotePage />)
-                  : <JobsBox />}
-      </main>
+      <Guard place={hash}>
+        {route.page === "missing" ? <Missing /> : cause ? <CauseScreen cause={cause} /> : <Page route={route} at={at} />}
+      </Guard>
       <AskWindowHost />
       <SettingsHost />
       <LowReviewHost />

@@ -9,6 +9,12 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.216.0 - 2026-12-29 - minor
+- Error screens in the dashboards, in Astra's design: an address or job that does not exist, something broke, too many wrong passwords, the node
+  updating or turned off, a page that has closed, and on a dev machine away from home why the node is not reached (relay off, away mode off, or
+  both named when it cannot tell), each with the one step that helps. They show only where there is no data to show; the relay's address
+  keeps the web server's plain 404 (M36.7)
+
 ## 1.215.3 - 2026-12-29 - patch
 - Fixed, from a review of `mulebox off` and `on` (13 findings, all right): a GitHub run on a one-job runner is waited for; a dropped ssh, a full
   pipe or a power cut at any step loses neither the list of what was on nor the pause to lift; no upgrade, service change or claim gets in

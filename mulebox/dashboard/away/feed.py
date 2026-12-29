@@ -21,20 +21,26 @@ from mulebox.common import status
 from mulebox.common.protocol import MAX_LINE_BYTES, Message, MessageType
 from mulebox.dashboard.events import EventBus
 from mulebox.dashboard.machine_history import MachineHistory, entry
+from mulebox.dashboard.standing import UPDATING, installs
 
 _log = get_logger(__name__)
 SILENT_S = 30.0  # the node speaks every 5 s; a stream quiet this long is dead
 LINGER_S = 60.0
+UPDATING_S = 900.0  # an update that was installing when the node was last heard is not believed longer
 FIRST_WAIT_S, LONGEST_WAIT_S = 2.0, 60.0
 FIRST_ANSWER_S = 15.0  # under the page's own 20 s of patience: how long a page that opens waits for the first facts
 _LIMIT = MAX_LINE_BYTES + 3
 
 
-def _why(exc: Exception) -> str:
-    if getattr(exc, "error_code", None) == "remote.not_allowed" or "unknown message type" in str(exc):
+Why = tuple[str, str | None]  # in words, and the error code when there is one
+
+
+def _why(exc: Exception) -> Why:
+    code = getattr(exc, "error_code", None)
+    if code == "remote.not_allowed" or "unknown message type" in str(exc):
         return ("the node's mulebox is too old to show its dashboard away from home; upgrade it with "
-                "`mulebox setup`, or `mulebox remote upgrade` from here")
-    return str(exc) or type(exc).__name__
+                "`mulebox setup`, or `mulebox remote upgrade` from here"), "remote.gateway_old"
+    return str(exc) or type(exc).__name__, code
 
 
 class Opener(Protocol):
@@ -49,6 +55,8 @@ class Feed:
         self.history = MachineHistory()
         self.connected = asyncio.Event()
         self.problem: str | None = None
+        self.problem_code: str | None = None
+        self._installing: float | None = None  # when the node last said that it installs an update
         self.ahead_s = 0.0  # the node's clock less this machine's
         self.last_viewer = clock()
         self._marks: dict[str, str] = {}  # each job's row, as it was last told
@@ -59,6 +67,11 @@ class Feed:
     def job_mark(self, job_id: str) -> str | None:
         """Changes when what the node said of the job does; None for one not in the queue now."""
         return self._marks.get(job_id)
+
+    def standing(self) -> str | None:
+        """`updating` when the node was installing an update as it was last heard (standing.py)."""
+        since = self._installing
+        return UPDATING if since is not None and self.clock() - since < UPDATING_S else None
 
     async def join(self) -> bool:
         """A page opened: whether the facts are here, after waiting a while for the first."""
@@ -98,17 +111,17 @@ class Feed:
                 if why is None and heard:
                     wait = FIRST_WAIT_S
                     continue  # it ended by itself: the next one, with the pages kept open
-                self._lost(why or "the node ended the connection")
+                self._lost(*(why or ("the node ended the connection", None)))
                 await asyncio.sleep(wait)
                 wait = FIRST_WAIT_S if heard else min(wait * 2, LONGEST_WAIT_S)
         finally:
             self.connected.clear()
             self._close()
 
-    async def _listen(self) -> tuple[bool, str | None]:
+    async def _listen(self) -> tuple[bool, Why | None]:
         """One stream to its end: whether it said anything, and what went wrong."""
         loop, lines = asyncio.get_running_loop(), asyncio.Queue[dict[str, Any] | None]()
-        failed: list[str] = []
+        failed: list[Why] = []
 
         def tell(body: dict[str, Any] | None) -> None:
             loop.call_soon_threadsafe(lines.put_nowait, body)
@@ -134,7 +147,7 @@ class Feed:
                 body = await asyncio.wait_for(lines.get(), SILENT_S)
             except TimeoutError:
                 self._close()
-                return heard, "the node has gone quiet"
+                return heard, ("the node has gone quiet", None)
             if body is None:
                 self._close()
                 return heard, failed[0] if failed else None
@@ -170,19 +183,21 @@ class Feed:
         if isinstance(found := body.get("machines"), dict):
             self.machines = {**found, "notices": []}
             self.bus.publish("machines", self.machines)
+        self._installing = (self.clock() if installs((self.queue or {}).get("pauses") or (), self.host())
+                            else None)
         if isinstance(loads := body.get("loads"), list):
             self.history.record(loads, self.now())
             for row in loads:
                 if row.get("worker") == self.host():
                     self.bus.publish("metrics", entry(row))
         if self.queue is not None and self.machines is not None:
-            self.problem = None
+            self.problem = self.problem_code = None
             self.connected.set()
 
-    def _lost(self, why: str) -> None:
+    def _lost(self, why: str, code: str | None) -> None:
         if self.problem != why:
             _log.warning("the node's stream ended: %s", why)
-        self.problem = why
+        self.problem, self.problem_code = why, code
         self.connected.clear()
         self.queue = self.machines = None  # what a page opening now would take for the present
         self.bus.end_all()

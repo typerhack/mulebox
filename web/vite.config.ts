@@ -15,6 +15,7 @@ import { awayOnPage } from "./dev/away.ts";
 import { logoOnPage } from "./dev/logo.ts";
 import { mockApi } from "./dev/mock.ts";
 import { precompressPlugin } from "./dev/precompress.ts";
+import { screenPagesPlugin } from "./dev/screenPages.tsx";
 
 const dashboard = process.env.MULEBOX_DASHBOARD;
 const PROXIED = ["/api", "/healthz", "/login", "/logout", "/seen"];
@@ -42,7 +43,7 @@ function versionedIcons(): Plugin {
 
 export default defineConfig({
   base: "/app/",
-  plugins: [react(), tailwindcss(), versionedIcons(), loginMarksPlugin(), loadingPagePlugin(), precompressPlugin(), ...(dashboard ? [] : [logoOnPage(), awayOnPage(), mockApi()])],
+  plugins: [react(), tailwindcss(), versionedIcons(), loginMarksPlugin(), loadingPagePlugin(), screenPagesPlugin(), precompressPlugin(), ...(dashboard ? [] : [logoOnPage(), awayOnPage(), mockApi()])],
   build: {
     outDir: "../mulebox/dashboard/app",
     emptyOutDir: true,
