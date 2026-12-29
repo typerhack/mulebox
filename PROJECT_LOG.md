@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.218.3 - 2026-12-29 - patch
+- Roadmap: docs, wiki, website and pictures brought up to date before the release (M36.12)
+
 ## 1.218.2 - 2026-12-29 - patch
 - Tests: what the gateway says it can do is compared with its own list, not with one typed into three tests
 
