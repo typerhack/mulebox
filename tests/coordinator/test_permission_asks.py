@@ -41,7 +41,7 @@ class Clock:
 def say(store, staging):
     def go(kind, /, caller=ALICE, clock=None, **body):
         out, clock = io.BytesIO(), clock or Clock()
-        msg = request(kind, **(submit_body(**body) if kind == "submit" else body))
+        msg = request(kind, **(submit_body(**{"can": ["asks-v1"], **body}) if kind == "submit" else body))
         rpc.run_rpc(store, staging, io.BytesIO(encode(msg)), out, io.StringIO(), clock=clock,
                     sleep=clock.sleep, caller=caller, dashboard=SCREEN)
         return json.loads(out.getvalue().splitlines()[0])["body"]
@@ -69,6 +69,18 @@ def test_a_refused_compose_job_keeps_its_question_and_gives_the_agent_the_words(
     assert refused(say)["ask"]["id"] == ask["id"], "asked again: the one that waits"
     [one] = waiting(store, ALICE)
     assert (one["kind"], one["about"], one["job_waits"]) == ("compose", "example-app", False)
+
+
+@pytest.mark.parametrize("can", [None, [], ["else-v1"], "asks-v1", {"asks-v1": 1}])
+def test_a_client_from_before_questions_gets_the_fix_and_code_it_knows(say, store, can):
+    before = refused(say, device(asks=False))
+    said = refused(say, can=can)
+    assert said == before and "--ask" not in json.dumps(said)
+    [one] = waiting(store, ALICE)
+    assert one["about"] == "example-app", "the question waits for the owner all the same"
+    say("permission", action="decline", ask=one["id"])
+    assert refused(say, can=can) == before, "and no code it does not know"
+    assert refused(say)["error_code"] == "remote.ask_declined"
 
 
 def test_a_gateway_without_questions_gives_the_refusal_there_was(say, store):

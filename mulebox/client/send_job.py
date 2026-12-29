@@ -8,6 +8,7 @@ from typing import Any, Protocol, TextIO
 from mulebox.client import delta, node_where, report
 from mulebox.client.remote import CoordinatorError, request
 from mulebox.client.snapshot import Snapshot
+from mulebox.common import away_allow
 from mulebox.common.protocol import Message, MessageType
 
 
@@ -17,7 +18,7 @@ class Remote(Protocol):
 
 def submit(remote: Any, body: dict[str, Any]) -> Message:
     """Send `body`; a job sent to a node that its coordinator did not keep is cancelled."""
-    reply = remote.call(request(MessageType.SUBMIT, **body))
+    reply = remote.call(request(MessageType.SUBMIT, **body, **{away_allow.CAN: [away_allow.ASKS]}))
     for mark in node_where.MARKS:
         if body.get(mark) and reply.body.get(mark) != body[mark]:
             too_old(remote, reply.body["job_id"], f"--{mark}")

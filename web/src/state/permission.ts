@@ -53,10 +53,14 @@ async function sent(url: string, body: unknown): Promise<string | null> {
   try { await post(url, body); return null; } catch (failure) { return refusal(failure); }
 }
 
+const SEEN_AT_ONCE = 50;   // what the server takes in one request
 export async function markSeen(ids: string[]): Promise<string | null> {
-  const problem = await sent("/api/permission/seen", { ids });
-  if (!problem) done(ids);
-  return problem;
+  for (let at = 0; at < ids.length; at += SEEN_AT_ONCE) {
+    const some = ids.slice(at, at + SEEN_AT_ONCE), problem = await sent("/api/permission/seen", { ids: some });
+    if (problem) return problem;
+    done(some);
+  }
+  return null;
 }
 
 export async function takeBack(row: AccessNews): Promise<string | null> {

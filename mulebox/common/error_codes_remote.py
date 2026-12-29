@@ -20,7 +20,8 @@ REMOTE = (
          "`mulebox doctor`: the dev machine and the node must be on the same mulebox"),
     Code("remote.device_invalid", REFUSED, "the device's name, key or projects are not valid, "
          "or its key is paired under another name", "`mulebox remote pair` again; `--name` "
-         "takes letters, digits, dots, dashes and underscores"),
+         "takes letters, digits, dots, dashes and underscores. A project: its name as "
+         "`.mulebox.yml` has it"),
     Code("remote.not_paired", REFUSED,
          "no paired device has that name or key",
          "ask your user to pair this dev machine at home: `mulebox remote pair` at its "

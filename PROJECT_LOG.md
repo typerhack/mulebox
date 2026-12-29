@@ -9,6 +9,11 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.217.2 - 2026-12-29 - patch
+- Fixed, from a security review of 1.217.0 (no way to a permission without the owner's code found): many lock-outs never push a permission given
+  from away out of To know; reading a question starts nothing on the node beyond what the notices do; an older dev machine gets the fix it
+  knows; a project added with a code must have a name a project can have
+
 ## 1.217.1 - 2026-12-29 - patch
 - Tests: `permission` is on the list of messages, and among those a dev machine's key on the LAN may not send, as it already was in the code
 

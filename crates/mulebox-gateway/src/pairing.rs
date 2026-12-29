@@ -90,6 +90,24 @@ pub(crate) fn checked_projects(projects: Vec<String>) -> Result<Vec<String>, Err
     Ok(projects)
 }
 
+/// A name about to be given to a device passes the rule of `project:` in `.mulebox.yml`
+/// (`config_reader.py`, `NAME_RE`), so that what the owner reads is what they allow: no spaces, no marks
+/// that turn the text around, no letters that only look alike. A name on a list already is not asked.
+pub(crate) fn new_name(project: &str) -> Result<(), Error> {
+    let plain = |c: char| c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '-');
+    if project.len() <= 200
+        && project.starts_with(|c: char| c.is_ascii_alphanumeric())
+        && project.chars().all(plain)
+    {
+        return Ok(());
+    }
+    Err(refused(
+        "remote.device_invalid",
+        "a project's name begins with a letter or digit and has only letters, digits, '.', '_' and \
+         '-', as in .mulebox.yml",
+    ))
+}
+
 fn new_id() -> Result<String, Error> {
     let mut id = [0u8; 16];
     aws_lc_rs::rand::fill(&mut id).map_err(|_| Error::Store("no randomness".into()))?;

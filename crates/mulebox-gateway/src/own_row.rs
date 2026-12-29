@@ -6,7 +6,7 @@
 use crate::audit::{self, Record};
 use crate::devices::{self, Device, Devices, Role};
 use crate::store::Store;
-use crate::{Error, Now, Settings, exposure};
+use crate::{Error, Now, Settings, exposure, pairing};
 
 /// The live dev machine of `fingerprint`.
 ///
@@ -48,6 +48,7 @@ pub fn allow_compose(
     if device.compose.iter().any(|p| p == project) {
         return Ok(false); // no code is used up for what holds already
     }
+    pairing::new_name(project)?;
     let what = "allowing compose jobs from away";
     exposure::require_code_from(store, &device, code, what, now, s)?;
     keep(store, &device, "compose_added", project, now, |d| {

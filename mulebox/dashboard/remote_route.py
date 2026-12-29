@@ -11,6 +11,7 @@ from __future__ import annotations
 import json
 import logging
 import os
+import threading
 import time
 from typing import Any
 
@@ -56,8 +57,19 @@ class RouteCache:
     def __init__(self, clock: Any = time.time) -> None:
         self._clock, self._at, self._route = clock, -ROUTE_EVERY_S, None
         self.access: dict[str, Any] | None = None
+        self._one = threading.Lock()  # a page that reads while the panel asks waits for its answer
 
     def route(self) -> dict[str, Any] | None:
+        with self._one:
+            return self._fresh()
+
+    def allowed(self) -> dict[str, Any] | None:
+        """`access`, no older than the route."""
+        with self._one:
+            self._fresh()
+            return self.access
+
+    def _fresh(self) -> dict[str, Any] | None:
         now = self._clock()
         if now - self._at >= ROUTE_EVERY_S:
             self._at = now
@@ -79,4 +91,5 @@ class RouteCache:
 
     def forget(self) -> None:
         """A permission changed from this dashboard: read again at the next look."""
-        self._at, self.access = -ROUTE_EVERY_S, None
+        with self._one:
+            self._at, self.access = -ROUTE_EVERY_S, None

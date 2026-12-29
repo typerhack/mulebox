@@ -97,6 +97,7 @@ def test_the_question_is_told_before_the_wait_and_the_job_starts_by_itself(node)
         "Do not send it again meanwhile",
         "mulebox: your user allowed it; sending the job"]
     submits = [m for m in node.sent if m.type is MessageType.SUBMIT]
+    assert submits[0].body["can"] == ["asks-v1"], "the client says that it knows questions"
     assert len(submits) == 2 and submits[0].body == submits[1].body, "the same job, by the same key"
 
 

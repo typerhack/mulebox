@@ -34,15 +34,22 @@ def _refused(reply: dict[str, Any]) -> web.Response:
     return web.json_response({"error": reply.get("error"), "message": reply.get("message")}, status=409)
 
 
-async def _standing(request: web.Request, ask: str) -> tuple[dict[str, Any], str]:
-    """The question by the gateway's table as it is now, and its device's key."""
+async def _standing(request: web.Request, ask: str, fresh: bool = False) -> tuple[dict[str, Any], str]:
+    """The question by the gateway's table, and its device's key. The gateway is asked anew only for an
+    answer (`fresh`), as each ask runs a program (and sudo): a page that reads takes what the notices
+    have (`DashboardData.access`), and for a question nobody asked nothing is started."""
     data, now = request.app[keys.DATA], request.app[keys.CLOCK]()
 
     def go() -> tuple[dict[str, Any], str]:
-        access = remote_route.ask("news") if remote_route.installed() else {"ok": False}
-        if access.get("ok") is False:
-            raise web.HTTPServiceUnavailable(text=f"{access.get('message') or 'no gateway here'}\n")
         with data.store.read() as conn:
+            row = permission_asks.get(conn, ask)
+        if not fresh:
+            access = data.access() or {"ok": False}
+        else:
+            access = remote_route.ask("news") if remote_route.installed() else {"ok": False}
+        if access.get("ok") is False:
+            raise web.HTTPServiceUnavailable(text=f"{access.get('message') or 'the gateway does not answer'}\n")
+        with data.store.read() as conn:  # again: the gateway may have taken seconds
             row = permission_asks.get(conn, ask)
             one = permission_asks.view(row, access_news.of(access, row["device_key"]), now)
             return access_news.with_known(conn, one), row["device_key"]
@@ -70,12 +77,13 @@ async def _tell(request: web.Request, action: str, **body: Any) -> None:
 async def answer(request: web.Request) -> web.Response:
     cancel.check(request)
     ask, said, code = await body_of(request)
-    one, key = await _standing(request, ask)
+    one, key = await _standing(request, ask, fresh=True)
     if one["state"] != permission_asks.WAITING:
         return web.json_response(one)
     if said == "not_now":
         await _tell(request, "decline", ask=ask, by=f"the dashboard, from {request.remote or 'an unknown address'}")
-        return web.json_response((await _standing(request, ask))[0])
+        return web.json_response({**one, "state": permission_asks.DECLINED,
+                                  "until": request.app[keys.CLOCK]() + permission_asks.KEEP_S})
     reply = await asyncio.to_thread(remote_route.ask, "allow", fingerprint=key, kind=one["kind"],
                                     project=one["about"], **({"code": code} if code else {}))
     if reply.get("ok") is False:

@@ -248,7 +248,7 @@ def _from_away(store: Store, principal: Principal, msg: Message, at_node: str | 
                                         at_node, principal.remote_page)) is not None:
             from mulebox.coordinator import permission_api  # which imports this module
 
-            raise permission_api.with_question(store, principal, cannot, body.get("project"), at_node, now)
+            raise permission_api.with_question(store, principal, cannot, body, at_node, now)
         with store.read() as conn:
             waiting = conn.execute("SELECT COUNT(*) FROM jobs WHERE client = ? AND state IN "
                                    "(?, ?)", (principal.name, *_WAITING)).fetchone()[0]

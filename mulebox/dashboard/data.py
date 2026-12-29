@@ -59,6 +59,11 @@ class DashboardData:
         if self._route is not None:
             self._route.forget()
 
+    def access(self) -> dict[str, Any] | None:
+        """What the gateway lets each dev machine do, at most as old as the route mark; None where it
+        takes no questions."""
+        return self._route.allowed() if self._route is not None else None
+
     def queue_jobs(self, now: float | None = None,
                    finished_limit: int = QUEUE_FINISHED) -> list[dict[str, Any]]:
         """The queue rows, each waiting agent job with where it may go (views.placement)."""
@@ -185,8 +190,9 @@ class DashboardData:
             panel["logo"] = {"logo": picked["logo"], "at": picked["at"]} if picked else None
             panel["order_asks"] = order_asks.live(conn)  # suggested orders of nodes (M27.11)
         panel["route"] = self._route.route() if self._route else None  # M27.10
+        access = self.access()
         with self.store.read() as conn:  # questions from away, and what was allowed there (M36.5)
-            panel.update(access_news.panel(conn, self._route.access if self._route else None, now))
+            panel.update(access_news.panel(conn, access, now))
         return panel, found
 
     def node_settings(self, name: str, now: float) -> dict[str, Any] | None:

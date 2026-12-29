@@ -19,6 +19,9 @@ PAGE = "/#/remote"
 OPEN = "mulebox dashboard open"  # away, the page is this dev machine's own (dashboard/away)
 ASK_ROUTE = "/#/ask/"  # one question's page (M36.5), in both dashboards
 ASK_ID = re.compile(r"ask-[0-9a-f]{12}")
+# What a client can do with a refusal, said by itself in its submit (`"can": ["asks-v1"]`): one from before
+# questions has neither `--ask` nor `remote.ask_declined`, and gets the fix it knows.
+CAN, ASKS = "can", "asks-v1"
 COMPOSE_CONTROL, PROJECT_CONTROL = "Compose from away", "Add a project"
 
 Allow = tuple[str, dict[str, Any]]  # the fix, and the same as fields
@@ -72,6 +75,11 @@ def question(kind: str, project: str, device: str) -> str:
     """The question itself, as the agent gives it to its user and the page asks it."""
     what = f"run compose jobs of {project}" if kind == "compose" else f"send jobs of {project}"
     return f"Let {device} {what} from away?"
+
+
+def takes_questions(body: dict[str, Any]) -> bool:
+    can = body.get(CAN)
+    return isinstance(can, list) and ASKS in can
 
 
 def open_ask(ask_id: str) -> str:

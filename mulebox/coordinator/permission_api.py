@@ -102,19 +102,20 @@ def _ask(req: Request, may: May) -> dict[str, Any] | None:
         return permission_asks.ask(conn, may, kind, project, req.now)
 
 
-def with_question(store: Store, caller: principal.Principal, cannot: BadRequest, project: Any,
+def with_question(store: Store, caller: principal.Principal, cannot: BadRequest, body: dict[str, Any],
                   at_node: str | None, now: float) -> BadRequest:
     """The refusal of a compose job with its question for the owner, where the gateway takes one;
-    else as it is."""
+    else as it is. A client that does not say it knows questions gets the refusal as it is too, while the
+    question waits for the owner all the same."""
     if not (caller.asks and caller.key and cannot.error_code == "remote.compose_refused"):
         return cannot
     try:
-        kind, name = permission_asks.checked(permission_asks.COMPOSE, project)
+        kind, name = permission_asks.checked(permission_asks.COMPOSE, body.get("project"))
     except BadRequest:
         return cannot
     with store.write() as conn:
         asked = permission_asks.ask(conn, may_of(caller), kind, name, now)
-    if asked is None:
+    if asked is None or not away_allow.takes_questions(body):
         return cannot
     fix, fields = away_allow.asked(asked, at_node, cannot.ask or {})
     said_no = asked["state"] == permission_asks.DECLINED

@@ -12,6 +12,7 @@
 //! {"command": "news"}
 //! ```
 
+use std::collections::HashSet;
 use std::path::Path;
 
 use serde::Deserialize;
@@ -23,7 +24,8 @@ use crate::{DAY, Error, Now, Settings, audit, audit_read, own_row, projects};
 
 /// Named in `away_status` and in the entry's header, where a device's questions reach the owner.
 pub const FEATURE: &str = "asks-v1";
-/// How long a change from away or a lock-out stays news, and how many are given at most.
+/// How long a change from away or a lock-out stays news, and how many are given at most besides the
+/// permissions that still hold.
 pub const NEWS_DAYS: i64 = 14;
 pub const MOST: usize = 50;
 
@@ -137,12 +139,47 @@ pub fn news(store: &Store, now: Now, s: &Settings) -> Result<Value, Error> {
                    "projects": d.projects, "compose": d.compose})
         })
         .collect();
-    let mut rows: Vec<Value> = audit_read::recent(store.dir(), now - NEWS_DAYS * DAY)?
-        .iter()
+    let rows = (audit_read::recent(store.dir(), now - NEWS_DAYS * DAY)?.iter())
         .filter_map(said)
         .collect();
-    rows.truncate(MOST);
+    let rows = thinned(rows, &table);
     Ok(json!({"devices": trusted, "news": rows, "mark": mark(store.dir())}))
+}
+
+/// `rows`, newest first, with the newest alone of each permission and of each machine's lock-outs, and
+/// [`MOST`] at most; a permission that still holds always stays, as its Take back is there.
+fn thinned(rows: Vec<Value>, table: &Devices) -> Vec<Value> {
+    let holds = |row: &Value| {
+        let (Some(key), Some(project)) = (row["fingerprint"].as_str(), row["project"].as_str())
+        else {
+            return false;
+        };
+        table.by_fingerprint(key).is_some_and(|d| {
+            let list = if row["what"] == "compose" {
+                &d.compose
+            } else {
+                &d.projects
+            };
+            d.revoked_at.is_none() && list.iter().any(|p| p == project)
+        })
+    };
+    let (mut told, mut others) = (HashSet::new(), 0);
+    rows.into_iter()
+        .filter(|row| {
+            let whose = (["fingerprint", "device", "by"].iter())
+                .find_map(|key| row[*key].as_str())
+                .unwrap_or_default();
+            let about = format!("{} {whose} {}", row["what"], row["project"]);
+            if !told.insert(about) {
+                return false;
+            }
+            if holds(row) {
+                return true;
+            }
+            others += 1;
+            others <= MOST
+        })
+        .collect()
 }
 
 /// One line of the audit log as news, None when it is none.

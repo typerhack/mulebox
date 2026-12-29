@@ -5837,9 +5837,16 @@ As built (M36.5; `coordinator/permission_asks.py`, `permission_api.py`, `client/
   device is the session's. A question answered meanwhile takes no code.
 - **At home, To know** has what was allowed from away and still holds, a row for each dev machine, with Take back (the gateway's `take`, no code) and Seen; also
   a dev machine revoked from away, and codes locked after wrong ones. The dashboard asks the gateway for its `news` only when the
-  audit log's size (`audit_mark` in `away_status`) moved.
+  audit log's size (`audit_mark` in `away_status`) moved, and a page that reads a question takes the same copy: a read needs no token, so it must not start
+  sudo each time, and one of a question nobody asked starts nothing. Only an answer reads the gateway anew. The news has 50 lines at most, one for each
+  machine's lock-outs, and beside them every permission of the last 14 days that still holds, so no flood of lock-outs hides a Take back.
+- **Names**: a name given to a device (`project_add`, `compose_on`, a submit's code, `allow`, and the lists set at home) passes the rule of `project:` in
+  `.mulebox.yml` in the gateway itself (`pairing.rs`, `new_name`), before a code is used up: no spaces, no marks that turn the text around, no look-alike
+  letters. A name on a list from before goes on working and can be taken off, but gets nothing new.
 - **Before a job**: `doctor` and `mulebox remote status` from away say what would be refused, and `mulebox remote ask` makes the question.
-- **Older parts**: the gateway says `asks-v1` in its features; without it, or with an older node or client, the refusal and its fix are those of before.
+- **Older parts**: the gateway says `asks-v1` in its features; without it, or with an older node, the refusal and its fix are those of before. A client
+  says that it knows questions in its submit, `can: ["asks-v1"]` (`send_job.py`); one that does not say so gets the earlier code and fix, never `--ask` or
+  `remote.ask_declined`, and its question waits for the owner all the same.
 
 **Giving it from away.** Today a project can be added from away with one code, a compose permission cannot.
 

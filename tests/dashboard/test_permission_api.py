@@ -1,6 +1,8 @@
 """A question from away answered on the node's dashboard, and what was changed from away (dashboard/
 permission_api.py, access_news.py; M36.5). The gateway is faked at its request line."""
 
+import asyncio
+
 import pytest
 
 from mulebox.common.protocol import MessageType
@@ -117,18 +119,41 @@ def test_one_answered_already_uses_no_code_and_changes_nothing(world, gateway):
     assert world(id=no, answer="allow", code=CODE)[1]["state"] == "declined" and allows(gateway) == []
 
 
-def test_the_page_reads_one_question_by_the_gateways_table(world, gateway, call):
+@pytest.fixture
+def read(call, data):
+    """The page's read, the gateway asked through the panel's own cache; `read.clock` moves it."""
+    clock = [NOW]
+    data._route = remote_route.RouteCache(clock=lambda: clock[0])
+
+    def go(*ask_ids):
+        async def all_at_once(client):
+            async def one(ask_id):
+                reply = await client.get("/api/permission", params={"id": ask_id})
+                return reply.status, await reply.json() if reply.status == 200 else None
+            return await asyncio.gather(*(one(ask_id) for ask_id in ask_ids))
+        found = call(all_at_once)
+        return found if len(ask_ids) > 1 else found[0]
+    go.clock = clock
+    return go
+
+
+def test_a_read_starts_no_more_than_the_panel_does(world, gateway, read):
+    asked, ask = gateway[1], world.ask()
+    assert {status for status, _ in read(*(f"ask-{n:012x}" for n in range(20)))} == {404}
+    assert asked == [], "a question nobody asked starts nothing"
+    assert {status for status, _ in read(*[ask] * 20)} == {200}
+    assert [command for command, _ in asked] == ["away_status", "news"], "once, also all at the same time"
+    read.clock[0] += remote_route.ROUTE_EVERY_S
+    assert read(ask)[0] == 200
+    assert [command for command, _ in asked[2:]] == ["away_status"], "its log did not move"
+
+
+def test_the_page_reads_one_question_by_the_gateways_table(world, gateway, read):
     ask = world.ask(kind="project", project="shop")
-
-    def read(ask_id):
-        async def go(client):
-            reply = await client.get("/api/permission", params={"id": ask_id})
-            return reply.status, await reply.json() if reply.status == 200 else None
-        return call(go)
-
     status, said = read(ask)
     assert (status, said["state"], said["known"], said["device"]) == (200, "waiting", False, "alice-laptop")
-    gateway[0]["devices"].pop(0)
+    gateway[0]["devices"], gateway[0]["mark"] = gateway[0]["devices"][1:], 2
+    read.clock[0] += remote_route.ROUTE_EVERY_S
     assert read(ask)[1]["state"] == "ended", "its device is trusted no more"
     assert read("ask-ffffffffffff")[0] == 404 and read("x")[0] == 404
 

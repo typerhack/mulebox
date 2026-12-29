@@ -6,9 +6,10 @@ mod common;
 
 use common::serve::{World, call, rpc_line};
 use common::{T0, TempStore, app_code, device_key, pair, protected, wrong_code};
+use mulebox_gateway::audit::{self, Record};
 use mulebox_gateway::devices::{self, Devices};
 use mulebox_gateway::store::Store;
-use mulebox_gateway::{Now, remote_page, request};
+use mulebox_gateway::{Now, permission, remote_page, request};
 use serde_json::{Value, json};
 
 fn fingerprint(store: &Store, name: &str) -> String {
@@ -159,6 +160,66 @@ fn the_news_is_what_was_changed_from_away_and_each_lock_out() {
     );
     assert_eq!(news(&store, T0 + 100)["news"].as_array().unwrap().len(), 3);
     assert_eq!(news(&store, T0 + 15 * 86_400)["news"], json!([]), "14 days");
+}
+
+#[test]
+fn many_lock_outs_never_push_out_a_permission_that_holds() {
+    let t = TempStore::new();
+    let (store, key) = two(&t);
+    let table: Devices = store.read_json(devices::FILE).unwrap().unwrap();
+    let device = table.live("alice-laptop").unwrap();
+    mulebox_gateway::away::on(&store, Some(86_400), "test", T0 - 200).unwrap();
+    let on =
+        json!({"change": "compose_on", "project": "example-app", "code": app_code(&store, T0)});
+    let on = remote_page::screen(&on).unwrap();
+    assert!(remote_page::change(&store, device, &on, T0, &protected()).unwrap());
+    let write = |event: &str, name: &str, by: &str, at: Now| {
+        let mut record = Record::new(at, event);
+        (record.device, record.by) = (Some(name), Some(by));
+        audit::write(&store, &record).unwrap();
+    };
+    for n in 0..60 {
+        write(
+            "locked_out",
+            "bob-desktop",
+            "bob-desktop from away",
+            T0 + 1 + n,
+        );
+    }
+    for n in 0..60 {
+        write(
+            "revoked",
+            &format!("old-{n}"),
+            "bob-desktop from away",
+            T0 + 100 + n,
+        );
+    }
+    let said = news(&store, T0 + 200);
+    let rows = said["news"].as_array().unwrap();
+    let count = |what: &str| rows.iter().filter(|r| r["what"] == what).count();
+    assert_eq!(
+        (count("compose"), count("locked")),
+        (1, 0),
+        "50 of the others, newest first"
+    );
+    assert_eq!(count("revoked"), permission::MOST);
+    let given = rows.last().unwrap();
+    assert_eq!(
+        (&given["fingerprint"], &given["project"]),
+        (&json!(key), &json!("example-app"))
+    );
+
+    // With fewer of the others, the lock-outs of one machine are its newest alone.
+    let fresh = TempStore::new();
+    let (store, _) = two(&fresh);
+    for n in 0..60 {
+        let mut record = Record::new(T0 + n, "locked_out");
+        (record.device, record.by) = (Some("bob-desktop"), Some("bob-desktop from away"));
+        audit::write(&store, &record).unwrap();
+    }
+    let said = news(&store, T0 + 100);
+    assert_eq!(said["news"].as_array().unwrap().len(), 1);
+    assert_eq!(said["news"][0]["at"], T0 + 59);
 }
 
 #[tokio::test(flavor = "multi_thread")]
