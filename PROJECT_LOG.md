@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.217.1 - 2026-12-29 - patch
+- Tests: `permission` is on the list of messages, and among those a dev machine's key on the LAN may not send, as it already was in the code
+
 ## 1.217.0 - 2026-12-29 - minor
 - A job refused away from home for want of a permission (compose, or a project not on the device's list) becomes a question: the agent gets
   the exact words and `mulebox dashboard open --ask <id>` for its user, waits up to 10 minutes, and the job starts by itself once allowed with a

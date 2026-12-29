@@ -100,6 +100,7 @@ def test_enum_values_match_contract():
     assert [o.value for o in Outcome] == [
         "passed", "failed", "cancelled", "timed_out", "interrupted"]
     assert {t.value for t in MessageType} == {
+        "permission", "permission_ok",
         "job_ok", "job_control", "upgrade", "hold", "project_pause", "project_pause_ok", "stats", "stats_ok", "history", "history_ok", "group", "group_ok",
         "node_settings", "node_settings_ok", "passed", "passed_ok", "gate", "gate_ok", "join", "join_ok",
         "gh_queue", "gh_queue_ok", "retire", "retire_ok", "mirrors", "mirrors_ok", "light", "light_ok", "data", "data_ok",
