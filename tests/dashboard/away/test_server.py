@@ -9,6 +9,7 @@ import pytest
 from aiohttp.test_utils import TestClient, TestServer
 
 from mulebox.common.protocol import Message, MessageType, encode
+from mulebox.client import route
 from mulebox.client.remote import CoordinatorError
 from mulebox.common.relay_call import RelayRefused
 from mulebox.dashboard.away import door as doors
@@ -48,6 +49,7 @@ class Stream:
 class Node:
     def __init__(self):
         self.streams, self.logs, self.asked, self.refuse = [], [], [], None
+        self.route = route.Route(link="mulebox-link")
         self.job = {**ROW, "log_size": 4}
 
     def open_stream(self, msg):
@@ -322,6 +324,16 @@ ON = {"change": "compose_on", "project": "example-app", "code": "123456"}
 
 def _from_page(client):
     return {"X-Mulebox-Token": client.door.token, "Origin": str(client.make_url("/")).rstrip("/")}
+
+
+@pytest.mark.parametrize("way", [route.SSH, route.Route(link="mulebox-link", auto=True)])
+def test_a_code_never_goes_by_a_way_that_may_be_ssh(run, way):
+    async def scene(client):
+        client.node.route = way
+        reply = await client.post("/api/remote/change", json=ON, headers=_from_page(client))
+        assert reply.status >= 400 and (await client.get("/api/remote")).status >= 400
+        assert client.node.asked == []
+    run(scene)
 
 
 def test_remote_access_is_read_and_changed_by_the_page_alone(run, caplog):

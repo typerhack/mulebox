@@ -285,7 +285,9 @@ impl Exec {
         if allow::answered_here(ctx.device.role, &kind) {
             self.message = Some(kind);
             super::own::whole(line, rest)?;
-            self.project = parsed["body"]["project"].as_str().map(str::to_owned);
+            if crate::remote_page::screen(&parsed["body"]).is_ok() {
+                self.project = parsed["body"]["project"].as_str().map(str::to_owned);
+            }
             self.own = Some(parsed);
             return Ok(None);
         }

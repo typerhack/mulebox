@@ -9,6 +9,11 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.215.2 - 2026-12-29 - patch
+- Fixed, from a security review of 1.215.0 (no way in found): codes sent on and on during a lock-out leave one audit line, not one each, which
+  could push others out of view; the dev machine's page sends a code through the relay or not at all, never over ssh; a device does not
+  read the key of a machine it revoked; a refused request's project is not written to the log
+
 ## 1.215.1 - 2026-12-29 - patch
 - Tests: `remote_read` and `remote_change` are on the list of messages a dev machine's key on the LAN may not send, as they already were in the code
 

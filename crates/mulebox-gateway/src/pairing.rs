@@ -220,7 +220,9 @@ pub fn finish(
         return Err(gone()); // 2FA changed since this pairing began
     }
     let outcome = factor.check(HOME, &ask.code, now, s);
-    store.write_json(two_factor::FILE, &factor)?;
+    if outcome.counts() {
+        store.write_json(two_factor::FILE, &factor)?;
+    }
     code_outcome(store, &outcome, Some(&pending.name), by, now)?;
     let authority = authority::load(store)?.ok_or_else(gone)?;
     let key = public_key(&pending.algorithm, &pending.public_key)?;
@@ -311,7 +313,7 @@ pub(crate) fn code_outcome(
                 ),
             ),
         ),
-        Outcome::NowLocked { until } | Outcome::Locked { until } => (
+        Outcome::NowLocked { until } | Outcome::Locked { until, .. } => (
             if matches!(outcome, Outcome::NowLocked { .. }) {
                 "locked_out"
             } else {
@@ -323,9 +325,11 @@ pub(crate) fn code_outcome(
             ),
         ),
     };
-    let mut record = Record::new(now, event);
-    record.device = device;
-    record.by = Some(by);
-    audit::write(store, &record)?;
+    if outcome.counts() {
+        let mut record = Record::new(now, event);
+        record.device = device;
+        record.by = Some(by);
+        audit::write(store, &record)?;
+    }
     Err(error)
 }

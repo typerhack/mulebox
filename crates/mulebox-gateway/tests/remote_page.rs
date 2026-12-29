@@ -225,6 +225,13 @@ fn lock_outs_of_a_device_grow_and_leave_home_and_the_others_alone() {
     }
     let until = read(&t, &alice, at)["codes_locked_until"].as_i64().unwrap();
     assert_eq!(until - at, 15 * 60);
+    // Codes sent on and on during a lock-out leave one line, not one each.
+    let before = audit_events(&store).len();
+    for _ in 0..50 {
+        let again = json!({"change": "revoke", "device": "bob-desktop", "code": "000000"});
+        assert_eq!(refused(&store, &alice, &again, at), "remote.code_locked");
+    }
+    assert_eq!(audit_events(&store).len(), before + 1);
 }
 
 #[test]
@@ -295,4 +302,12 @@ fn its_audit_lines_are_its_own_and_none_from_before_it_was_paired() {
     assert_eq!(rows.len(), 100);
     assert_eq!(rows[0]["at"], json!(T0 + 149));
     assert!(rows.iter().all(|r| r["device"] == "alice-laptop"));
+    // The line of a machine it revoked says which, not that machine's key.
+    let at = T0 + 200;
+    let gone = json!({"change": "revoke", "device": "bob-desktop", "code": app_code(&store, at)});
+    assert!(send(&store, &alice, &gone, at).unwrap());
+    let rows = audit_read::own(&t.dir, &alice).unwrap();
+    let revoked = rows.iter().find(|r| r["event"] == "revoked").unwrap();
+    assert_eq!(revoked["device"], "bob-desktop");
+    assert!(revoked.get("fingerprint").is_none(), "{revoked}");
 }

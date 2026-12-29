@@ -16,6 +16,7 @@ from collections.abc import AsyncIterator, Callable
 from typing import Any
 
 from mulebox.client.remote import CoordinatorError, Remote, decode_line, request
+from mulebox.common.errors import MuleboxError
 from mulebox.common.protocol import MAX_LINE_BYTES, MessageType
 from mulebox.dashboard.away.feed import SILENT_S, Feed
 
@@ -56,11 +57,20 @@ class Facts:
 
     async def remote_access(self) -> dict[str, Any]:
         """This dev machine's own remote access, as the gateway on the node says it."""
-        return await self._ask(MessageType.REMOTE_READ)
+        return await self._ask_gateway(MessageType.REMOTE_READ)
 
     async def change_remote(self, change: dict[str, str]) -> dict[str, Any]:
         """One change of it (remote.py), which the gateway checks and answers itself."""
-        return await self._ask(MessageType.REMOTE_CHANGE, **change)
+        return await self._ask_gateway(MessageType.REMOTE_CHANGE, **change)
+
+    async def _ask_gateway(self, kind: MessageType, **body: Any) -> dict[str, Any]:
+        """Through the relay or not at all: over ssh a code would reach the node's own user, who is
+        never to see one. A route that may change to ssh by itself (`auto`) counts as ssh."""
+        route = self.remote.route
+        if not route.relay or route.auto:
+            raise MuleboxError("remote access is read and changed from here through the relay alone; at "
+                               "home open the node's own dashboard", error_code="remote.not_allowed")
+        return await self._ask(kind, **body)
 
     async def log(self, job_id: str, offset: int) -> AsyncIterator[dict[str, Any]]:
         """The job's log from `offset`, a chunk as each is written, to its end (`eof`); a chunk with

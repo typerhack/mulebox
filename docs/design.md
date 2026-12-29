@@ -5758,6 +5758,8 @@ Rows added to Who could attack, and what they get:
   says "the relay is off, or no longer knows this node", and "off" first when this token has worked before.
 - **Wrong codes from away** count for the device that sent them, not under `home`, where they would lock the owner out. As a stolen
   machine now has all day to guess, each lock-out in a row lasts twice as long, 15 minutes up to a day, until a right code.
+  During a lock-out only the first code is written down. A gateway put back by a failed upgrade forgets the row and counts codes from away
+  under `home` again, until it is upgraded.
 - **The dashboard's steps.** 1. Pick the relay and how long. 2. `relay_probe`: the gateway dials with its token, hears the hello, closes,
   and lists no device, so nobody gets in; not while it is connected, as it would replace that line. This is the one time the gateway
   dials while shut, only when asked, and only to a relay set before. 3. The code. 4. Up to 20 s for the line. If the

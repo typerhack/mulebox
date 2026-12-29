@@ -41,12 +41,15 @@ fn five_wrong_codes_lock_the_asker_out_for_fifteen_minutes() {
     let right = code(&factor, T0 + 60);
     assert_eq!(
         factor.check("home", &right, T0 + 60, &s),
-        Outcome::Locked { until }
+        Outcome::Locked { until, first: true }
     );
     let late = until - 1;
     assert_eq!(
         factor.check("home", &code(&factor, late), late, &s),
-        Outcome::Locked { until }
+        Outcome::Locked {
+            until,
+            first: false
+        }
     );
     // Once it ends, a right code works and the count starts again.
     assert_eq!(

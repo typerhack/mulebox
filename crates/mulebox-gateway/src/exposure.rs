@@ -91,7 +91,9 @@ fn code_as(
         ));
     };
     let outcome = factor.check(asker, code, now, s);
-    store.write_json(two_factor::FILE, &factor)?;
+    if outcome.counts() {
+        store.write_json(two_factor::FILE, &factor)?;
+    }
     pairing::code_outcome(store, &outcome, device, by, now)
 }
 

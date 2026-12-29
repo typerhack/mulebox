@@ -69,6 +69,14 @@ pub fn own(dir: &Path, device: &Device) -> Result<Vec<Value>, Error> {
     let mut rows = lines(&dir.join(audit::FILE), "pairing", named)?;
     rows.extend(lines(&dir.join(log::FILE), "requests", named)?);
     rows.retain(mine);
+    for row in &mut rows {
+        // The line of a machine this one revoked: its name is known here, its key is not.
+        if row["fingerprint"] != device.fingerprint.as_str()
+            && let Some(fields) = row.as_object_mut()
+        {
+            fields.remove("fingerprint");
+        }
+    }
     rows.sort_by_key(|r| std::cmp::Reverse(at(r)));
     rows.truncate(USUAL);
     Ok(rows)

@@ -34,6 +34,9 @@ struct Failures {
     /// Lock-outs in a row, with no right code between them.
     #[serde(default)]
     in_a_row: u32,
+    /// Whether a code came during this lock-out: only the first is written down.
+    #[serde(default)]
+    tried: bool,
 }
 
 /// What a device away counts under: its certificate's key, never the name it goes by.
@@ -71,7 +74,17 @@ pub enum Outcome {
     /// Locked out before this code, which was not looked at.
     Locked {
         until: Now,
+        first: bool,
     },
+}
+
+impl Outcome {
+    /// Whether it is written down, in the state and the audit log. A code sent again and again during
+    /// a lock-out changes nothing, and would push other lines out of the owner's view.
+    #[must_use]
+    pub fn counts(&self) -> bool {
+        !matches!(self, Self::Locked { first: false, .. })
+    }
 }
 
 impl TwoFactor {
@@ -118,12 +131,13 @@ impl TwoFactor {
     }
 
     /// Checks a code from `who` at `now`, counting a wrong one. The caller saves this state
-    /// whatever the outcome, so a count or lock-out survives the request.
+    /// for every outcome that [`Outcome::counts`], so a count or lock-out survives the request.
     pub fn check(&mut self, who: &str, code: &str, now: Now, settings: &Settings) -> Outcome {
         let entry = self.failures.entry(who.to_owned()).or_default();
         if let Some(until) = entry.locked_until {
             if now < until {
-                return Outcome::Locked { until };
+                let first = !std::mem::replace(&mut entry.tried, true);
+                return Outcome::Locked { until, first };
             }
             entry.locked_until = None;
         }
@@ -142,6 +156,7 @@ impl TwoFactor {
                 count: 0,
                 locked_until: Some(until),
                 in_a_row: entry.in_a_row.saturating_add(1),
+                tried: false,
             };
             return Outcome::NowLocked { until };
         }
