@@ -1,6 +1,6 @@
 // A page the dev machine serves itself, away from home (M27.22).
 
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { tokenStore } from "../../lib/api";
@@ -49,14 +49,25 @@ describe("the page away from home", () => {
     draw(<Header page="queue" />);
     expect(screen.getAllByRole("link").map((a) => a.textContent).slice(1)).toEqual(["Queue", "Machines", "History"]);
     expect(screen.queryByRole("button", { name: "Settings" })).toBeNull();
-    expect(screen.getByRole("note").textContent).toBe("Through the relay");
+    expect(screen.getByRole("button", { name: "From build-1 through the relay" }).textContent).toBe("Through the relay");
   });
 
   it("says why the node does not answer", () => {
     connStore.set({ state: "lost", text: "Reconnecting" });
     healthStore.set({ ok: true, problem: "away mode is off" });
     draw(<Header page="queue" />);
-    expect(screen.getByRole("note").getAttribute("aria-label")).toBe("build-1 does not answer through the relay: away mode is off");
+    fireEvent.click(screen.getByRole("button", { name: "build-1 does not answer through the relay: away mode is off" }));
+    expect(screen.getByRole("dialog", { name: "Opened from away" }).textContent).toContain("away mode is off");
+  });
+
+  it("says what it leaves out, where that is, and leads to Remote access", () => {
+    draw(<Header page="queue" />);
+    fireEvent.click(screen.getByRole("button", { name: "From build-1 through the relay" }));
+    const panel = within(screen.getByRole("dialog", { name: "Opened from away" }));
+    expect(panel.getByText("Left out here")).toBeTruthy();
+    expect(panel.getByText("mulebox dashboard open")).toBeTruthy();
+    fireEvent.click(panel.getByRole("link", { name: "Remote access" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 
   it("offers a cancel alone, and only for a job this machine sent", async () => {

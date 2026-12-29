@@ -142,7 +142,7 @@ pub fn add_from_away(
     if list.iter().any(|p| p == project) {
         return Ok(list);
     }
-    let by = format!("{name} from away");
+    let by = exposure::from_away(&name);
     if code.is_none_or(|c| c.trim().is_empty()) {
         return Err(Error::refused(
             "remote.code_needed",
@@ -152,10 +152,11 @@ pub fn add_from_away(
             ),
         ));
     }
-    exposure::require_code(store, code, "adding a project from away", &by, now, s)?;
     list.push(project.to_owned());
-    list = pairing::checked_projects(list)?;
+    list = pairing::checked_projects(list)?; // before the code, so a wrong name does not use it up
     list.sort();
+    let what = "adding a project from away";
+    exposure::require_code_from(store, device, code, what, now, s)?;
     let detail = format!("added from away: {project}");
     write(
         store,

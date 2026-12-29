@@ -24,10 +24,11 @@ from mulebox.coordinator.errors import BadRequest
 
 
 def refusal(body: dict[str, Any], compose_ok: bool = False, device: str = "<device>",
-            at_node: str | None = None) -> BadRequest | None:
+            at_node: str | None = None, from_here: bool = False) -> BadRequest | None:
     """Why a device's submit cannot run from away, or None. `compose_ok`: the owner let this
     device send this project's compose jobs, which then run walled (M27.8). `device` and
-    `at_node`, the dashboard's address on the node, go into what the user is told."""
+    `at_node`, the dashboard's address on the node, go into what the user is told, and with `from_here`
+    the way that needs no one at home."""
     needs = body.get("needs") if isinstance(body.get("needs"), list) else []
     asked = body.get("os") if isinstance(body.get("os"), str) else None
     if (asked is None or asked in systems.CHOICES) and systems.need(asked, needs) == systems.MACOS:
@@ -36,7 +37,7 @@ def refusal(body: dict[str, Any], compose_ok: bool = False, device: str = "<devi
     env = body.get("env")
     if isinstance(env, dict) and compose.COMPOSE_FILES_KEY in env and not compose_ok:
         project = str(body.get("project") or "<project>")
-        fix, ask = away_allow.compose(project, device, at_node)
+        fix, ask = away_allow.compose(project, device, at_node, from_here)
         return BadRequest(f"compose jobs of {project} from away are off for this device "
                           f"({device}); nothing was uploaded",
                           error_code="remote.compose_refused", fix=fix, ask=ask)

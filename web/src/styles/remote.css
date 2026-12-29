@@ -1,5 +1,5 @@
 /* The Remote access page (M27.10, page B of docs/design-system/remote-access-mockup.html): Active
-   now, the devices' rows, the settings. The route on top is board.css.
+   now, the devices and their projects, the settings. The route on top is board.css.
    Values are tokens or sizes named in theme.css. */
 
 @layer components {
@@ -7,15 +7,10 @@
   .rl > li + li { border-top: 1px solid var(--border); }
   .rl-row { display: grid; align-items: center; gap: var(--space-1) var(--space-4); padding-block: var(--space-2); min-width: 0; }
   .rl-xfer { grid-template-columns: var(--spacing-col-s) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.5fr); }
-  .rl-dev { grid-template-columns: minmax(var(--spacing-col-s), 1fr) minmax(0, 2fr) auto auto auto; }
   .rl-change { grid-template-columns: auto minmax(0, 1fr) auto; align-items: start; }
   .rl-audit { grid-template-columns: var(--spacing-col-s) minmax(0, 1.3fr) minmax(0, 2.4fr) minmax(0, 1.6fr);
     align-items: start; font-size: var(--text-sm); }
 
-  /* A device's projects: the name, then the compose switch and the X. */
-  .rl-proj { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-1) var(--space-3);
-    min-width: 0; padding-block: var(--space-1); }
-  .rl-picks { display: grid; max-height: var(--spacing-menu); overflow-y: auto; }
   .rl-code { width: calc(var(--space-7) * 3); height: var(--spacing-ctl); padding: 0 var(--space-2); text-align: center;
     border: 1px solid var(--border-strong); border-radius: var(--radius-m); background: var(--surface-1); color: var(--text-1);
     font: var(--font-weight-semibold) var(--text-base) var(--font-mono); }
@@ -27,8 +22,6 @@
   .rl-amount > .send-meter { max-width: none; }
   .rl-amount > .rl-more { grid-column: 1 / -1; color: var(--text-2); }
 
-  .rl-under { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-4);
-    margin-bottom: var(--space-2); padding: var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-m); background: var(--surface-2); }
   .rl-ask { display: grid; gap: var(--space-2); margin-bottom: var(--space-2); padding: var(--space-3);
     border: 1px solid var(--border-strong); border-radius: var(--radius-m); background: var(--surface-1); }
 
@@ -38,13 +31,34 @@
   .rs-line { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-1) var(--space-3); font-size: var(--text-sm); }
   .rs-line + .rs-line { border-top: 1px solid var(--border); padding-top: var(--space-2); }
 
+  /* The devices in a list, the chosen one beside it (M36, option C of m36/permission.html). */
+  .dv { display: grid; grid-template-columns: var(--spacing-col-l) minmax(0, 1fr); gap: var(--space-5); align-items: start; }
+  .dv-list { display: grid; gap: var(--space-1); }
+  .dv-item { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 var(--space-2); padding: var(--space-2);
+    border-radius: var(--radius-m); text-align: left; }
+  .dv-item:hover { background: var(--surface-3); }
+  .dv-item > small { grid-column: 2; font-size: var(--text-sm); color: var(--text-2); }
+  .dv-item[aria-current="true"] { background: var(--surface-2); box-shadow: 0 0 0 var(--spacing-px) var(--border-strong); }
+
+  /* A device's projects: the name, when it was used from away, a switch a column. */
+  .dp-list { --dp-use: calc(var(--space-7) * 2.5); --dp-cols: minmax(0, 1fr) var(--spacing-col-s) var(--dp-use) var(--spacing-col-s); border-top: 1px solid var(--border); }
+  .dp-list.dp-now { --dp-cols: minmax(0, 1fr) var(--dp-use) var(--spacing-col-s); }
+  .dp-list.dp-one { --dp-cols: minmax(0, 1fr) var(--spacing-col-s) var(--dp-use); }
+  .dp-list > li { border-bottom: 1px solid var(--border); }
+  .dp { display: grid; grid-template-columns: var(--dp-cols); align-items: center; gap: var(--space-1) var(--space-3); padding-block: var(--space-2); }
+  .dp-head { padding-block: var(--space-1); font-size: var(--text-sm); color: var(--text-2); }
+  .dp-cell { display: inline-flex; align-items: center; gap: var(--space-2); }
+  .dp-lab { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); font-size: var(--text-sm); color: var(--text-2); }
+
   @variant max-md {
+    .dv { grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
+    .dv-list { grid-auto-flow: column; grid-auto-columns: minmax(var(--spacing-col-m), 1fr); overflow-x: auto; padding: 1px 1px var(--space-2); }
+    .dp { grid-template-columns: minmax(0, 1fr) auto; }
+    .dp-head { display: none; }
+    .dp-cell { grid-column: 1 / -1; justify-content: space-between; min-height: var(--spacing-ctl-touch); }
+    .dp-lab { position: static; width: auto; height: auto; overflow: visible; clip-path: none; }
     .rl-xfer { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
     .rl-xfer > .rl-amount, .rl-xfer > .rl-span { grid-column: 1 / -1; }
-    .rl-dev { grid-template-columns: minmax(0, 1fr) auto; }
-    .rl-dev > .rl-fact { grid-column: 1 / -1; }
-    .rl-dev > .rl-acts { grid-row: 1; grid-column: 2; }
-    .rl-under { grid-template-columns: minmax(0, 1fr); }
     .rl-change { grid-template-columns: auto minmax(0, 1fr); }
     .rl-change > time { grid-column: 2; }
     .rl-audit { grid-template-columns: auto minmax(0, 1fr); }

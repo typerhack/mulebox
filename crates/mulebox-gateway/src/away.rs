@@ -12,7 +12,7 @@ use serde_json::{Value, json};
 
 use crate::audit::{self, Record};
 use crate::store::{self, Store};
-use crate::{DAY, Error, Now, limits, relay_link};
+use crate::{DAY, Error, Now, limits, relay_link, remote_page};
 
 pub const FILE: &str = "away.json";
 /// What the service writes of its state (serve/status.rs).
@@ -84,7 +84,7 @@ pub fn off(store: &Store, by: &str, now: Now) -> Result<Value, Error> {
     status(store, now)
 }
 
-/// Whether away mode is on and until when, the relay (without its token), the limits, and what
+/// What this gateway can beside the first ones' requests (`features`), whether away mode is on and until when, the relay (without its token), the limits, and what
 /// the service last wrote of its connection.
 ///
 /// # Errors
@@ -95,6 +95,7 @@ pub fn status(store: &Store, now: Now) -> Result<Value, Error> {
     let service: Option<Value> = store.read_json(STATUS)?;
     let on = away.as_ref().is_some_and(|a| a.on(now));
     Ok(json!({
+        "features": [remote_page::FEATURE],
         "away": on,
         "until": away.as_ref().filter(|_| on).map(|a| a.until),
         "set_by": away.as_ref().filter(|_| on).map(|a| a.by.clone()),

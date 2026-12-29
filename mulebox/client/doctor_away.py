@@ -28,7 +28,7 @@ def _allowed(name: str, compose: bool, away: dict[str, Any]) -> list[Finding]:
         fix, _ = away_allow.use(name, device, screen)
         found.append(Finding(WARN, TOPIC, f"jobs of {name} are refused from away: {fix}"))
     if compose and name not in (away.get("compose") or []):
-        fix, _ = away_allow.compose(name, device, screen)
+        fix, _ = away_allow.compose(name, device, screen, away.get("remote_page") is True)
         found.append(Finding(WARN, TOPIC, f"compose jobs of {name} are refused from away: {fix}"))
     return found
 

@@ -24,7 +24,11 @@ fn five_wrong_codes_lock_the_asker_out_for_fifteen_minutes() {
         let bad = wrong(&factor, T0);
         assert_eq!(
             factor.check("home", &bad, T0, &s),
-            Outcome::Wrong { used: false, left }
+            Outcome::Wrong {
+                used: false,
+                left,
+                lock_s: 15 * 60
+            }
         );
     }
     let bad = wrong(&factor, T0);
@@ -77,7 +81,8 @@ fn a_right_code_clears_the_count_and_cannot_be_used_again() {
         factor.check("home", &right, T0 + 5, &s),
         Outcome::Wrong {
             used: true,
-            left: 4
+            left: 4,
+            lock_s: 15 * 60
         }
     );
     let next = T0 + 30;

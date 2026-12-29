@@ -748,6 +748,8 @@ each screen has mockups to pick from.
       via my Mac"). The dashboard opened from away leaves the page out today, though it comes from the node, encrypted end to end. It shows it, with a 2FA code
       for whatever gives more access. The controlling dashboard lives on the dev machine, never on the relay (the owner, the same day): its own process also
       starts and stops the relay over the ssh key `mulebox away` uses, and opens with that offer while the relay is off. Done when: from the owner's Mac away from home, a project's compose permission is given and taken back on that page.
+      The page built 2026-12-29 (1.215.0), with tests, seen in headless Edge against the stand-in API only. Open: the done-when, the error
+      screens (M36.7), a notice at the node for a change from away, and the relay switch.
 - [~] M36.9 Refusals an agent can act on (the owner, 2026-12-29: "you need to turn this on before I can handle this"). Every error that
       needs a person says what is off, who turns it on, exactly where, from which place that works, and what to do after; the contract tells an agent
       before it sends what does not work from away; `doctor` warns of what the walls refuse. Done when: a fresh agent away from

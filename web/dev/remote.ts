@@ -49,8 +49,10 @@ const state: Body = {
     held: WHICH === "remote" ? [{ device: "alice-laptop", uploads: 1, watches: 2 }, { device: "alice-desktop", uploads: 0, watches: 0 }] : [],
   },
   known: [
-    { name: "example-app", last_run: now() - 240 }, { name: "example-api", last_run: now() - 20 },
+    { name: "example-app", last_run: now() - 240, away: { "alice-laptop": now() - 240 } },
+    { name: "example-api", last_run: now() - 20, away: { "alice-laptop": now() - DAY, "alice-desktop": now() - 20 } },
     { name: "example-site", last_run: now() - 2 * DAY }, { name: "example-docs", last_run: now() - 9 * DAY },
+    ...Array.from({ length: 24 }, (_, i) => ({ name: `example-tool-${i + 1}`, last_run: now() - (20 + i) * DAY })),
   ],
 };
 

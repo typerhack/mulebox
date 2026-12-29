@@ -35,7 +35,7 @@ pub fn list(store: &Store, now: Now, s: &Settings) -> Result<Value, Error> {
     }))
 }
 
-fn row(d: &Device, now: Now, s: &Settings) -> Value {
+pub(crate) fn row(d: &Device, now: Now, s: &Settings) -> Value {
     json!({
         "name": d.name,
         "fingerprint": d.fingerprint,

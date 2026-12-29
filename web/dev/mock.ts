@@ -12,6 +12,7 @@ import { quietTick } from "./quiet.ts";
 import { relayTick } from "./relay.ts";
 import { isRemote, remoteBody, remotePost, remoteRoute } from "./remote.ts";
 import { remoteAudit } from "./remoteAudit.ts";
+import { awayChange, awayRemote, isAway } from "./away.ts";
 import { endsTick } from "./ends.ts";
 import { gateBody, gateSwitch } from "./gate.ts";
 import { dataOff, freshChange, freshOf } from "./fresh.ts";
@@ -170,7 +171,7 @@ async function handle(req: IncomingMessage, res: ServerResponse, next: () => voi
   const path = url.pathname;
   const post = req.method === "POST";
   if (post && !CONTROLS) return text(res, "405: Method Not Allowed", 405);
-  if (post && req.headers["x-mulebox-token"] !== TOKEN) return text(res, "the page's token is missing or old", 403);
+  if (post && !isAway && req.headers["x-mulebox-token"] !== TOKEN) return text(res, "the page's token is missing or old", 403);
   const jobMatch = /^\/api\/jobs\/([^/]+)(?:\/(.*))?$/.exec(path);
   const machineMatch = /^\/api\/machines\/([^/]+)\/control$/.exec(path);
   if (path === "/api/dev/internet") {   // dev/internet.ts: switch a node's state while the page is open
@@ -179,7 +180,7 @@ async function handle(req: IncomingMessage, res: ServerResponse, next: () => voi
     return json(res, { ok: true });
   }
   if (path === "/healthz") return json(res, { ok: true, version: VERSION, lan: false, sign_in: false });
-  if (path === "/api/session") return json(res, { action_token: CONTROLS ? TOKEN : null, cancel_token: null });
+  if (path === "/api/session") return json(res, { action_token: CONTROLS && !isAway ? TOKEN : null, cancel_token: null });
   if (path === "/api/gate") {
     if (post) return void body(req).then((said) => json(res, gateSwitch(said)));
     return json(res, gateBody());
@@ -237,6 +238,10 @@ async function handle(req: IncomingMessage, res: ServerResponse, next: () => voi
     const [status, answer] = passwordPost(path, await body(req));
     publish();
     return json(res, answer, status);
+  }
+  if (isAway && path.startsWith("/api/remote")) {
+    const said = post ? awayChange(await body(req)) : awayRemote();
+    return json(res, said, said.error ? 409 : 200);
   }
   if (path === "/api/remote") return json(res, remoteBody());
   if (path === "/api/remote/audit") return json(res, remoteAudit(url.searchParams.get("before")));

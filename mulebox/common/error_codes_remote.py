@@ -87,7 +87,8 @@ REMOTE = (
     Code("remote.code_wrong", REFUSED, "the 2FA code was wrong or already used",
          "ask your user for the code the app shows now; a code works once, for its 30 s"),
     Code("remote.code_locked", REFUSED,
-         "too many wrong 2FA codes: none is taken for 15 minutes",
+         "too many wrong 2FA codes: none is taken for 15 minutes, from away twice as long each time "
+         "in a row, up to a day",
          "wait the time the message gives, then ask your user for one new code; a wait is not "
          "shortened by trying"),
     Code("remote.pairing_expired", REFUSED, "no pairing waits for a code (10 minutes passed, or "
@@ -111,10 +112,11 @@ REMOTE = (
     Code("remote.compose_refused", REFUSED,
          "compose jobs from away are off for this device and project: the owner allows them "
          "per project, and such a job then runs walled",
-         "ask your user to allow it, once, with a code from their authenticator app; it works "
-         "only at home: `mulebox remote projects --compose-on <project>`, or on the "
-         "dashboard's page Remote access, Devices, the arrow beside this device, the project, "
-         "Compose from away. Then send the job again; until then it runs only at home"),
+         "ask your user to allow it, once, with a code from their authenticator app: at home "
+         "`mulebox remote projects --compose-on <project>`; or on the dashboard's page Remote "
+         "access, Devices, this device, the project, Compose from away, which `mulebox dashboard "
+         "open` shows from away too where the node's gateway takes it (the refusal says so). Then "
+         "send the job again; until then it runs only at home"),
     Code("remote.compose_build", REFUSED,
          "a compose job from away builds an image (`build:`) and the node that claimed it "
          "cannot build walled: its builder rule is missing or its probe failed",

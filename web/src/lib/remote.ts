@@ -22,7 +22,7 @@ export interface Service {
   connected_since?: number | null; last_error?: string | null; sessions?: { device: string; since?: number | null }[] | null;
   held?: { device: string; uploads: number; watches: number }[] | null;
 }
-export interface KnownProject { name: string; last_run?: number | null }
+export interface KnownProject { name: string; last_run?: number | null; away?: Record<string, number> }  // `away`: when each device last sent a job of it from away
 export interface RemoteBody {
   installed: boolean;
   error?: string | null;

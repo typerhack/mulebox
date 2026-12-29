@@ -34,7 +34,7 @@ function events({ name, text }: { name: string; text: string }): string[] {
     const chosen = text.lastIndexOf("let (event", index);
     if (chosen >= 0) return [...text.slice(chosen, index).matchAll(/"([a-z]+(?:_[a-z]+)+)"/g)].map((found) => found[1]);
     const helper = [...text.matchAll(/fn (\w+)\([^)]*\bevent: &/g)].map((found) => found[1])[0];
-    const given = [...text.matchAll(new RegExp(`(?<!fn |::)\\b${helper}\\(([^;]*?)\\)\\?;`, "g"))]
+    const given = [...text.matchAll(new RegExp(`(?<!fn |::)\\b${helper}\\(([^;|]*)`, "g"))]
       .map((call) => /"([a-z]+(?:_[a-z]+)+)"/.exec(call[1])?.[1]);
     expect(given.length, `the events of ${name}`).toBeGreaterThan(0);
     given.forEach((event) => expect(event, `an event of ${name}`).toBeTruthy());
@@ -44,7 +44,7 @@ function events({ name, text }: { name: string; text: string }): string[] {
 const audited = files.filter(({ name }) => name !== "audit.rs").flatMap(events);
 
 describe("every line the gateway can write has words", () => {
-  it.each([...listed("MESSAGES"), ...listed("NODE_MESSAGES")])("message %s", (message) => {
+  it.each([...listed("MESSAGES"), ...listed("GATEWAY_MESSAGES"), ...listed("NODE_MESSAGES")])("message %s", (message) => {
     expect(what({ op: "rpc", message })).not.toContain("`");
   });
   it.each([...listed("OPS"), ...listed("NODE_OPS")])("stream %s", (op) => {
@@ -57,8 +57,9 @@ describe("every line the gateway can write has words", () => {
   });
   it("found the lists and the events", () => {
     expect(listed("MESSAGES")).toHaveLength(17);
+    expect(listed("GATEWAY_MESSAGES")).toEqual(["remote_read", "remote_change"]);
     expect(listed("NODE_OPS")).toContain("renew");
-    expect(audited).toEqual(expect.arrayContaining(["paired", "nodes_on", "nodes_off", "projects_set", "project_added", "upgrade_asked",
+    expect(audited).toEqual(expect.arrayContaining(["paired", "nodes_on", "nodes_off", "projects_set", "project_added", "upgrade_asked", "compose_added", "compose_taken", "project_taken",
       "code_wrong", "locked_out", "code_while_locked"]));
   });
 });

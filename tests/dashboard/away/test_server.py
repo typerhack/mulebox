@@ -20,6 +20,7 @@ from mulebox.dashboard.away.server import build_app
 JOB = "job-01ARZ3NDEKTSV4RRFFQ69G5FAV"
 ROW = {"job_id": JOB, "project": "example-app", "job": "check", "state": "running", "created_at": 1.0,
        "may_cancel": True}
+REMOTE = {"features": ["remote-page-v1"], "device": {"name": "alice-laptop"}, "may": ["compose_on"]}
 LOAD = {"worker": "build-1", "last_seen": 0.0, "load": {"cpu": [10.0], "memory": None, "disk": None}}
 
 
@@ -68,6 +69,10 @@ class Node:
             raise self.refuse
         if msg.type is MessageType.CANCEL:
             return Message(MessageType.STATUS_OK, "r-1", {"job_id": JOB, "state": "running"})
+        if msg.type is MessageType.REMOTE_READ:
+            return Message(MessageType.REMOTE_READ_OK, "r-1", REMOTE)
+        if msg.type is MessageType.REMOTE_CHANGE:
+            return Message(MessageType.REMOTE_CHANGE_OK, "r-1", {"change": msg.body["change"], "changed": True, "ends": False})
         action = msg.body["action"]
         return Message(MessageType.BOARD_OK, "r-1", {"action": action, action: self.job if action == "job" else {"jobs": []}})
 
@@ -309,4 +314,54 @@ def test_a_cancel_needs_this_pages_token_and_origin(run):
         client.node.refuse = CoordinatorError("it is the user's call", code="bad_request")
         refused = await client.post(path, headers={**token, "Origin": origin})
         assert refused.status == 400 and "user's call" in await refused.text()
+    run(scene)
+
+
+ON = {"change": "compose_on", "project": "example-app", "code": "123456"}
+
+
+def _from_page(client):
+    return {"X-Mulebox-Token": client.door.token, "Origin": str(client.make_url("/")).rstrip("/")}
+
+
+def test_remote_access_is_read_and_changed_by_the_page_alone(run, caplog):
+    async def scene(client):
+        assert await (await client.get("/api/remote")).json() == REMOTE
+        for wrong in ({}, {**_from_page(client), "X-Mulebox-Token": "x"},
+                      {**_from_page(client), "Origin": "http://evil.example"}):
+            assert (await client.post("/api/remote/change", json=ON, headers=wrong)).status == 403
+        assert [kind for kind, _ in client.node.asked] == ["remote_read"]
+        reply = await client.post("/api/remote/change", json=ON, headers=_from_page(client))
+        assert (reply.status, (await reply.json())["changed"]) == (200, True)
+        assert client.node.asked[-1] == ("remote_change", ON)
+    with caplog.at_level("DEBUG"):
+        run(scene)
+    assert "compose_on" in caplog.text and "123456" not in caplog.text
+
+
+@pytest.mark.parametrize("body", [
+    {"change": "away_on"}, {"change": "lock", "code": "123456"}, {**ON, "device": "bob-desktop"},
+    {"change": "compose_on"}, {**ON, "project": 3}, {**ON, "code": "12 456"}, {**ON, "project": "x" * 9000},
+    ["lock"], {}])
+def test_an_odd_change_never_leaves_this_machine(run, body):
+    async def scene(client):
+        assert (await client.post("/api/remote/change", json=body, headers=_from_page(client))).status == 400
+        assert not client.node.asked
+    run(scene)
+
+
+@pytest.mark.parametrize("code, message, error, says", [
+    ("remote.not_allowed", "`{kind}` is for the LAN only: a device from away may not send it",
+     "remote.gateway_old", "mulebox remote upgrade"),
+    ("remote.not_allowed", "that change is not open from away", "remote.not_allowed", "that change is not"),
+    ("remote.code_wrong", "that code is wrong", "remote.code_wrong", "that code is wrong")])
+def test_the_gateways_refusal_reaches_the_page_in_its_words(run, code, message, error, says):
+    async def scene(client):
+        for kind in ("remote_read", "remote_change"):
+            client.node.refuse = RelayRefused("through the relay: " + message.format(kind=kind), error_code=code)
+            reply = await (client.get("/api/remote") if kind == "remote_read" else
+                           client.post("/api/remote/change", json=ON, headers=_from_page(client)))
+            said = await reply.json()
+            assert (reply.status, said["error"]) == (409, error)
+            assert says in said["message"] and "through the relay" not in said["message"]
     run(scene)

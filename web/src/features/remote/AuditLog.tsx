@@ -17,7 +17,7 @@ import { Refused } from "./CodeField";
 type Show = "all" | "refused";
 const ICONS = { allowed: Check, refused: Ban, noted: CircleDot };
 
-function Row({ entry, now }: { entry: AuditEntry; now: number }) {
+export function AuditRow({ entry, now }: { entry: AuditEntry; now: number }) {
   const words = auditWords(entry, now), Icon = ICONS[words.verdict];
   return (
     <li className="rl-row rl-audit">
@@ -60,7 +60,7 @@ export function AuditLog({ now }: { now: number }) {
         <Segmented<Show> small label="Show" value={show} onChange={setShow}
           choices={[{ value: "all", label: "All" }, { value: "refused", label: "Refused" }]} />
       </div>
-      {rows.length ? <ul className="rl">{rows.map((entry, index) => <Row key={`${entry.at}-${entry.event}-${index}`} entry={entry} now={now} />)}</ul>
+      {rows.length ? <ul className="rl">{rows.map((entry, index) => <AuditRow key={`${entry.at}-${entry.event}-${index}`} entry={entry} now={now} />)}</ul>
         : <Empty icon={<ScrollText aria-hidden className="size-icon" />}
             title={show === "refused" ? (more ? "Nothing refused among these lines." : "Nothing was refused.") : "Nothing in the audit log yet."}
             hint={show === "refused" ? undefined : "Pairings, codes, away mode and every request from away are listed here."} />}

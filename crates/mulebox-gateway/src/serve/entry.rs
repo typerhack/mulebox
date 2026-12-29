@@ -50,6 +50,8 @@ struct Header<'a> {
     /// The projects whose compose jobs it may send, walled (M27.8).
     compose_projects: &'a [String],
     queued_jobs: u32,
+    /// What this gateway can, so that the node names a way from away only where there is one.
+    features: &'a [&'a str],
 }
 
 /// Opens a request at the entry, as `device`.
@@ -77,6 +79,7 @@ pub async fn open(
         projects: &device.projects,
         compose_projects: &device.compose,
         queued_jobs,
+        features: &[crate::remote_page::FEATURE],
     };
     frames::write(&mut stream, &Frame::json(Kind::Open, &header)).await?;
     Ok(stream.into_split())

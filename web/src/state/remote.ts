@@ -45,7 +45,7 @@ export function useRemote(): State {
 
 // An action's refusal in the gateway's own words (a 409 body is `{error, message}`; a read's
 // failure starts with its status).
-function refusal(failure: unknown): string {
+export function refusal(failure: unknown): string {
   const text = problemText(failure);
   try {
     const said = JSON.parse(text.slice(Math.max(0, text.indexOf("{")))) as { message?: string; error?: string };

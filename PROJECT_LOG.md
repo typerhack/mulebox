@@ -9,6 +9,12 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.215.0 - 2026-12-29 - minor
+- The Remote access page in the dashboard a paired dev machine opens away from home: its own projects and permissions, limits and audit log.
+  With a one-time code it allows compose, adds a project or revokes another dev machine; without one it takes its own back or shuts the lock. The
+  gateway answers these itself (`remote_read`, `remote_change`, `remote-page-v1`) and the relay passes them sealed. Wrong codes from away
+  count per device, each lock-out twice as long, and never lock out home. Devices are a list with one open beside it, at home too (M36)
+
 ## 1.214.0 - 2026-12-29 - minor
 - `mulebox off` and `mulebox on`, here or for a node by its name: all of mulebox stops, also after a restart, and comes back as it was. A
   node lets its running jobs end first (`--now` does not); a job sent to one that is off is refused with `node.off`, on a dev machine that is

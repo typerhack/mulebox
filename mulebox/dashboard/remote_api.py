@@ -28,7 +28,7 @@ from typing import Any
 
 from aiohttp import web
 
-from mulebox.coordinator import line_rules, retired
+from mulebox.coordinator import line_rules, retired, transfers
 from mulebox.dashboard import cancel, keys, remote_change, remote_nodes
 from mulebox.dashboard.remote_route import ask, installed, route_of
 
@@ -75,10 +75,14 @@ def view(now: float, known: list[dict[str, Any]] | None = None,
 
 
 def known_projects(conn: sqlite3.Connection, now: float) -> list[dict[str, Any]]:
-    """The node's projects a device may be given, latest first, as the Order window lists them."""
+    """The node's projects a device may be given, latest first, as the Order window lists them; `away`:
+    when each device last sent a job of it through the relay."""
     gone = retired.names(conn)
     rows = [entry for entry in line_rules.project_activity(conn, now) if entry["name"] not in gone]
-    return [{"name": entry["name"], "last_run": entry["last_run"]}
+    away: dict[str, dict[str, float]] = {}
+    for row in transfers.last_sent(conn):
+        away.setdefault(row["project"], {})[row["device"]] = row["at"]
+    return [{"name": entry["name"], "last_run": entry["last_run"], "away": away.get(entry["name"], {})}
             for entry in sorted(rows, key=lambda entry: -(entry["last_run"] or 0))]
 
 

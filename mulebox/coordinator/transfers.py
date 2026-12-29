@@ -203,6 +203,12 @@ def sent_through(conn: sqlite3.Connection, job_ids: list[str]) -> dict[str, str]
                              job_ids).fetchall())
 
 
+def last_sent(conn: sqlite3.Connection) -> list[sqlite3.Row]:
+    """When each device last sent a job of each project through the relay: `device`, `project`, `at`."""
+    return conn.execute("SELECT r.device, j.project, MAX(j.created_at) AS at FROM relay_jobs r JOIN jobs j "
+                        "ON j.job_id = r.job_id GROUP BY r.device, j.project").fetchall()
+
+
 def mark_rows(conn: sqlite3.Connection, rows: list[dict[str, Any]]) -> None:
     """`via_relay` on each of `rows` (job dicts) that came through the relay, in place."""
     through = sent_through(conn, [row["job_id"] for row in rows])

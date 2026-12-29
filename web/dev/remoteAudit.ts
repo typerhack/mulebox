@@ -33,7 +33,8 @@ function entries(now: number): Entry[] {
   ];
 }
 
-export function remoteAudit(before: string | null): { entries: Entry[]; more: boolean } {
+export function remoteAudit(before: string | null, whole = false): { entries: Entry[]; more: boolean } {
+  if (whole) return { entries: entries(Date.now() / 1000), more: false };
   if (!isRemote || process.env.MULEBOX_MOCK_SCENE === "remote-none") return { entries: [], more: false };
   const all = entries(Date.now() / 1000).filter((entry) => before === null || Number(entry.at) < Number(before));
   return { entries: all.slice(0, PAGE), more: all.length > PAGE };

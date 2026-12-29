@@ -11,6 +11,7 @@ mod control;
 mod entry;
 mod exec;
 pub mod log;
+mod own;
 pub mod registry;
 mod session;
 pub mod state;

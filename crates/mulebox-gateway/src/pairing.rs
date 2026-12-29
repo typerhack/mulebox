@@ -221,7 +221,7 @@ pub fn finish(
     }
     let outcome = factor.check(HOME, &ask.code, now, s);
     store.write_json(two_factor::FILE, &factor)?;
-    code_outcome(store, &outcome, Some(&pending.name), by, now, s)?;
+    code_outcome(store, &outcome, Some(&pending.name), by, now)?;
     let authority = authority::load(store)?.ok_or_else(gone)?;
     let key = public_key(&pending.algorithm, &pending.public_key)?;
     let days = u32::try_from(s.total_days)
@@ -293,11 +293,10 @@ pub(crate) fn code_outcome(
     device: Option<&str>,
     by: &str,
     now: Now,
-    s: &Settings,
 ) -> Result<(), Error> {
     let (event, error) = match *outcome {
         Outcome::Right => return Ok(()),
-        Outcome::Wrong { used, left } => (
+        Outcome::Wrong { used, left, lock_s } => (
             "code_wrong",
             refused(
                 "remote.code_wrong",
@@ -308,7 +307,7 @@ pub(crate) fn code_outcome(
                     } else {
                         "that code is wrong"
                     },
-                    s.lock_minutes
+                    lock_s / 60
                 ),
             ),
         ),

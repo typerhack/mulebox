@@ -13,6 +13,7 @@ import { startRetired } from "./state/retired";
 import { startAsks } from "./state/asks";
 import { openPassword } from "./state/password";
 import { followHidden } from "./state/notices";
+import { AwayRemotePage } from "./features/away/AwayRemotePage";
 import { OnlyAtHome } from "./features/away/OnlyAtHome";
 import { AskWindowHost } from "./features/asks/AskWindow";
 import { Header } from "./features/header/Header";
@@ -32,7 +33,7 @@ import { RetireWindowHost } from "./features/retired/RetireWindow";
 import { TopRow } from "./features/top/TopRow";
 import { TipProvider } from "./ui/Tip";
 
-const AT_HOME: Record<string, string> = { storage: "Storage", stats: "Statistics", usage: "Usage", retired: "Retired projects", remote: "Remote access" };
+const AT_HOME: Record<string, string> = { storage: "Storage", stats: "Statistics", usage: "Usage", retired: "Retired projects" };
 
 export function App() {
   const route = useRoute();
@@ -62,7 +63,7 @@ export function App() {
               : route.page === "stats" ? <StatsPage />
                 : route.page === "usage" ? <UsagePage />
                   : route.page === "retired" ? <RetiredPage />
-                  : route.page === "remote" ? <RemotePage />
+                  : route.page === "remote" ? (at ? <AwayRemotePage at={at} /> : <RemotePage />)
                   : <JobsBox />}
       </main>
       <AskWindowHost />

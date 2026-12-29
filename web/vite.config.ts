@@ -11,6 +11,7 @@ import { defineConfig, type Plugin } from "vitest/config";
 
 import { loadingPagePlugin } from "./dev/loadingPage.tsx";
 import { loginMarksPlugin } from "./dev/loginMarks.ts";
+import { awayOnPage } from "./dev/away.ts";
 import { logoOnPage } from "./dev/logo.ts";
 import { mockApi } from "./dev/mock.ts";
 import { precompressPlugin } from "./dev/precompress.ts";
@@ -41,7 +42,7 @@ function versionedIcons(): Plugin {
 
 export default defineConfig({
   base: "/app/",
-  plugins: [react(), tailwindcss(), versionedIcons(), loginMarksPlugin(), loadingPagePlugin(), precompressPlugin(), ...(dashboard ? [] : [logoOnPage(), mockApi()])],
+  plugins: [react(), tailwindcss(), versionedIcons(), loginMarksPlugin(), loadingPagePlugin(), precompressPlugin(), ...(dashboard ? [] : [logoOnPage(), awayOnPage(), mockApi()])],
   build: {
     outDir: "../mulebox/dashboard/app",
     emptyOutDir: true,

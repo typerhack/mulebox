@@ -4,7 +4,7 @@ as it knows it is away (`data-away` on its <html>, web/src/lib/away.ts); an addr
 is a 404.
 
 Every request but the way in needs the browser's cookie, and every fact the page's key too (door.py);
-a cancel has the key in a header and this page's origin. The checks of the Host header and the response headers are the dashboard's own.
+a cancel and a change of remote access (remote.py) have the key in a header and this page's origin. The checks of the Host header and the response headers are the dashboard's own.
 """
 
 from __future__ import annotations
@@ -24,7 +24,7 @@ from aiohttp import web
 from mulebox.common.log import get_logger
 from mulebox.dashboard import keys, logo_api, pages, streams
 from mulebox.dashboard.away import door as doors
-from mulebox.dashboard.away import jobs
+from mulebox.dashboard.away import jobs, remote
 from mulebox.dashboard.away.app_keys import DOOR, FACTS, FEED, PROVE, SEEN
 from mulebox.dashboard.away.peer import another_users
 from mulebox.dashboard.away.facts import Facts
@@ -87,6 +87,7 @@ def build_app(feed: Feed, facts: Facts, door: doors.Door, prove: Callable[[str],
     add.add_get("/api/machines", _machines)
     add.add_get("/api/metrics", _metrics)
     jobs.add_routes(add)
+    remote.add_routes(add)
     app.cleanup_ctx.append(_life)
     return app
 
@@ -162,7 +163,8 @@ async def _health(request: web.Request) -> web.Response:
 
 
 async def _session(request: web.Request) -> web.Response:
-    """No `action_token`: every control of the owner's is off. A cancel has the page's key."""
+    """No `action_token`: every control of the owner's is off. A cancel, and a change of this dev machine's
+    remote access, have the page's key."""
     return web.json_response({"action_token": None, "cancel_token": None})
 
 

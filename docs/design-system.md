@@ -476,9 +476,17 @@ Drawn in the specimen, in both themes:
   mirrors", which opens Settings there, as the panel's line about mirrors does; when it is back, a toast and a
   line under "Done lately" with how long it was out (`web/src/features/internet/`).
 - **Away from home** (M27.22) the page is served by the dev machine, and in the route mark's place stands
-  "Through the relay" (`route`, a line-strong box), or "No answer" (`unplug`, warning) with why in its tip; on a
-  phone the icon alone. It leads nowhere. What opens only at home is not drawn, never drawn and greyed: no Settings, no
-  Storage, no control but Cancel on a job this machine sent. An address kept from home says "opens only at home".
+  "Through the relay" (`route`, a line-strong box), or "No answer" (`unplug`, warning) with why in its name; on a
+  phone the icon alone. Pressed, never hovered, it opens a panel "Opened from away": what this page shows, Left out here, Where they are with the
+  command, and a button to Remote access (M36, [design-system/m36/permission.html](design-system/m36/permission.html)). What opens only at home is not drawn, never drawn and greyed: no Settings, no
+  Storage, no control but Cancel on a job this machine sent and those of its Remote access page,
+  which draws a control only for what the gateway's `may` names and says in one line under it what is only at home. An address kept from home says "opens only at home".
+- **Devices** (M36, the owner's pick: C of [design-system/m36/permission.html](design-system/m36/permission.html)), on the Remote access page at home
+  and from away: the devices in a list (`.dv-list`, the chosen one `--surface-2` with a line-strong border all round; on a phone a row that
+  scrolls sideways), beside it the chosen one: name, facts, Revoke, and its projects (`.dp-list`) in columns Project, Used from away, From
+  away, Compose from away, each a switch. Over 8 projects: search, All / Allowed / Compose / Not allowed with counts, Show more. Off is at once. On opens one question
+  under the row (`CodeAsk`, `.rl-ask`) with the code; at home further switches of that column join it, from away it is one code each.
+  A switch that cannot be used is the word Off or On. On a phone each project's columns stand under its name with their labels.
 - Retired projects (M33.4; the owner's pick, 2026-12-15, of
   [design-system/m33/retired.html](design-system/m33/retired.html): A, a part of Storage, with a
   page of its own besides). The action is `archive`, an outline icon button in the row's actions

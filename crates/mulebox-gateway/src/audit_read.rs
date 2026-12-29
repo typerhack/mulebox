@@ -3,6 +3,8 @@
 //! log (`requests.jsonl`: every session and request from away) merged, newest first, each line
 //! tagged with its log. Only the end of each file is read, so a long log costs no more than a
 //! short one; lines that do not parse are skipped. Neither log holds a key, a code or a payload.
+//!
+//! `own` is what one device reads of them from away (`remote_page.rs`): its own lines, no other's.
 
 use std::fs::{self, File};
 use std::io::{Read as _, Seek as _, SeekFrom};
@@ -10,9 +12,10 @@ use std::path::Path;
 
 use serde_json::{Value, json};
 
+use crate::devices::Device;
 use crate::serve::log;
 use crate::store::Store;
-use crate::{Error, audit};
+use crate::{Error, audit, exposure};
 
 /// Lines given at most in one answer, and when none is asked.
 pub const MOST: usize = 500;
@@ -27,8 +30,8 @@ pub const TAIL_BYTES: u64 = 4 * 1024 * 1024;
 /// When a log is a link or cannot be read.
 pub fn read(store: &Store, limit: Option<usize>, before: Option<i64>) -> Result<Value, Error> {
     let limit = limit.unwrap_or(USUAL).clamp(1, MOST);
-    let mut rows = lines(&store.path(audit::FILE), "pairing")?;
-    rows.extend(lines(&store.path(log::FILE), "requests")?);
+    let mut rows = lines(&store.path(audit::FILE), "pairing", |_| true)?;
+    rows.extend(lines(&store.path(log::FILE), "requests", |_| true)?);
     rows.retain(|r| before.is_none_or(|b| at(r) < b));
     rows.sort_by_key(|r| std::cmp::Reverse(at(r)));
     // A page never splits one second: `before` is a whole second, so lines of the second cut at
@@ -47,17 +50,42 @@ pub fn read(store: &Store, limit: Option<usize>, before: Option<i64>) -> Result<
     Ok(json!({"entries": rows, "more": more}))
 }
 
+/// The newest [`USUAL`] lines about `device`, or of what it did from away, newest first; none from
+/// before it was paired, as its name may have been another machine's then.
+///
+/// # Errors
+/// As [`read`].
+pub fn own(dir: &Path, device: &Device) -> Result<Vec<Value>, Error> {
+    let by = exposure::from_away(&device.name);
+    let mine = |row: &Value| {
+        let about = match row["fingerprint"].as_str() {
+            Some(key) => key == device.fingerprint,
+            None => row["device"] == device.name.as_str(),
+        };
+        at(row) >= device.paired_at && (about || row["by"] == by.as_str())
+    };
+    // Most lines are other machines': only one with its name in it is worth parsing.
+    let named = |line: &str| line.contains(&device.name);
+    let mut rows = lines(&dir.join(audit::FILE), "pairing", named)?;
+    rows.extend(lines(&dir.join(log::FILE), "requests", named)?);
+    rows.retain(mine);
+    rows.sort_by_key(|r| std::cmp::Reverse(at(r)));
+    rows.truncate(USUAL);
+    Ok(rows)
+}
+
 fn at(row: &Value) -> i64 {
     row.get("at").and_then(Value::as_i64).unwrap_or(0)
 }
 
-/// The parsed lines at the end of one log, each tagged `log`; none when it does not exist.
-fn lines(path: &Path, tag: &str) -> Result<Vec<Value>, Error> {
+/// The parsed `wanted` lines at the end of one log, each tagged `log`; none when it does not exist.
+fn lines(path: &Path, tag: &str, wanted: impl Fn(&str) -> bool) -> Result<Vec<Value>, Error> {
     let Some(text) = tail(path)? else {
         return Ok(Vec::new());
     };
     Ok(text
         .lines()
+        .filter(|line| wanted(line))
         .filter_map(|line| serde_json::from_str::<Value>(line).ok())
         .filter_map(|mut row| {
             row.as_object_mut()?.insert("log".into(), tag.into());

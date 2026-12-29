@@ -880,10 +880,19 @@ this fault: use `--keep` and `mulebox fetch`.
 
 ### `[remote.code_locked]`
 - **What you see**: `--code` is refused, also with a good code.
-- **Why**: five wrong codes lock codes for 15 minutes.
+- **Why**: five wrong codes lock codes for 15 minutes. From away they are counted for the device that sent them, and each lock-out in a row
+  lasts twice as long, up to a day, until a right code. Another device and home are never locked by it.
 - **Confirm**: the message gives the time left.
-- **Fix**: wait it out, then give one new code, once.
+- **Fix**: wait it out, then give one new code, once; or do it at home, where codes still work. What needs no code works meanwhile. If you
+  typed no wrong code, someone else has this dev machine or its key: revoke it.
 - **Who**: you wait; the user gives the code.
+
+### `[remote.gateway_old]` on the Remote access page away from home
+- **What you see**: the page opened from away says that the gateway on the node is too old to show or change remote access.
+- **Why**: the gateway answers this page itself, and this one was installed before it could. Everything else works as before.
+- **Confirm**: the queue on the same page still comes, so the node is reached and only this is missing.
+- **Fix**: upgrade the node: `mulebox remote upgrade <version> --code -` from away, or `mulebox setup <node>` at home.
+- **Who**: the owner.
 
 ### `[remote.nodes_off]` in the log of a node in another place
 - **What you see**: the node is offline in `mulebox nodes`, and its worker's log repeats this code.
@@ -1045,10 +1054,11 @@ Fix (the owner): upgrade the node (`mulebox setup <host>`).
 - **Why**: the owner allows compose jobs from away per device and project; this one is not.
 - **Confirm**: `mulebox remote status`, also from away, names the projects whose compose jobs it may send; `mulebox
   doctor` in the project warns.
-- **Fix**: at the node's own screen, its dashboard at `#/remote` (`http://127.0.0.1:8090/#/remote`; the error gives the node's own
-  port): Devices, the arrow in this device's row, the project, Compose from away, one code from the owner's app. Or at home,
-  `mulebox dashboard open` and the same page, or `mulebox remote projects --compose-on <project>`; or run the job at home. The
-  dashboard opened away from home does not have this setting. Then send the job again.
+- **Fix**: from away, `mulebox dashboard open` on this dev machine, Remote access, the project's switch under Compose from away, one code from
+  the owner's app; the error names this way only when the node's gateway can take it. At the node's own screen, its dashboard at `#/remote` (`http://127.0.0.1:8090/#/remote`; the error gives the node's own
+  port): Devices, this device, the project's switch under Compose from away, one code. Or at home,
+  `mulebox dashboard open` and the same page, or `mulebox remote projects --compose-on <project>`; or run the job at home.
+  A page away from home with no Remote access is an older mulebox: upgrade this dev machine. Then send the job again.
 - **Who**: the user.
 
 ### No node takes a job from away: `... takes a Linux node with Docker on mulebox 1.78.0 or later`
