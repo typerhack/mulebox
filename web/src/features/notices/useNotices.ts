@@ -23,6 +23,8 @@ import { useOrderAsks } from "../../state/orderAnswers";
 import { usePickAsks } from "../../state/pickAnswers";
 import { usePasswordAsk } from "../../state/password";
 import { passwordNotices } from "../password/passwordNotices";
+import { useAccessNews, usePermissionAsks } from "../../state/permission";
+import { permissionNotices } from "../permission/permissionNotices";
 import type { Notice } from "./NoticeRow";
 import { idleNotices, lowNotices, offlineNotices, stepNotices } from "./sources";
 
@@ -34,12 +36,13 @@ export function useNotices(): Notices {
   const { body } = useStorage();
   const retired = useRetired().body;
   const picks = usePickAsks(), orders = useOrderAsks(), password = usePasswordAsk();
+  const permissions = usePermissionAsks(), access = useAccessNews();
   const waiting = useWaiting(), allowed = useAllowed();
   const decided = useStore(decidedStore), said = useStore(doneStore), hidden = useStore(hiddenStore);
   useStore(tickStore);   // a hidden notice comes back when its day comes
   const all = [
     ...healthNotices(machines), ...offlineNotices(machines), ...internetNotices(machines), ...lowNotices(lowNodes(body)),
-    ...askNotices(waiting), ...pickNotices(picks), ...orderNotices(orders), ...passwordNotices(password), ...idleNotices(body),
+    ...permissionNotices(permissions, access), ...askNotices(waiting), ...pickNotices(picks), ...orderNotices(orders), ...passwordNotices(password), ...idleNotices(body),
     ...stepNotices(panel?.notices ?? []), ...retireNotices(retired?.auto, Boolean(retired?.editable)), ...pauseNotices(pausesOf(snapshot), snapshot, machines),
     ...doneNotices(decided, allowed, said),
   ];

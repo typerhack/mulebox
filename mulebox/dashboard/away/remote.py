@@ -45,7 +45,7 @@ def _refused(exc: RelayRefused, asked: str) -> web.Response:
     return web.json_response({"error": exc.error_code, "message": message}, status=409)
 
 
-async def _said(what: Awaitable[dict[str, Any]], asked: str) -> web.Response:
+async def said(what: Awaitable[dict[str, Any]], asked: str) -> web.Response:
     try:
         return web.json_response(await what)
     except RelayRefused as exc:
@@ -55,7 +55,16 @@ async def _said(what: Awaitable[dict[str, Any]], asked: str) -> web.Response:
 
 
 async def _read(request: web.Request) -> web.Response:
-    return await _said(request.app[FACTS].remote_access(), "remote_read")
+    return await said(request.app[FACTS].remote_access(), "remote_read")
+
+
+async def look(request: web.Request) -> None:
+    """A permission was given: a command that waits for one looks again (M36.5). Best effort, as it does
+    so by itself within a minute."""
+    try:
+        await request.app[FACTS].permission("look")
+    except MuleboxError as exc:
+        _log.info("the node was not told to look: %s", exc)
 
 
 def checked(said: Any) -> dict[str, str]:
@@ -82,7 +91,9 @@ async def _change(request: web.Request) -> web.Response:
         change = checked(await request.json())
     except ValueError:
         raise web.HTTPBadRequest(text=_SHAPE) from None
-    reply = await _said(request.app[FACTS].change_remote(change), "remote_change")
+    reply = await said(request.app[FACTS].change_remote(change), "remote_change")
+    if reply.status == 200 and change["change"] in ("compose_on", "project_add"):
+        await look(request)
     _log.info("remote access from away: %s %s", change["change"],
               "done" if reply.status == 200 else "refused")
     return reply

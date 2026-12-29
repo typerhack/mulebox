@@ -58,9 +58,11 @@ def register(sub: argparse._SubParsersAction) -> None:
     which.add_argument("--job", metavar="JOB_ID", help="this job's page")
     which.add_argument("--latest-failure", action="store_true",
                       help="the page of this dev machine's newest failed job not seen yet")
+    which.add_argument("--ask", metavar="ASK_ID", help="the page of a question an agent gave you: what "
+                       "this dev machine may do away from home")
     opener.add_argument("--direct", action="store_true",
                         help="the dashboard's own LAN address where it has one, with no tunnel left "
-                        "open (so do --job and --latest-failure)")
+                        "open (so do --job, --ask and --latest-failure)")
     opener.set_defaults(func=guarded(_open, sends=True))
     away = dash.add_parser(running.COMMAND)  # started by `open` from away, never by a person
     away.set_defaults(func=guarded(_serve_away))
@@ -74,10 +76,10 @@ def _serve_away(args: argparse.Namespace) -> int:
 
 def _open(args: argparse.Namespace) -> int:
     config = node_here.client_config()
-    if args.job or args.latest_failure or args.direct or config.here or route.choose(config.coordinator).relay:
+    if args.job or args.ask or args.latest_failure or args.direct or config.here or route.choose(config.coordinator).relay:
         job_id = page.latest_failure(config) if args.latest_failure else args.job
         return page.open_page(config, job_id, args.port, args.remote_port, sys.stderr,
-                              browser=not args.no_browser)
+                              browser=not args.no_browser, ask_id=args.ask)
     return tunnel.open_dashboard(config, args.port, args.remote_port,
                                  sys.stderr, browser=not args.no_browser)
 
@@ -133,7 +135,7 @@ def run(node, port: int, lan=None, config_path: Path | None = None) -> int:
     try:
         data = DashboardData(store, staging, local_name=node.name,
                              files_days=node.retention.get("files_days", FILES_DAYS),
-                             cluster_slots=node.slots, route=RouteCache().route)
+                             cluster_slots=node.slots, route=RouteCache())
         access, tls = lan if lan else (None, None)
         hub = Hub(data, EventBus(), node.roots)
         app = build_app(data, hub, lan=access, canceller=_canceller(node, access, config_path))

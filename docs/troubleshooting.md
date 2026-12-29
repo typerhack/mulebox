@@ -922,10 +922,35 @@ this fault: use `--keep` and `mulebox fetch`.
 - **Why**: the owner picks which projects each device may use from away (`mulebox remote
   projects`); this one is not on the list.
 - **Confirm**: `mulebox remote status`, also from away, lists the device's projects; `mulebox doctor` in the project warns.
-- **Fix**: one code from the owner's authenticator app adds it: the same command with `--code
-  <code>`. Once on the list it never asks again. At home, `mulebox remote projects --add
-  <project>` does the same.
-- **Who**: the user gives the code; an agent asks once and reruns.
+- **Fix**: the refusal has a question and `mulebox dashboard open --ask <id>`: the user opens it, on this dev machine or
+  at home, and answers with one code. A command that waits then starts the job by itself. With an older node there is no
+  question: the same command with `--code <code>`. Once on the list it never asks again. At home, `mulebox remote
+  projects --add <project>` does the same.
+- **Who**: the user; an agent gives them the question and the command, and never asks for the code.
+
+### A job command from away stands still after `your user must allow this first`
+- **What you see**: a question, `mulebox dashboard open --ask <id>`, and `waiting for the answer, 10 minutes at most`.
+- **Why**: the owner has yet to allow this from away. Nothing was uploaded, and the job starts by itself once they do.
+- **Confirm**: the question stands under To answer in the dashboard's notices, at home and on the page of
+  `mulebox dashboard open` away from home.
+- **Fix**: answer it, with a code from the authenticator app. After 10 minutes the command ends with the refusal and the
+  question stays for 7 days: allow it, then send the job again.
+- **Who**: the user.
+
+### `[remote.ask_declined]`
+- **What you see**: `your user said not now to: Let alice-laptop run compose jobs of example-app from away?`
+- **Why**: the owner pressed Not now, and the same is refused for 7 days without asking them again.
+- **Confirm**: `mulebox remote ask` in the project says the same.
+- **Fix**: none for an agent: go on without that job, or run it at home. The owner allows it sooner on the page Remote access.
+- **Who**: the user.
+
+### `mulebox remote ask` says `the node keeps no more questions of this dev machine`
+- **What you see**: the refusal of a job from away has its old fix and no question.
+- **Why**: a dev machine has 5 questions at most, those declined in the last 7 days counted, so a stolen one cannot flood
+  the owner.
+- **Confirm**: the notices of `mulebox dashboard open`, under To answer.
+- **Fix**: answer those that wait, or allow what is needed on the page Remote access.
+- **Who**: the user.
 
 ### After a drop from away, the upload starts again with `sending the whole snapshot: "through the relay: another stream is sending this job's upload now"`
 - **Why**: before 1.153.1, when the link dropped mid-upload, the node could still be reading the
@@ -1060,7 +1085,8 @@ Fix (the owner): upgrade the node (`mulebox setup <host>`).
 - **Why**: the owner allows compose jobs from away per device and project; this one is not.
 - **Confirm**: `mulebox remote status`, also from away, names the projects whose compose jobs it may send; `mulebox
   doctor` in the project warns.
-- **Fix**: from away, `mulebox dashboard open` on this dev machine, Remote access, the project's switch under Compose from away, one code from
+- **Fix**: the refusal has a question and `mulebox dashboard open --ask <id>`: the user opens it and answers with one code; a
+  command that waits then starts the job by itself. By hand, or with an older node: from away, `mulebox dashboard open` on this dev machine, Remote access, the project's switch under Compose from away, one code from
   the owner's app; the error names this way only when the node's gateway can take it. At the node's own screen, its dashboard at `#/remote` (`http://127.0.0.1:8090/#/remote`; the error gives the node's own
   port): Devices, this device, the project's switch under Compose from away, one code. Or at home,
   `mulebox dashboard open` and the same page, or `mulebox remote projects --compose-on <project>`; or run the job at home.

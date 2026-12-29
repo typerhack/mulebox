@@ -16,6 +16,7 @@ from typing import Any
 
 from mulebox.coordinator import gateway_admin
 from mulebox.coordinator.gateway_admin import installed
+from mulebox.dashboard import access_news
 
 _log = logging.getLogger(__name__)
 BY = "the owner on the dashboard"
@@ -49,18 +50,33 @@ def route_of(away: dict[str, Any], now: float, nodes: bool | None = None) -> dic
 
 class RouteCache:
     """The route for the machines panel, asked of the gateway at most every ROUTE_EVERY_S, as
-    each ask runs a program (and sudo)."""
+    each ask runs a program (and sudo). `access` is what each dev machine may do, read again when the
+    same answer says it changed (access_news.py)."""
 
     def __init__(self, clock: Any = time.time) -> None:
         self._clock, self._at, self._route = clock, -ROUTE_EVERY_S, None
+        self.access: dict[str, Any] | None = None
 
     def route(self) -> dict[str, Any] | None:
         now = self._clock()
         if now - self._at >= ROUTE_EVERY_S:
             self._at = now
             try:
-                self._route = route_of(ask("away_status"), now) if installed() else None
+                away = ask("away_status") if installed() else None
+                self._route = None if away is None else route_of(away, now)
+                self._look(away or {}, now)
             except Exception:  # noqa: BLE001 - the panel never fails for the mark
                 _log.exception("reading the gateway's away mode")
-                self._route = None
+                self._route = self.access = None
         return self._route
+
+    def _look(self, away: dict[str, Any], now: float) -> None:
+        if not access_news.able(away):
+            self.access = None
+        elif not access_news.fresh(self.access, away, now):
+            reply = ask("news")
+            self.access = {**reply, "read_at": now} if reply.get("ok") else None
+
+    def forget(self) -> None:
+        """A permission changed from this dashboard: read again at the next look."""
+        self._at, self.access = -ROUTE_EVERY_S, None

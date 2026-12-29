@@ -55,18 +55,21 @@ DEVICE_MESSAGES = frozenset({
     MessageType.MACHINES, MessageType.ASKS, MessageType.UPGRADE,
     MessageType.QUEUE_WATCH,  # a desktop's icon (queue_watch.py)
     MessageType.BOARD,  # its own dashboard page (board_api.py)
+    MessageType.PERMISSION,  # its questions to the owner (permission_api.py)
 })
 # What the gateway answers a device itself (allow.rs, GATEWAY_MESSAGES; design.md, M36): remote access
 # read and changed from away. No role may send them here: one that comes was passed on by mistake.
 GATEWAY_MESSAGES = frozenset({MessageType.REMOTE_READ, MessageType.REMOTE_CHANGE})
 # The gateway says so in its header where it answers them (remote_page.rs, FEATURE).
 REMOTE_PAGE = "remote-page-v1"
+ASKS = "asks-v1"  # ... and where it passes on a device's questions (permission.rs, FEATURE)
 # Reads a device from away gets once they are filtered to its projects; until then the LAN's only.
 _LATER_FOR_DEVICES = frozenset({MessageType.STATS, MessageType.USAGE, MessageType.STORAGE})
 # Upgrades are the owner's at home: a lan device key never asks one, though its list starts from
 # the device's (design.md, Upgrading the node from away).
-# At home the dashboard itself answers, so no key there asks `board`.
-LAN_DEVICE_MESSAGES = (DEVICE_MESSAGES - {MessageType.UPGRADE, MessageType.BOARD}) | _LATER_FOR_DEVICES | frozenset({
+# At home the dashboard itself answers, so no key there asks `board`, and nothing is refused that the
+# owner would allow for away.
+LAN_DEVICE_MESSAGES = (DEVICE_MESSAGES - {MessageType.UPGRADE, MessageType.BOARD, MessageType.PERMISSION}) | _LATER_FOR_DEVICES | frozenset({
     MessageType.REACH, MessageType.JOB_CONTROL, MessageType.HOLD,
     MessageType.QUEUE_RULES, MessageType.PROJECT_PAUSE, MessageType.PROJECT_ORDER,
     MessageType.STORAGE_KEEP, MessageType.MACHINE, MessageType.NODE_SETTINGS, MessageType.PASSED,
@@ -95,6 +98,8 @@ _ACTIONS = {
     # a device from away asks a release with a code the gateway checked, and follows its own
     (DEVICE_ROLE, MessageType.UPGRADE): frozenset({"release_check", "release", "follow"}),
     (DEVICE_ROLE, MessageType.BOARD): frozenset({"live", "log", "job", "history"}),
+    # its own questions; a yes is the gateway's, with the owner's code
+    (DEVICE_ROLE, MessageType.PERMISSION): frozenset({"ask", "read", "list", "decline", "wait", "look"}),
 }
 # An action a person reads of when it is refused, in words.
 _ACTION_WORDS = {"show_count": "change whether the icons show how many jobs run; that is changed at home"}
@@ -128,6 +133,7 @@ class Principal:
     compose: frozenset[str] = frozenset()  # ... and whose compose jobs it may send (M27.8)
     key: str | None = None  # a device's key or certificate fingerprint, where it is known
     remote_page: bool = False  # a device whose gateway changes its permissions from away too (M36)
+    asks: bool = False  # ... and passes on its questions to the owner (M36.5)
 
     def __str__(self) -> str:
         return self.role if self.name is None else f"{self.role} {self.name}"
@@ -149,8 +155,8 @@ def lan_device(name: str, key: str | None = None) -> Principal:
 
 def device(name: str, projects: frozenset[str], max_queued: int,
            compose: frozenset[str] = frozenset(), key: str | None = None,
-           remote_page: bool = False) -> Principal:
-    return Principal(DEVICE_ROLE, name, projects, max_queued, compose, key, remote_page)
+           remote_page: bool = False, asks: bool = False) -> Principal:
+    return Principal(DEVICE_ROLE, name, projects, max_queued, compose, key, remote_page, asks)
 
 
 def far_worker(name: str, projects: frozenset[str], key: str | None = None) -> Principal:
@@ -203,7 +209,8 @@ def refused(principal: Principal, what: str, code: str | None = None) -> BadRequ
     return BadRequest(f"{principal} may not {what}", error_code=code, fix=fix)
 
 
-def check(store: Store, principal: Principal, msg: Message, at_node: str | None = None) -> None:
+def check(store: Store, principal: Principal, msg: Message, at_node: str | None = None,
+          now: float | None = None) -> None:
     """Raise unless `principal` may send `msg`, as it is. `at_node`: the dashboard's address on the
     node, for a refusal that says where the owner allows it."""
     if principal.role == OWNER_ROLE:
@@ -223,10 +230,11 @@ def check(store: Store, principal: Principal, msg: Message, at_node: str | None 
         _as_a_device(principal, msg)
     elif principal.role == DEVICE_ROLE:
         _as_a_device(principal, msg)
-        _from_away(store, principal, msg, at_node)
+        _from_away(store, principal, msg, at_node, time.time() if now is None else now)
 
 
-def _from_away(store: Store, principal: Principal, msg: Message, at_node: str | None) -> None:
+def _from_away(store: Store, principal: Principal, msg: Message, at_node: str | None,
+               now: float) -> None:
     """A device from away: only its projects, and no more of its jobs in line than its limit."""
     projects = principal.projects or frozenset()
     body = msg.body
@@ -238,7 +246,9 @@ def _from_away(store: Store, principal: Principal, msg: Message, at_node: str | 
                              error_code="remote.project_not_allowed", fix=fix, ask=ask)
         if (cannot := away_jobs.refusal(body, body.get("project") in principal.compose, name,
                                         at_node, principal.remote_page)) is not None:
-            raise cannot
+            from mulebox.coordinator import permission_api  # which imports this module
+
+            raise permission_api.with_question(store, principal, cannot, body.get("project"), at_node, now)
         with store.read() as conn:
             waiting = conn.execute("SELECT COUNT(*) FROM jobs WHERE client = ? AND state IN "
                                    "(?, ?)", (principal.name, *_WAITING)).fetchone()[0]

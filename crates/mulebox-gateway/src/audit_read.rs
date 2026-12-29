@@ -82,6 +82,17 @@ pub fn own(dir: &Path, device: &Device) -> Result<Vec<Value>, Error> {
     Ok(rows)
 }
 
+/// The lines of the audit log from `since` on, newest first (permission.rs).
+///
+/// # Errors
+/// As [`read`].
+pub fn recent(dir: &Path, since: i64) -> Result<Vec<Value>, Error> {
+    let mut rows = lines(&dir.join(audit::FILE), "pairing", |_| true)?;
+    rows.retain(|r| at(r) >= since);
+    rows.reverse(); // written in order; two of one second keep theirs
+    Ok(rows)
+}
+
 fn at(row: &Value) -> i64 {
     row.get("at").and_then(Value::as_i64).unwrap_or(0)
 }

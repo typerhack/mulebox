@@ -209,7 +209,8 @@ def status(config: ClientConfig) -> dict[str, Any]:
         told = said if isinstance(said, dict) else {}  # an older node does not say it
         return {"paired": True, **mine, "through_relay": True, "state": "trusted",
                 "last_used": None, "projects": told.get("projects", mine.get("projects")),
-                "compose": told.get("compose")}
+                "compose": told.get("compose"), "asks": told.get("asks") is True,
+                "remote_page": told.get("remote_page") is True, "at_node": told.get("at_node")}
     rows = listing(config).get("devices", [])
     row = next((r for r in rows if r.get("fingerprint") == mine.get("fingerprint")), None)
     return {"paired": True, **mine, "state": row["state"] if row else "unknown to the node",

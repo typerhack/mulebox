@@ -23,6 +23,7 @@ import { twoFactorBody, twoFactorPost } from "./twoFactor.ts";
 import { barIconBody, barIconPost } from "./barIcon.ts";
 import { logoPicked, logoPost } from "./logo.ts";
 import { passwordAsk, passwordBody, passwordPost } from "./password.ts";
+import { permissionLive, permissionPost, permissionRead } from "./permission.ts";
 import { answerPick, orderAsks, placementBody, placementChange } from "./placement.ts";
 import { answerSettings, withSettings } from "./settings.ts";
 import { keepMark, removeRead, removeStart, storageBody, sweepStart } from "./storage.ts";
@@ -70,7 +71,7 @@ function panel() {
                        text: `Dev machine laptop.local runs mulebox 0.0.1, the node ${VERSION}.`, fix: "Upgrade mulebox on it: `pipx upgrade mulebox` (or `uv tool upgrade mulebox` if uv installed it)." },
                      ...machines.filter((m) => m.version !== VERSION).map((m) => ({ kind: "worker", level: "danger", name: m.name,
                        text: `Worker ${m.name} runs mulebox ${m.version}, the coordinator ${VERSION}.`, fix: `Run \`mulebox setup ${m.name}\`.` }))],
-           ...asksLive(), order_asks: orderAsks(machines.map((m) => m.name)), password_ask: passwordAsk(), logo: logoPicked(), data_off: dataOff(), route: remoteRoute() };
+           ...asksLive(), ...permissionLive(), order_asks: orderAsks(machines.map((m) => m.name)), password_ask: passwordAsk(), logo: logoPicked(), data_off: dataOff(), route: remoteRoute() };
 }
 const publish = () => viewers.forEach((res) => { send(res, "queue", snapshot()); send(res, "machines", panel()); });
 if (process.env.MULEBOX_MOCK_SCENE === "looks") setInterval(() => { looksTick(queue.running); publish(); }, 2000);
@@ -238,6 +239,15 @@ async function handle(req: IncomingMessage, res: ServerResponse, next: () => voi
   if (path.startsWith("/api/password")) {
     if (!post) return json(res, passwordBody(CONTROLS));
     const [status, answer] = passwordPost(path, await body(req));
+    publish();
+    return json(res, answer, status);
+  }
+  if (path.startsWith("/api/permission")) {
+    if (!post) {
+      const ask = permissionRead(url.searchParams.get("id"));
+      return ask ? json(res, ask) : text(res, "there is no such question", 404);
+    }
+    const [status, answer] = permissionPost(path, await body(req));
     publish();
     return json(res, answer, status);
   }

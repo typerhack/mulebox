@@ -21,10 +21,11 @@ from typing import Any
 
 from aiohttp import web
 
+from mulebox.common import away_allow
 from mulebox.common.log import get_logger
 from mulebox.dashboard import keys, login, logo_api, pages, screens, streams
 from mulebox.dashboard.away import door as doors
-from mulebox.dashboard.away import jobs, remote
+from mulebox.dashboard.away import jobs, permission, remote
 from mulebox.dashboard.away.app_keys import DOOR, FACTS, FEED, PROVE, RELAY, SEEN
 from mulebox.dashboard.away.peer import another_users
 from mulebox.dashboard.away.facts import Facts
@@ -84,6 +85,7 @@ def build_app(feed: Feed, facts: Facts, door: doors.Door, prove: Callable[[str],
     add.add_get("/api/metrics", _metrics)
     jobs.add_routes(add)
     remote.add_routes(add)
+    permission.add_routes(add)
     app.cleanup_ctx.append(_life)
     return app
 
@@ -113,8 +115,12 @@ async def _come_in(request: web.Request) -> web.StreamResponse:
     job = request.query.get("job")
     if job:
         jobs.checked_id(job)
+    ask = request.query.get("ask")
+    if ask and not away_allow.ASK_ID.fullmatch(ask):
+        raise web.HTTPNotFound(text="no such question\n")
+    leads = f"&job={job}" if job else f"&ask={ask}" if ask else ""
     # After the #, which a browser sends to no server; the page takes it out of the address at once.
-    reply = web.HTTPSeeOther(f"/#key={door.token}" + (f"&job={job}" if job else ""))
+    reply = web.HTTPSeeOther(f"/#key={door.token}{leads}")
     reply.set_cookie(doors.COOKIE, door.cookie, httponly=True, samesite="Strict", path="/")
     raise reply
 

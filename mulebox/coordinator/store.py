@@ -19,7 +19,7 @@ from pathlib import Path
 from typing import Any
 
 from mulebox.common.protocol import JobState, Outcome, ProtocolError, check_transition
-from mulebox.coordinator import (far_nodes, gh_waiting, job_marks, job_places, migrate, picks, placement,
+from mulebox.coordinator import (far_nodes, gh_waiting, job_marks, job_places, migrate, permission_asks, picks, placement,
                                  retired, run_limits, steer_log, transfers, went_back)
 from mulebox.coordinator.errors import Conflict
 
@@ -102,6 +102,7 @@ CREATE TABLE IF NOT EXISTS workers (
     + ";\n" + far_nodes.WAITS_TABLE \
     + ";\n" + placement.TABLE \
     + ";\n" + picks.TABLE \
+    + ";\n" + permission_asks.TABLE \
     + ";\n" + job_places.TABLE
 _JOB_COLUMNS = frozenset(
     "job_id idempotency_key project job argv fingerprint base_commit client branch setup "

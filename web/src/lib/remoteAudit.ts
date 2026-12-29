@@ -97,7 +97,7 @@ const MESSAGE_WORDS: Record<string, string> = {
   group: "Read a group of jobs", heartbeat: "Checked in on a job", queue: "Read the queue", history: "Read the history",
   projects: "Read the projects", machines: "Read the machines", asks: "Read the settings history",
   board: "Looked at the dashboard", queue_watch: "Followed the queue from the desktop's icon",
-  remote_read: "Opened its Remote access page", remote_change: "Changed its remote access",
+  permission: "Asked for a permission, or for its answer", remote_read: "Opened its Remote access page", remote_change: "Changed its remote access",
   upgrade: "Asked for or followed an upgrade of a node",
   // A node in another place, about its own jobs.
   claim: "Asked for a job to run", job_update: "Said how a job is going", log_chunk: "Sent part of a job's log",

@@ -155,11 +155,11 @@ def test_seen_and_the_waybar_line_through_the_command(local, capsys):
 def opened(fake, client_config):
     urls = []
 
-    def go(job_id=None, up=(), **scenario):
+    def go(job_id=None, up=(), ask_id=None, **scenario):
         fake.scenario(**scenario)
         import io
         code = page.open_page(client_config, job_id, 8090, 8091, io.StringIO(),
-                              probe=lambda url: url in up, opener=urls.append)
+                              probe=lambda url: url in up, opener=urls.append, ask_id=ask_id)
         return code, urls[-1] if urls else None
     return go
 
@@ -181,6 +181,14 @@ def test_a_click_needs_a_real_id_and_away_this_machine_serves_the_page(opened, c
     monkeypatch.setattr(running, "ensure", lambda target: {"port": 8097, "secret": "s"})
     code, url = opened("j-7")
     assert code == 0 and url.startswith("http://127.0.0.1:8097/open?pass=") and url.endswith("&job=j-7")
+    assert opened(ask_id="ask-0123456789ab")[1].endswith("&ask=ask-0123456789ab")
+
+
+def test_a_question_an_agent_gave_opens_its_own_page_and_nothing_else(opened):
+    lan = "http://192.168.1.50:8090"
+    assert opened(ask_id="ask-0123456789ab", up=[lan], dashboard={"url": lan}) == (0, f"{lan}/#/ask/ask-0123456789ab")
+    with pytest.raises(page.PageError, match="not a question's id"):
+        opened(ask_id="ask-x&key=y")
 
 
 @pytest.mark.parametrize(("relay", "home_answers", "where"), [
