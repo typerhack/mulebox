@@ -1,5 +1,7 @@
 // Starting a relay for a time, and stopping it, on a dev machine's own page (M36.2; RelaySwitch and
-// RelayList). `id` names the relay where there are several, and `cuts` then says who loses what.
+// RelayList). `id` names the relay where there are several, and `cuts` then says who loses what. While nodes in
+// other places keep the relay on no time stops it, so only the start with no end is offered; a relay that is off
+// says so when it is started, by refusing the time (`remote.relay_held`).
 
 import { Power } from "lucide-react";
 import { useState } from "react";
@@ -18,20 +20,24 @@ import { WhichRelay } from "../remote/WhichRelay";
 const PICKS: Pick[] = ["3h", "8h", "12h", "own", "always"];
 
 export function Start({ body, id, now, onStarted, onCancel }: { body: RelayBody; id?: string; now: number; onStarted: () => void; onCancel?: () => void }) {
-  const how = useHowLong("8h"), [code, setCode] = useState(""), [busy, setBusy] = useState(false), [problem, setProblem] = useState<string | null>(null);
+  const picked = useHowLong("8h"), [refusedTime, setRefusedTime] = useState(false), [code, setCode] = useState(""), [busy, setBusy] = useState(false), [problem, setProblem] = useState<string | null>(null);
   const { node, lock } = body, running = body.relay.state === "on";
-  const opens = body.home && lock !== null && !lock.always, old = opens && how.pick === "always" && !lock.can_always;
+  const opens = body.home && lock !== null && !lock.always, held = !opens && (body.relay.nodes === true || refusedTime);
+  const how: typeof picked = held ? { ...picked, pick: "always", length: { always: true } } : picked;
+  const old = opens && how.pick === "always" && !lock.can_always;
   const one = body.relays?.find((relay) => relay.id === id);
   const go = async () => {
     setBusy(true); setProblem(null);
     const said = await startRelay(how.length!, opens ? code : "", id, one?.url);
     setBusy(false); setCode("");
-    if (said) setProblem(said.message); else onStarted();
+    if (said?.error === "remote.relay_held") setRefusedTime(true);
+    else if (said) setProblem(said.message); else onStarted();
   };
   const ready = Boolean(how.length) && !busy && !old && (!opens || codeReady(code));
   return (
     <form className="grid gap-3" aria-label="Start the relay" onSubmit={(event) => { event.preventDefault(); if (ready) void go(); }}>
-      <HowLong how={how} picks={PICKS} now={now} disabled={busy} always={
+      {held && <p role={refusedTime ? "alert" : undefined} className="text-sm">Nodes in other places keep the relay on, so no time stops it. {running ? "It runs" : "You can start it"} until you turn it off.</p>}
+      <HowLong how={how} picks={held ? ["always"] : PICKS} now={now} disabled={busy} always={
         <p className="text-ink-2"><b className="font-semibold text-ink-1">Until you turn it off.</b> The relay runs until it is stopped here or on its VPS, and starts again when the VPS does.
           {opens ? ` ${node} stays connected to it, after a restart too.` : ""} It lets in only machines paired with {node}.</p>} />
       {opens && one && <WhichRelay name={one.name} host={one.host} />}

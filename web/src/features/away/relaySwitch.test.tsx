@@ -13,8 +13,9 @@ import { AwayRemotePage } from "./AwayRemotePage";
 
 const NOW = Date.now() / 1000;
 const body = (state: "on" | "off" | "unknown", more: Partial<RelayBody> = {}): RelayBody => ({ node: "build-1", vps: true, home: false, relay: { state, until: null, nodes: false }, lock: null, ...more });
-let relay: RelayBody, sent: unknown[], asked: string[];
+let relay: RelayBody, sent: unknown[], asked: string[], refuse: object | null;
 beforeEach(() => {
+  refuse = null;
   sent = []; asked = [];
   relayStore.set({ body: null, problem: null });
   remoteAwayStore.set({ body: null, problem: null, ended: null });
@@ -22,7 +23,7 @@ beforeEach(() => {
   connStore.set({ state: "lost", text: "" });
   vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
     const reply = (said: unknown, status = 200) => new Response(JSON.stringify(said), { status });
-    if (init?.method === "POST") { sent.push(JSON.parse(String(init.body))); relay = body("on"); return reply({ on: true }); }
+    if (init?.method === "POST") { sent.push(JSON.parse(String(init.body))); if (refuse) { const said = refuse; refuse = null; return reply(said, 409); } relay = body("on"); return reply({ on: true }); }
     asked.push(url);
     return url === "/api/relay" ? reply(relay) : reply("no answer", 502);
   });
@@ -40,6 +41,22 @@ describe("the relay's switch", () => {
     expect(sent).toEqual([{ act: "on", seconds: 28800 }]);
     expect(screen.getByText(/Waiting for build-1, about a minute/)).toBeTruthy();
     expect(screen.queryByText(/has not connected/)).toBeNull();
+  });
+
+  it("offers no time where nodes in other places keep the relay on, also when the start is what tells it", async () => {
+    await open(body("off"));
+    refuse = { error: "remote.relay_held", message: "nodes in other places keep the relay on, so no time stops it" };
+    await press("Start the relay");
+    expect(screen.getAllByRole("alert").map((one) => one.textContent)).toContain("Nodes in other places keep the relay on, so no time stops it. You can start it until you turn it off.");
+    expect(screen.queryByText("8 hours")).toBeNull();
+    expect(screen.queryByText(/Turns off by itself/)).toBeNull();
+    await press("Start the relay");
+    expect(sent).toEqual([{ act: "on", seconds: 28800 }, { act: "on", always: true }]);
+    cleanup();
+    await open(body("on", { relay: { state: "on", until: null, nodes: true } }));
+    await press("Change how long");
+    expect(screen.queryByText("8 hours")).toBeNull();
+    expect(screen.getByText("Until I turn it off")).toBeTruthy();
   });
 
   it("names both reasons where the VPS says nothing, and how to name it", async () => {

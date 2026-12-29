@@ -81,6 +81,14 @@ class System:
         return Done(done.returncode, done.stdout, done.stderr)
 
 
+def out_of_sight(folder: Path) -> bool:
+    """Whether what is in `folder` cannot be seen without root. A folder that is not there yet hides nothing: that
+    is asked of the nearest one that is."""
+    while not os.path.lexists(folder) and folder != folder.parent:
+        folder = folder.parent
+    return not os.access(folder, os.X_OK)
+
+
 def require_root(system: System) -> None:
     if not system.is_root():
         raise RelayError("this changes the VPS (a service, a user, the web server) and needs "

@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import Any
 
 from mulebox.relay import paths
-from mulebox.relay.system import System
+from mulebox.relay.system import System, out_of_sight
 
 CERT_FIX = ("check that the name's DNS record points at this VPS and port 80 reaches it (with "
             "Cloudflare, DNS only while the first certificate is fetched); or give a certificate "
@@ -73,10 +73,11 @@ def state(system: System, name: str, cert_file: str | None, web: str | None) -> 
         return {"mode": "own", "problem": ""}
     if web == "caddy":
         return {"mode": "caddy", "problem": ""}
-    cert, _ = letsencrypt(name)
-    if system.layout.at(cert).exists():
-        return {"mode": "certbot", "fetch": False, **read(str(system.layout.at(cert))),
-                "problem": ""}
+    cert = system.layout.at(letsencrypt(name)[0])
+    if os.path.exists(cert):  # certbot's folders are root's alone: Path.exists may raise there
+        return {"mode": "certbot", "fetch": False, **read(str(cert)), "problem": ""}
+    if not system.is_root() and (out_of_sight(cert.parent) or cert.is_symlink()):
+        return {"mode": "certbot", "fetch": True, "unseen": True, "problem": ""}  # root looks, at install
     problem = "" if system.has("certbot") else "certbot is not installed (`sudo apt install certbot`)"
     return {"mode": "certbot", "fetch": True, "problem": problem}
 

@@ -240,3 +240,40 @@ def test_a_node_left_with_a_dead_relay_gets_its_new_one_from_home(far_world, mon
     assert [r["token"] for r in relay_files.held(far)] == ["t1", "t2"]
     assert (far / "relays.json").stat().st_mode & 0o777 == 0o600 and not (far / "new").exists()
     assert far_node.look("office").fingerprint == MADE["fingerprint"]
+
+
+def test_off_from_away_names_every_relay_that_may_still_be_open(world, capsys):
+    """Only the first VPS was named here: the second relay stays open, and that was said to be a success."""
+    assert main(["away", "status"]) == 0
+    remote_state.write(remote_state.folder() / relays.FILE, json.dumps(
+        {"vps": "vps-1", "relays": {TRAVEL: {"name": "travel"}}}))
+    world.away_from_home = True
+    capsys.readouterr()
+    assert main(["away", "off", "--json"]) == 1
+    said = capsys.readouterr()
+    error = json.loads(said.out)["error"]
+    assert "stop" in world.did("vps-1") and error["code"] == "remote.relay_switch"
+    assert "the relay travel: its VPS is not known here" in error["message"] and "home" not in error["message"]
+    assert "away off --relay travel --vps <its ssh name>" in error["fix"]
+    assert "nothing reaches" not in said.err and "keeps the node shut" not in said.err
+    assert main(["away", "off", "--relay", "travel", "--vps", "vps-2"]) == 0, "the command it names"
+    assert "stop" in world.did("vps-2") and "any other relay is as it was" in capsys.readouterr().err
+    world.dead = {"vps-2"}
+    assert main(["away", "off", "--json"]) == 1
+    error = json.loads(capsys.readouterr().out)["error"]
+    assert "the relay travel" in error["message"] and "it broke" in error["message"]
+    assert "`mulebox away off --relay travel`" in error["fix"]
+
+
+def test_a_relay_only_the_pairing_knows_is_not_forgotten_by_off(world):
+    remote_state.write(remote_state.folder() / relays.FILE, '{"vps": "vps-1"}')
+    paired(rows=told())
+    world.away_from_home = True
+    assert main(["away", "off"]) == 1
+
+
+def test_a_first_relay_that_does_not_start_leaves_the_others_open(world):
+    world.on[TRAVEL], world.dead = True, {"vps-1"}
+    assert main(["away", "on", "--for", "1h", "--code", "123456"]) == 1
+    assert world.asked[-1] == {"command": "away_off", "relay": "first"}
+    assert world.on == {"first": False, TRAVEL: True}

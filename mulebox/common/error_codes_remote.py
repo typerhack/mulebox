@@ -81,6 +81,9 @@ REMOTE = (
          "away`", "for your user: `sudo \"$(command -v mulebox)\" relay install` again on the VPS "
          "writes the rule that lets `mulebox away` switch it with no password; `mulebox relay "
          "check <name> --vps <vps>` says what else is wrong"),
+    Code("remote.relay_held", REFUSED, "nodes in other places keep the relay on, so it cannot be started for a "
+         "time", "start it until it is turned off, or for your user, at home: `mulebox remote nodes off` first, "
+         "which cuts those nodes off"),
     Code("remote.vps_unknown", USAGE,
          "`mulebox away` does not know the VPS of the relay",
          "ask your user which ssh name the relay's VPS has, and give it once: `mulebox away on "

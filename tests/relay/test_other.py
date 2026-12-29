@@ -65,3 +65,15 @@ def test_the_check_asks_nothing_of_a_web_server_it_does_not_know(traefik):
     run(traefik, name=NAME, web="other")
     names = [result.check for result in check_here.here(traefik)]
     assert "site" not in names and "web-server" not in names and "relay" in names
+
+
+@pytest.mark.parametrize("change", [{"port": 9000}, {"name": "r.example.com"}])
+def test_the_digest_of_a_first_install_covers_the_port_and_the_name(traefik, change):
+    """With no site of mulebox's own, they are only in files whose folder the install itself makes."""
+    traefik.dns["r.example.com"] = traefik.dns[NAME]
+    given = {"name": NAME, "web": "other", "port": 8479}
+    shown = plan(traefik, **given)
+    with pytest.raises(RelayError) as refused:
+        run(traefik, expect=shown.digest, **{**given, **change})
+    assert refused.value.error_code == "relay.plan_changed"
+    run(traefik, expect=shown.digest, **given)

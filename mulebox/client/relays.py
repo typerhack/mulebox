@@ -79,6 +79,13 @@ def known() -> dict[str, str]:
     return {i: name for i, name in found.items() if name}
 
 
+def every() -> list[str]:
+    """The ids of all relays this machine knows of, the first first, those whose VPS nobody named here too: what
+    `mulebox away off` must find shut when the node does not answer."""
+    held = [str(r.get("id") or FIRST) for r in relay_files.held(_folder())]
+    return sorted(dict.fromkeys([*known(), *names(), *held]), key=lambda i: i != FIRST) or [FIRST]
+
+
 def names() -> dict[str, str]:
     """The name of each relay as last heard: for a node that does not answer now."""
     kept = {i: str(r["name"]) for i, r in _others(_read()).items() if _name(r.get("name"))}

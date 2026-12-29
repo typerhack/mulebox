@@ -65,7 +65,7 @@ class Plan:
     warnings: list[str] = field(default_factory=list)
     owner_does: str = ""             # what mulebox leaves to the owner (other.py)
     # What a `maybe` step would put there, as the digest leaves the step itself out: the sudo rule's
-    # text, the certificate's name. The same with root and without, whatever is there now.
+    # text, the certificate's name, certbot's line and its site on port 80. The same with root and without, whatever is there now.
     covers: list[str] = field(default_factory=list)
 
     def refuse(self, code: str, message: str, fix: str = "") -> None:

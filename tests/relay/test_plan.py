@@ -2,6 +2,7 @@
 
 import json
 import os
+import shutil
 from pathlib import Path
 
 import pytest
@@ -220,3 +221,38 @@ def test_the_digest_covers_the_sudo_rule_and_the_certificates_name(vps, pem, mon
     assert changed.digest != shown and any("NOPASSWD: ALL\n" in one for one in changed.covers)
     with pytest.raises(RelayError):
         run(vps, expect=shown, **given)
+
+
+@pytest.mark.parametrize("case", ["again", "new site", "no certificate"])
+def test_a_certificate_of_certbots_that_only_root_sees_leaves_the_digest_as_it_is(vps, monkeypatch, case):
+    live = vps.layout.at(paths.LETSENCRYPT)
+    if case == "no certificate":
+        live.mkdir(parents=True)  # of another site
+    else:
+        run(vps, name=NAME)
+    if case == "new site":
+        vps.layout.at(paths.NGINX_AVAILABLE).unlink()
+    vps.root_user = False
+    live.chmod(0o000)
+    try:
+        shown = plan(vps, name=NAME)
+    finally:
+        live.chmod(0o755)
+        vps.root_user = True
+    fetch = [s for s in shown.steps if s.argv[:1] == ("certbot",)]
+    assert len(fetch) == 1 and fetch[0].maybe and "only if root finds" in fetch[0].why
+    asked = len(vps.commands("certbot"))
+    with pytest.raises(RelayError):
+        run(vps, expect=shown.digest, name=NAME, email="alice@example.com")  # another certbot line than was read
+    run(vps, expect=shown.digest, name=NAME)
+    assert len(vps.commands("certbot")) - asked == (case == "no certificate")
+    assert plan(vps, name=NAME).steps == []
+
+
+def test_a_certificate_that_is_gone_is_fetched_and_the_site_is_whole_again(vps):
+    run(vps, name=NAME)
+    site = vps.layout.at(paths.NGINX_AVAILABLE)
+    whole = site.read_text()
+    shutil.rmtree(vps.layout.at(f"{paths.LETSENCRYPT}/{NAME}"))
+    run(vps, name=NAME)
+    assert site.read_text() == whole and "ssl_certificate" in whole

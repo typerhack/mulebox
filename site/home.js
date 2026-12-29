@@ -204,7 +204,8 @@ export const home = `<!doctype html>
         for as long as you turn it on or until you turn it off. Jobs from away run in containers cut off
         from your home network.</p>
         <p>A job you haven’t allowed from away becomes one question with a link. Answer it with an
-        authenticator code and the job starts. When the relay is off, your dev machine can start it.</p>
+        authenticator code and the job starts, if its command is still waiting. After ten minutes, or with
+        <code>--detach</code>, send it again. When the relay is off, your dev machine can start it.</p>
       </div></div>
     <div><h3>You stay in control</h3>
       <div>

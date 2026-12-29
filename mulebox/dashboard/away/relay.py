@@ -11,6 +11,8 @@ it works while the relay is off and the node out of reach, which is when it is n
   again before ssh gets it. A page that could name it could have ssh dial anywhere.
 - Starting asks no code, as there is nobody to check one while the relay is off, and the relay alone opens
   nothing. At home the lock can be opened with it, which takes the owner's code, checked by the gateway.
+- A start for a time is refused while nodes in other places keep the relay on (`remote.relay_held`), as no time
+  stops it then; the page offers the start with no end.
 - With several relays (M36.4) each act takes "relay", an id: the VPS behind it is looked up here. `GET` then has
   `relays`, one row each, those this machine uses first; the rest of the answer is of its own relay.
 - One act at a time, each a line in the server's log, a code in none.
@@ -101,7 +103,7 @@ class Relay:
                                 relay=_id(relay), shown=shown)
             return {"on": True, "until": done["until"], "connected": done["connected"]}
         until = None if seconds is None else int(time.time()) + seconds
-        relay_switch.start(target, until)
+        relay_switch.start(target, until, must_end=True)
         return {"on": True, "until": until, "connected": None}
 
     def shut_lock(self, relay: str | None = None) -> None:

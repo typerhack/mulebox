@@ -1222,7 +1222,8 @@ other places are let in. Each switch is in the dashboard's settings history.
 `on` and `status` reach the node over your own ssh, so they work at home only. From away, `away
 off` still stops the relay, which ends every remote session at once, and passes (exit 0, `"gateway":
 "not reached"` in `--json`): it says the node's lock could not be reached, and that it ends at its time or
-with `away off` at home. To start the relay from away, `mulebox dashboard open --relay`. The gateway's lock alone, on the node:
+with `away off` at home. A relay it could not stop then, or whose VPS this machine was not told, is an error
+(`remote.relay_switch`) that names it and the command that stops it. To start the relay from away, `mulebox dashboard open --relay`. The gateway's lock alone, on the node:
 
 ```
 mulebox remote-gateway away on --for 12h   # 12h if left out, 7 days at most; --always until turned off

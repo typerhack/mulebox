@@ -11,7 +11,7 @@ from mulebox.relay import certs, command_link, decoy, docker, docker_plan, nginx
     sudo_rule, unit, webserver
 from mulebox.relay.plan import Plan, Step
 from mulebox.relay.site import Site
-from mulebox.relay.system import System, has_user
+from mulebox.relay.system import System, has_user, out_of_sight
 
 
 @dataclass(frozen=True)
@@ -65,18 +65,12 @@ def build(want: Want, system: System, found: dict, version: str) -> Plan:
                 acme=want.web == webserver.NGINX and found["certificate"]["mode"] == "certbot")
     if want.web == webserver.NGINX and want.ranges:
         files.write(paths.CLOUDFLARE, nginx.cdn_include(want.ranges), 0o644, web=True)
-    if fetch:
-        files.folder(paths.ACME, 0o755)
-        _site(files, web, replace(site, secure=False), None, None)
-        _check(plan, web, force=True)
-        plan.steps.append(Step("command", argv=tuple(certs.certbot_argv(want.name, want.email)),
-                               undo=("certbot", "delete", "--cert-name", want.name,
-                                     "--non-interactive"),
-                               why="Let's Encrypt's certificate, through port 80"))
+    if site.acme:
+        _fetch(plan, files, web, replace(site, secure=False), want, found["certificate"] if fetch else None)
     if want.web == webserver.OTHER:
         plan.owner_does = other.rules(site, want.cdn == "cloudflare")
     else:
-        _site(files, web, site, cert, key)
+        _site(files, web, site, cert, key, again=fetch)
         _check(plan, web)
     record = {"comment": f"{paths.HEADER}.", "version": version, "name": want.name,
               "web": want.web, "cdn": want.cdn, "port": want.port, "sslip": want.sslip,
@@ -199,8 +193,33 @@ def _certificate(want: Want, found: dict, files: "_Files") -> tuple[str | None, 
     return cert, key, bool(found["certificate"].get("fetch"))
 
 
-def _site(files: "_Files", web: webserver.Web, site: Site, cert, key) -> None:
-    files.write(web.site_file, web.render(site, cert, key), 0o644, web=True)
+def _fetch(plan: Plan, files: "_Files", web: webserver.Web, plain: Site, want: Want, state: dict | None) -> None:
+    """The first certificate from Let's Encrypt, through port 80 (`state`: what certs.py found; None: it is there).
+    Only root sees whether one is there already, so these steps are `maybe` for root too, and the digest always
+    covers what they would run and write."""
+    argv = tuple(certs.certbot_argv(want.name, want.email))
+    plan.covers.append(f"without a certificate for {want.name}: {' '.join(argv)}\n{web.render(plain, None, None)}")
+    if state is None:
+        return
+    before = len(plan.steps)
+    files.folder(paths.ACME, 0o755)
+    _site(files, web, plain, None, None)
+    _check(plan, web, force=True)
+    plan.steps.append(Step("command", argv=argv,
+                           undo=("certbot", "delete", "--cert-name", want.name, "--non-interactive"),
+                           why="Let's Encrypt's certificate, through port 80"))
+    for step in plan.steps[before:]:
+        step.maybe = True
+        if state.get("unseen"):
+            step.why = "; ".join(filter(None, (step.why, "only if root finds no certificate there yet")))
+
+
+def _site(files: "_Files", web: webserver.Web, site: Site, cert, key, again: bool = False) -> None:
+    """`again`: a step before this one writes the file too, so it is written also where it is right now."""
+    text = web.render(site, cert, key)
+    if not files.write(web.site_file, text, 0o644, web=True) and again:
+        files.plan.steps.append(Step("write", web.site_file, text, 0o644, web=True, maybe=True,
+                                     why="after the certificate is fetched"))
     if web.link:
         files.link(web.link, web.site_file)
     if web.import_into:
@@ -211,7 +230,7 @@ def _check(plan: Plan, web: webserver.Web, force: bool = False) -> None:
     """Check and reload, when a step since the last reload changed the web server's files."""
     since = []
     for step in reversed(plan.steps):
-        if step.kind == "reload":
+        if step.kind == "reload" and not step.maybe:
             break
         since.append(step)
     sure = force or any(s.web and not s.maybe for s in since)
@@ -259,7 +278,7 @@ class _Files:
         if not record:
             self.ours.append(path)
         here = self.system.layout.at(path)
-        if not os.access(here.parent, os.X_OK) or (here.exists() and not os.access(here, os.R_OK)):
+        if out_of_sight(here.parent) or (here.exists() and not os.access(here, os.R_OK)):
             self.plan.steps.append(Step("write", path, text, mode, group=group, web=web,
                                         maybe=True, why="not readable without root: written "
                                         "only if it differs"))

@@ -22,6 +22,8 @@ name is this machine's own, and off without one is all of them.
 
 from __future__ import annotations
 
+import contextlib
+import shlex
 import time
 from collections.abc import Callable
 from typing import Any
@@ -66,6 +68,8 @@ def turn_on(config: ClientConfig, target: str, seconds: int | None, code: str | 
             "command": "away_on", **of, **which, **({"seconds": seconds} if seconds else {})}
         reply = remote_pair.with_code(config, request, "always connected" if always else "away mode",
                                       code, read_code, say)
+        if reply.get("relay_id"):  # the one it opened, so a start that fails shuts that one alone
+            of = {"relay": str(reply["relay_id"])}
         if not always:
             until = int(reply["until"])
         say("the gateway's lock is on " + ("until you turn it off" if always
@@ -75,13 +79,15 @@ def turn_on(config: ClientConfig, target: str, seconds: int | None, code: str | 
         if reply.get("was_always"):
             say("the node was always connected: that ends at the same time")
     try:
-        relay_switch.start(target, until, run)
+        held = relay_switch.start(target, until, run)
     except RemoteError:
         if opened:
             _shut_again(config, say, of)
         raise
-    say(f"the relay on {target} is on, " + ("and stops by itself at the same time" if until else
-                                            "and comes back when the VPS restarts"))
+    say(f"the relay on {target} is on, " + (
+        "and comes back when the VPS restarts" if not until else
+        "and runs on after that, as nodes in other places keep it on" if held else
+        "and stops by itself at the same time"))
     return {"away": True, "always": always, "until": until, "relay": "on", "vps": target,
             "connected": connected(config, relay=relay)}
 
@@ -117,14 +123,16 @@ def _shut_again(config: ClientConfig, say: Say, of: dict[str, str]) -> None:
 def turn_off(config: ClientConfig, target: str | None, say: Say,
              run: Run | None = None, relay: str | None = None) -> dict[str, Any]:
     """Both locks off, of `relay` or of every relay there is; each is tried even when another fails, an ssh
-    that does not reach the node included. From away the node's ssh is out of reach: with the relay off, nothing
-    reaches the node from outside, so that is a success, with a word on the gateway's lock (the user's
-    choice, 2026-12-08)."""
+    that does not reach the node included. From away the node's ssh is out of reach: with every relay known here
+    off, nothing reaches the node through them, so that is a success, with a word on the gateway's lock (the
+    user's choice, 2026-12-08). One that could not be stopped then is an error that names it (`_left_open`)."""
     failed: list[MuleboxError] = []
     gateway = "off"
     try:
-        remote_pair.ask(config, {"command": "away_off", **({"relay": relay} if relay else {})})
+        said = remote_pair.ask(config, {"command": "away_off", **({"relay": relay} if relay else {})})
         say("the gateway's lock is off: it holds no connection to the relay")
+        with contextlib.suppress(OSError):  # a full disk here never keeps a relay from being stopped
+            relays.heard(relays.rows(said))
     except (ssh.SSHUnavailable, ssh.RemoteTimeout) as exc:
         gateway = "not reached"
         failed.append(exc)
@@ -132,25 +140,48 @@ def turn_off(config: ClientConfig, target: str | None, say: Say,
         gateway = "not switched"
         failed.append(exc)
     nodes = gateway == "off" and far_nodes_on(config)
-    others = [] if relay else [(i, vps_) for i, vps_ in relays.known().items() if vps_ != target]
-    keep = _held_by_nodes(config) if nodes and (others or relay) else set()
-    called = relays.names()
-    switched = []
-    for one, where in ([(relay or relays.FIRST, target)] if target or not others else []) + others:
-        state = _stop(one, where, say, run, nodes and one in (keep or {one}), failed)
-        switched.append({"id": one, "name": called.get(one), "vps": where, "relay": state})
-    states = {row["relay"] for row in switched}
-    away_from_home = (states == {"off"} and len(failed) == 1
-                      and isinstance(failed[0], (ssh.SSHUnavailable, ssh.RemoteTimeout)))
-    if away_from_home:
+    asked = relay or relays.FIRST
+    there = [asked] if relay else relays.every()
+    if target and asked not in there:
+        there = [asked, *there]
+    known, called = {**relays.known(), asked: target}, relays.names()
+    keep = _held_by_nodes(config) if nodes and (len(there) > 1 or relay) else set()
+    switched, left = [], []
+    for one in there:
+        where, name = known.get(one), called.get(one)
+        state, why = _stop(name if len(there) > 1 else None, where, say, run, nodes and one in (keep or {one}),
+                           gateway == "off", failed)
+        switched.append({"id": one, "name": name, "vps": where, "relay": state})
+        if state != "off":
+            left.append((switched[-1], why))
+    if gateway != "off" and left:
+        raise _left_open(failed[0], left, relay is not None or len(there) > 1) from failed[0]
+    if gateway == "not reached" and len(failed) == 1:
+        through = (f"through the relay {called.get(relay) or relay}; any other relay is as it was" if relay else
+                   "through any relay this machine knows" if len(there) > 1 else "through the relay")
         say("the node's own lock was not reached (away from home, its ssh is out of reach); "
-            "with the relay off nothing reaches the node from outside, and the lock ends by "
+            f"nothing reaches the node from outside {through}. The lock ends by "
             "itself at its time (never, when always connected), or with `mulebox away off` at home; nodes in other places, if you "
             "let them in, are cut off too, until `mulebox remote nodes on` at home")
     elif failed:
         raise failed[0]
     return {"away": False, "relay": switched[0]["relay"], "gateway": gateway, "vps": switched[0]["vps"],
             "nodes": nodes, **({"relays": switched} if len(switched) > 1 or relay else {})}
+
+
+def _left_open(gateway: MuleboxError, left: list[tuple[dict[str, Any], str]], several: bool) -> RemoteError:
+    """The node's lock was not shut and neither were these relays: each named, with what shuts it."""
+    def name(row: dict[str, Any]) -> str:
+        return str(row["name"] or row["id"])
+
+    failed = error(f"the node's lock was not shut ({gateway}), so machines you paired may still come in through "
+                   + "; ".join(f"the relay {name(row)}: {why}" if several else f"the relay: {why}"
+                               for row, why in left), "remote.relay_switch")
+    commands = ["`mulebox away off" + (f" --relay {shlex.quote(name(row))}" if several and row["name"] else "")
+                + ("`" if row["vps"] else " --vps <its ssh name>`") for row, _ in left]
+    failed.fix = (f"stop {'each' if len(left) > 1 else 'it'}: {', '.join(commands)}, or your user runs `sudo mulebox "
+                  "relay off` on its VPS; at home `mulebox away off` shuts the node's lock for all of them")
+    return failed
 
 
 def _held_by_nodes(config: ClientConfig) -> set[str]:
@@ -162,25 +193,28 @@ def _held_by_nodes(config: ClientConfig) -> set[str]:
     return {str(r["id"]) for r in relays.using(found, "node")}
 
 
-def _stop(relay: str, target: str | None, say: Say, run: Run | None, nodes: bool,
-          failed: list[MuleboxError]) -> str:
-    """One relay on its VPS, once the gateway was asked: `on`, `off`, `unknown` or `not known`."""
+def _stop(name: str | None, target: str | None, say: Say, run: Run | None, nodes: bool, shut: bool,
+          failed: list[MuleboxError]) -> tuple[str, str]:
+    """One relay on its VPS, once the gateway was asked (`shut`: its lock is off): `on`, `off`, `unknown` or
+    `not known`, and why it is not off."""
+    called = f"the relay {name}" if name else "the relay"
     if nodes:
         said = relay_state(target, run) if target else "not known"
-        say("the relay keeps running for your nodes in other places; it lets in no dev machine "
+        say(f"{called} keeps running for your nodes in other places; it lets in no dev machine "
             "now (`mulebox remote nodes off` ends that too)")
-        return said
+        return said, "nodes in other places use it"
     if not target:
-        say("the VPS is not known here (`--vps <ssh name>` once), so only the gateway was "
-            "switched; it alone keeps the node shut")
-        return "not known"
+        if shut:
+            say(f"the VPS of {called} is not known here (`--vps <ssh name>` once), so only the gateway was "
+                "switched; it alone keeps the node shut")
+        return "not known", "its VPS is not known here"
     try:
         relay_switch.stop(target, run)
     except MuleboxError as exc:
         failed.append(exc)
-        return "not known"
+        return "not known", str(exc)
     say(f"the relay on {target} is off")
-    return "off"
+    return "off", ""
 
 
 def status(config: ClientConfig, target: str | None,

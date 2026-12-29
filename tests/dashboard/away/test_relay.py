@@ -283,3 +283,19 @@ def test_a_code_goes_by_the_way_that_was_looked_at_though_the_machine_comes_home
     with pytest.raises(MuleboxError):
         way.call_away("another")
     assert len(sent) == 1
+
+
+def test_a_time_that_nodes_in_other_places_would_outlast_is_refused(page, world):
+    """A relay that is off tells of them only once it runs: it is put back off."""
+    away.vps("vps-1")
+    world.status = {"until": None, "nodes": True}
+
+    async def scene(client):
+        for was in (False, True):
+            world.on = was
+            refused = await act(client, {"act": "on", "seconds": 10800})
+            assert refused.status == 409 and (await refused.json())["error"] == "remote.relay_held"
+            assert world.on is was
+        assert (await act(client, {"act": "on", "always": True})).status == 200
+    page(scene)
+    assert sum(line.endswith("until") for line, _ in world.ran) == 2, "running, nothing was changed"

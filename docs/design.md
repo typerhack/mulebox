@@ -4813,7 +4813,8 @@ up or tells the user how. It inspects the VPS (system, nginx and Caddy, their co
 listens on 80 and 443, another site serving the name, where the name points in DNS, the
 certificate, an earlier install) and lists every change with the full text of every file, and
 what stops it, each with a code and fix. `install` makes the same plan again and does exactly
-that (`--expect <digest>` refuses a plan that changed), changing only what differs, so a second
+that (`--expect <digest>` refuses a plan that changed; what only root can tell is needed is `maybe` and left out of the digest,
+and what it would write or run is in `Plan.covers`, the same for root and the owner), changing only what differs, so a second
 run changes nothing; a failed step puts back every change in reverse order and checks (and, if it
 had reloaded, reloads) the web server again. Every file it writes says so on its first line, and
 install and uninstall touch a file of theirs only while that line is there. Both web servers'
@@ -5588,7 +5589,8 @@ home (client/far_switch.py), the gateway's lock and the relay together, as away 
   enable|disable` of that one service are new in the rule, so the owner runs `relay install` again.
 - The two switches never undo each other: `away off` leaves the relay running while nodes are let
   in, `nodes off` while away mode is on. `away off` from away, where the node is out of reach,
-  still stops the relay, as it is then the only lock at hand; it says the nodes are cut off too.
+  still stops the relay, as it is then the only lock at hand; it says the nodes are cut off too. With several relays it stops
+  each this machine knows, by a VPS, a name or its own pairing, and fails naming every one it could not stop.
 - On takes the code first, so a wrong one changes nothing on the VPS; a relay too old for it turns
   the gateway's switch off again, unless it was on before.
 - Each switch goes into the settings history (`far_nodes`), beside away mode's.
@@ -5793,7 +5795,7 @@ After a security review (2026-12-29):
 
 | Said by | Until | Back when the VPS restarts |
 | --- | --- | --- |
-| Start for a time, 5 minutes to 7 days: the page, `away on --for`, `relay on --for` | that time | as it was with the `nodes` mark, else no |
+| Start for a time, 5 minutes to 7 days: the page, `away on --for`, `relay on --for` | that time; with the `nodes` mark the page and `relay on --for` refuse it (the page puts a relay that was off back off, as it reads the mark only once the relay runs), and `away on --for` ends the node's lock alone and says so | as it was with the `nodes` mark, else no |
 | Start until turned off: the page, `away on --always`, `relay on` | none (`no end`, a new word on the `until` command) | yes; after `relay on` alone no, as today |
 | Stop: the page, `away off` (at home it leaves the relay on for nodes in other places, as today), `relay off` | - | no |
 | `remote nodes on` | left | yes; while its mark is there no time stops the relay, as today, and the page says so |

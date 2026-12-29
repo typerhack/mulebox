@@ -46,7 +46,7 @@ def register(sub: argparse._SubParsersAction) -> None:
     json_end.add(on)
     on.set_defaults(func=guarded(_on, kinds=remote_pair.KINDS))
     off = actions.add_parser("off", help="off now, both locks (no code)")
-    off.add_argument("--vps", help=argparse.SUPPRESS)
+    off.add_argument("--vps", help="the ssh name of the relay's VPS (kept for next time)")
     off.add_argument("--relay", metavar="NAME", help="with several relays: that one alone, not all")
     off.add_argument("--json", action="store_true")
     off.set_defaults(func=guarded(_off, kinds=remote_pair.KINDS))

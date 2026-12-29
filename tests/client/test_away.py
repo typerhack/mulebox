@@ -223,3 +223,23 @@ def test_off_with_the_node_and_the_vps_out_of_reach_fails(world, monkeypatch):
 
     monkeypatch.setattr(ssh, "run_remote", all_down)
     assert main(["away", "off"]) != 0
+
+
+@pytest.mark.parametrize("said, code", [(b"enabled\n", 1), (b"", 1), (b"disabled\n", 0)])
+def test_a_relay_that_may_come_back_with_the_vps_is_not_off(world, capsys, said, code):
+    """A sudo rule from before `disable` passes only where systemd says that it stays off."""
+    away.vps("vps-1")
+    world.gateway = [{"ok": True, "away": False}]
+    world.vps = {act("disable")[0]: ssh.RemoteResult(1, b"", b"sudo: a password is required\n"),
+                 "systemctl is-enabled": ssh.RemoteResult(0, said, b"")}
+    assert main(["away", "off", "--json"]) == code
+    out = json.loads(capsys.readouterr().out)
+    if code:
+        assert "may start again when the VPS restarts" in out["error"]["message"]
+        assert "relay install" in out["error"]["fix"]
+
+
+def test_a_time_beside_nodes_in_other_places_says_the_relay_runs_on(world, capsys):
+    world.gateway, world.relay = [on_reply(), connected()], {"until": None, "nodes": True}
+    assert main(["away", "on", "--for", "2h", "--code", "123456", "--vps", "vps-1"]) == 0
+    assert "runs on after that" in capsys.readouterr().err

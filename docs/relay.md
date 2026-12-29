@@ -123,7 +123,10 @@ sudo "$(command -v mulebox)" relay install --expect <digest> --name m.example.co
 ```
 
 install makes the same plan again and carries it out step by step. With `--expect` it refuses
-(`relay.plan_changed`) when the VPS changed since the plan was shown. It refuses before any change
+(`relay.plan_changed`) when the VPS changed since the plan was shown. Some steps only root can tell are needed (the sudo
+rule, a certificate and its key, Docker's image, a first certificate from Let's Encrypt): the plan shows them, and they do not
+change the digest by being needed or not. The sudo rule's text, a given certificate's file name, and certbot's command with the site it needs
+on port 80 are always in the digest. It refuses before any change
 on any refusal of the plan, and when the web server's own check (`nginx -t`, or `caddy validate`)
 already fails. If a step fails, every change made is put back in reverse order, the web server's
 configuration is checked again and, if it had been reloaded, reloaded, so it is left as it was;
@@ -261,7 +264,7 @@ home add <home> --replace` gives a new one, which cuts the node off until it is 
 - `relay on` here runs it until it is switched off, or to the end of its `--for`. It lets a dev machine in only
   while the node's own lock is open too.
 - While [nodes in other places](install.md#a-node-in-another-place) use it (`mulebox remote nodes on`), no end time
-  stops it: `--for` is refused and `mulebox away off` leaves it running. `relay off` here stops it for
+  stops it: `--for` is refused, here and on the dev machine's page, and `mulebox away off` leaves it running. `relay off` here stops it for
   all, also at the next start of the VPS.
 
 **What makes the switch work.** Install writes `/etc/sudoers.d/mulebox-relay` for the user who ran sudo (or

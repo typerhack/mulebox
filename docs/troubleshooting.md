@@ -789,11 +789,12 @@ When it ends with `context deadline exceeded` after 5 minutes, the scanner gave 
 ### `[relay.plan_changed]` on a second `relay install --expect`
 - **What you see**: on a relay already installed, `mulebox relay plan` then `sudo ... relay install
   --expect <digest>` with the plan's own digest refuses: the VPS changed since the plan was made.
-- **Why**: before 1.95.5 the plan, made without root, could not read the sudo rule and counted the
-  check that follows it in its digest; root's install, which reads the rule, had no such step.
-- **Confirm**: `mulebox --version` on the VPS is older than 1.95.5, and the install with no `--expect`
-  says "nothing to change".
-- **Fix**: upgrade mulebox on the VPS (`uv tool install --force mulebox==<version>`), or run the
+- **Why**: the plan, made without root, counted in its digest what only root can see is there already: before
+  1.95.5 the check of the sudo rule, and up to 1.221.2 a certificate from Let's Encrypt, whose folder only root opens,
+  so the plan fetched it again. Or the VPS did change.
+- **Confirm**: `mulebox --version` on the VPS is one of these, and the install with no `--expect` says "nothing to change" or
+  fetches no certificate.
+- **Fix**: upgrade mulebox on the VPS (`uv tool install --force mulebox==<version>`) and plan again, or run the
   install without `--expect`, as the upgrade steps in docs/relay.md do.
 - **Who**: the owner, on the VPS.
 
@@ -1029,6 +1030,23 @@ Fix (the owner): upgrade the node (`mulebox setup <host>`).
 - **Why**: the relay's VPS has no sudo rule for `mulebox away` (a relay installed before 1.79.0).
 - **Fix**: on the VPS, `relay install` again adds it, with the options of the first time
   ([relay.md](relay.md#upgrading-the-relay-the-user)); the gateway's lock was turned off again.
+- **Who**: the user.
+
+### `mulebox away off` fails with `[remote.relay_switch]`
+- **What you see**: "the node's lock was not shut", and the relays that may still let paired machines in; or "the relay
+  is stopped now but may start again when the VPS restarts".
+- **Why**: away from home the node's lock is out of reach, so every relay must be stopped, and one was not: its VPS was not
+  named on this machine, or did not answer. The second: the VPS's sudo rule is too old to keep the relay from starting with it.
+- **Confirm**: `mulebox relay status` on that VPS.
+- **Fix**: the command in the error, with the VPS's ssh name, or `sudo mulebox relay off` on that VPS; at home `mulebox away
+  off` shuts the node's lock for all relays. For the second, `relay install` again there
+  ([relay.md](relay.md#upgrading-the-relay-the-user)).
+- **Who**: you, where this machine reaches the VPS; else the user.
+
+### A start for a time is refused with `[remote.relay_held]`
+- **Why**: nodes in other places are let in, and while they are no time stops the relay.
+- **Fix**: start it until it is turned off, which that page then offers. For a relay that ends by itself, `mulebox remote nodes off`
+  first, at home, which cuts those nodes off.
 - **Who**: the user.
 
 ### `mulebox remote nodes on` fails with `[remote.relay_switch]`

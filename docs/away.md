@@ -69,8 +69,8 @@ two ways:
 
 - **A question with a link.** A job you have not allowed is not just refused. The agent gives you one
   question and a command, `mulebox dashboard open --ask <id>`. It opens a page with that question alone.
-  Type a code and press **Allow**, and the job that waited starts by itself. It waits 10 minutes. The
-  question stands for 7 days, and **Not now** refuses the same for 7 days. `mulebox remote ask` asks
+  Type a code and press **Allow**, and the job that waited starts by itself. It waits 10 minutes; after that, or with
+  `--detach`, send it again once you allowed it. The question stands for 7 days, and **Not now** refuses the same for 7 days. `mulebox remote ask` asks
   before a job is sent.
 - **The Remote access page** of the dashboard you opened away.
 
@@ -114,7 +114,8 @@ VPS. Each has its place:
 | `sudo mulebox relay on` and `off`, on the VPS | the relay | none |
 
 Turning off never asks a code. When in doubt, `mulebox away off`: at home it shuts both, and away it
-stops the relay, which ends every remote session at once.
+stops every relay this machine knows, which ends every remote session at once. A relay it could not stop then, such as one
+whose VPS this machine was not told, is an error that names it and what stops it.
 
 ![The relay's switch on a dev machine: the relay is off, with how long to run it and Start the relay](images/relay-switch-dark.png)
 
@@ -134,7 +135,8 @@ stops the relay, which ends every remote session at once.
   it was and the page says which step failed.
 
 Nodes [in other places](install.md#a-node-in-another-place) use the relay too. While you let them in,
-`mulebox away off` at home shuts your dev machines out and leaves the relay running for them.
+`mulebox away off` at home shuts your dev machines out and leaves the relay running for them. No time stops
+the relay then, so the relay's switch refuses a start for a time and offers "Until I turn it off".
 
 **A pairing ends** after 30 days unused, or 90 in all. Two weeks before the 90 days, the dev machine
 says so with its commands, and the node's dashboard has a notice. Pair again at home, with

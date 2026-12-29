@@ -15,7 +15,6 @@ never this module's: away.py keeps its ssh name, given in a terminal.
 
 from __future__ import annotations
 
-import contextlib
 import json
 import time
 from collections.abc import Callable
@@ -32,6 +31,7 @@ RELAY_STATE = paths.STATE
 SSH_TIMEOUT_S = 30
 MARK_WAIT_S = 3  # the relay writes its status as it starts
 LOOK = f"systemctl is-active {SERVICE}; cat {paths.STATUS} 2>/dev/null"
+STAYS_OFF = ("disabled", "static", "masked", "linked", "indirect", "not-found")  # systemctl is-enabled
 Run = Callable[..., ssh.RemoteResult]
 RULE_FIX = ("on the VPS, the owner runs `sudo \"$(command -v mulebox)\" relay install` again "
             "(mulebox 1.79.0 or later), which adds the rule that lets `mulebox away` switch the "
@@ -91,8 +91,13 @@ def relay_state(target: str, run: Run | None = None) -> str:
     return "on" if done.stdout.decode(errors="replace").strip() == "active" else "off"
 
 
-def start(target: str, until: int | None, run: Run | None = None) -> None:
-    """Starts the relay until `until`, or until it is stopped when None."""
+def start(target: str, until: int | None, run: Run | None = None, must_end: bool = False) -> bool:
+    """Starts the relay until `until`, or until it is stopped when None. Whether nodes in other places keep it on,
+    so that no time stops it; with `must_end` that is refused, and the relay left as it was, as `mulebox relay
+    on --for` does on the VPS (relay/state.py). One that is off says so only once it runs."""
+    before = look(target, run) if must_end and until is not None else None
+    if before and before["nodes"]:
+        raise _held()
     try:
         tell(target, "no end" if until is None else str(until), run)
     except RemoteError as exc:
@@ -100,11 +105,23 @@ def start(target: str, until: int | None, run: Run | None = None) -> None:
             exc.fix = OLD_RELAY_FIX
         raise
     service(target, "start", run)
-    back = True if until is None else _for_nodes(target, run)
-    if back:
+    nodes = until is not None and _for_nodes(target, run)
+    if nodes and before:
+        if before["state"] == "off":
+            service(target, "stop", run)
+        raise _held()
+    if until is None or nodes:
         service(target, "enable", run)
-    elif back is False:  # an older relay does not say: left as it was, and its end stands
-        _not_back(target, run)
+    elif nodes is False:  # an older relay does not say: left as it was
+        try:
+            service(target, "disable", run)
+        except RemoteError:
+            pass  # its end stands, also after a restart of the VPS
+    return bool(nodes)
+
+
+def _held() -> RemoteError:
+    return error("nodes in other places keep the relay on, so no time stops it", "remote.relay_held")
 
 
 def stop(target: str, run: Run | None = None) -> None:
@@ -115,10 +132,21 @@ def stop(target: str, run: Run | None = None) -> None:
 
 
 def _not_back(target: str, run: Run | None) -> None:
-    """Not started when the VPS restarts. A sudo rule from before nodes in other places does not allow it, and
-    then nothing here ever enabled it either."""
-    with contextlib.suppress(RemoteError):
+    """Not started when the VPS restarts. A sudo rule from before nodes in other places does not allow that: then
+    systemd is asked, which needs no rule, and only a relay it says stays off passes."""
+    try:
         service(target, "disable", run)
+    except RemoteError as exc:
+        try:
+            said = _on_vps(target, ["systemctl", "is-enabled", SERVICE], run=run).stdout
+        except RemoteError:
+            said = b""
+        if said.decode(errors="replace").strip() in STAYS_OFF:
+            return
+        failed = error(f"the relay on {target} is stopped now but may start again when the VPS restarts: {exc}",
+                       "remote.relay_switch")
+        failed.fix = exc.fix
+        raise failed from exc
 
 
 def _for_nodes(target: str, run: Run | None) -> bool | None:
