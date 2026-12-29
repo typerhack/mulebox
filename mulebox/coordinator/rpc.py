@@ -19,6 +19,7 @@ import time
 from collections.abc import Callable
 from typing import Any, BinaryIO, TextIO
 
+from mulebox.common import dashboard_address
 from mulebox.common.ids import new_id
 from mulebox.common.log import get_logger
 from mulebox.common.protocol import Message, MessageType, ProtocolError, decode
@@ -54,7 +55,7 @@ def run_rpc(store: Store, staging: Staging, stdin: BinaryIO, stdout: BinaryIO,
             raise BadRequest("no request line on stdin")
         msg = decode(line)
         request_id = msg.request_id
-        principal.check(store, caller, msg)
+        principal.check(store, caller, msg, dashboard_address.at_node(dashboard))
         msg = principal.stamp(caller, msg)
         if msg.type is MessageType.WATCH:
             return watch(store, staging, msg, stdin, stdout, clock=clock, sleep=sleep,

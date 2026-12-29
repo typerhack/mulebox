@@ -95,11 +95,15 @@ fn serve(settings: Settings) -> Result<(), Error> {
         let status_file: Option<PathBuf> = settings.status_file.clone();
         let state = settings.state.clone();
         let hub = Hub::new(settings);
-        tokio::spawn(status::keep_writing(hub.clone(), status_file));
+        tokio::spawn(status::keep_writing(
+            hub.clone(),
+            status_file,
+            state.clone(),
+        ));
         let ends = async move {
             tokio::select! {
                 () = stopped() => {}
-                () = until::reached(state) => server::log("away mode's time ended"),
+                () = until::reached(state) => server::log("its time ended"),
             }
         };
         server::serve(listener, hub, ends).await;

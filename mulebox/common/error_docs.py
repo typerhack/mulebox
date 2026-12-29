@@ -9,8 +9,7 @@ is not what this writes, so a new code cannot ship without its entry.
 
 from __future__ import annotations
 
-import re
-
+from mulebox.common import error_codes
 from mulebox.common.error_codes import CODES, Code
 
 # The areas, by the code's first word, in the order the page gives them.
@@ -27,10 +26,6 @@ AREAS = {
     "runner": "GitHub runners", "github": "GitHub runners", "hook": "GitHub runners",
     "mulebox": "A fault in mulebox",
 }
-# A fix that names the user or the owner is theirs; one that names them after a first step is
-# the agent's first (run it again, `mulebox doctor`), then theirs.
-_USERS = re.compile(r"\b(your user|the user|the owner|a person)\b", re.I)
-_THEIRS = re.compile(r"(for the owner|for your user|ask your user|the user|a person)\b", re.I)
 
 HEAD = """# Error codes
 
@@ -38,7 +33,7 @@ Generated from `mulebox/common/error_codes.py` by `python -m mulebox.common.erro
 edit by hand. `mulebox guide <code>` explains one with no network, `mulebox contract --full` lists all.
 
 mulebox prints an error as `mulebox: error [<code>]: <what happened>`, then `mulebox: fix:
-<what to do>`; with `--json`, `{"error": {"code", "message", "fix", "exit"}}`. The fix it prints
+<what to do>`; with `--json`, `{"error": {"code", "message", "fix", "exit", "who"}}`. The fix it prints
 may be closer than the default below, so do that one first. **Who** says whether the fix is
 yours, the user's (tell them, with the code and the message), or yours first and then theirs if
 it does not help. An error with no code:
@@ -52,9 +47,7 @@ def area(code: Code) -> str:
 
 
 def who(code: Code) -> str:
-    if _THEIRS.match(code.fix):
-        return "the user"
-    return "you, then the user" if _USERS.search(code.fix) else "you"
+    return error_codes.who(code.fix)
 
 
 def _cell(text: str) -> str:

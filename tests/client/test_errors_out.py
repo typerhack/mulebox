@@ -1,6 +1,7 @@
 """Every error a command prints: its code, message and fix, and JSON with --json
 (common/error_report.py; design.md, Errors with a code and a fix)."""
 
+import argparse
 import json
 
 from mulebox import cli
@@ -37,6 +38,7 @@ def test_json_puts_the_error_on_stdout_too(fake, capsys):
     found = json.loads(out)["error"]
     assert found["code"] == "job.no_node" and found["exit"] == 4
     assert found["fix"] == error_codes.fix_for("job.no_node")
+    assert found["who"] == "you, then the user" and "ask" not in found
     assert "[job.no_node]" in err
 
 
@@ -46,6 +48,19 @@ def test_a_reply_with_its_own_code_and_fix_keeps_them():
     assert (exc.code, exc.error_code, exc.fix) == ("not_found", "job.not_found", "`mulebox queue`")
     unknown = refusal({"code": "conflict", "message": "m", "error_code": "made.up"})
     assert unknown.error_code == "request.conflict" and unknown.fix is None
+
+
+def test_what_the_owner_must_allow_reaches_the_json_and_an_older_node_says_nothing(capsys):
+    said = {"code": "bad_request", "message": "off", "error_code": "remote.compose_refused",
+            "fix": "ask your user", "ask": {"project": "example-app"}}
+
+    def handler(args):
+        raise refusal(said)
+    args = argparse.Namespace(json=True)
+    assert commands.guarded(handler)(args) == 4
+    found = json.loads(capsys.readouterr().out)["error"]
+    assert found["who"] == "the user" and found["ask"] == {"project": "example-app"}
+    assert refusal({**said, "ask": "junk"}).ask is None
 
 
 def test_a_raise_may_name_a_closer_fix(capsys):

@@ -36,9 +36,14 @@ class FakeVps(System):
     images: dict[str, str] = field(default_factory=dict)   # Docker's, name -> id
     volumes: set[str] = field(default_factory=set)
     docker_denied: bool = False  # Docker answers root only, and this is not root
+    called: str = "/home/alice/.local/bin/mulebox"
+    told: list[str] = field(default_factory=list)  # what commands were given on stdin
 
     def is_root(self) -> bool:
         return self.root_user
+
+    def called_as(self) -> str:
+        return self.called
 
     def kind(self) -> str:
         return self.system_kind
@@ -61,8 +66,10 @@ class FakeVps(System):
     def own_addresses(self) -> list[str]:
         return list(self.own)
 
-    def run(self, argv, *, user=None, changes=True) -> Done:
+    def run(self, argv, *, user=None, changes=True, stdin=None) -> Done:
         argv = tuple(argv)
+        if stdin is not None:
+            self.told.append(stdin)
         self.ran.append(argv + ((f"as:{user}",) if user else ()))
         for key, answer in self.answers.items():
             if " ".join(argv).startswith(key):

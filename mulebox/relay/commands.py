@@ -9,7 +9,7 @@ cloudflare-ips change the VPS and need root, the owner's yes.
                  --docker [--image REF]   the relay's image in Docker, not a program
     mulebox relay check [NAME] [--vps SSH_NAME] [--here] [--json]
     mulebox relay uninstall [--purge] [--json]
-    mulebox relay on | off                    start or stop it (never started at boot)
+    mulebox relay on [--for TIME] | off       start (for a time, else until off) or stop it
     mulebox relay status [--json]             installed, on, homes connected; no root needed
     mulebox relay home add NAME [--replace] | list [--json] | remove NAME
     mulebox relay cloudflare-ips [--from F]   Cloudflare's ranges fetched again
@@ -22,15 +22,18 @@ import argparse
 import json
 import os
 import sys
+import time
 
 from mulebox.client import guard
-from mulebox.common import error_codes, rust_bins, ssh
-from mulebox.relay import check, check_here, homes, install, paths, state, sudo_rule, \
+from mulebox.common import error_codes, rust_bins, ssh, units
+from mulebox.relay import check, check_here, command_link, homes, install, paths, state, sudo_rule, \
     uninstall, webserver
 from mulebox.relay.errors import RelayError
 from mulebox.relay.plan import describe
 from mulebox.relay.system import System
 from mulebox.version import get_version
+
+MOST_S = 7 * 86_400  # the longest end time the relay takes (crates/mulebox-relay, until.rs)
 
 
 def guarded(handler: guard.Handler) -> guard.Handler:
@@ -81,6 +84,9 @@ def register(sub: argparse._SubParsersAction) -> None:
     for word, text in (("on", "start the relay (as root)"), ("off", "stop the relay (as root): "
                                                             "all remote access ends")):
         p = acts.add_parser(word, help=text)
+        if word == "on":
+            p.add_argument("--for", dest="for_", metavar="TIME", help="how long, such as 30m, 3h or "
+                           "2d (at most 7d); left out: until switched off")
         p.add_argument("--json", action="store_true")
         p.set_defaults(func=guarded(_switch), on=word == "on")
     p = acts.add_parser("status", help="installed, on, and the homes connected now")
@@ -181,7 +187,7 @@ def _plan(args: argparse.Namespace) -> int:
     if plan.owner_does:
         print(f"\n{plan.owner_does}", end="")
     if plan.steps:
-        print(f"\nplan {plan.digest}: `sudo \"$(command -v mulebox)\" relay {plan.action}"
+        print(f"\nplan {plan.digest}: `{command_link.sudo(system.layout)} relay {plan.action}"
               f"{' --expect ' + plan.digest if plan.action == 'install' else ''} ...` with the "
               "same options does exactly this")
     return 0
@@ -241,10 +247,20 @@ def _exit(code: str) -> int:
 
 def _switch(args: argparse.Namespace) -> int:
     system = System()
-    state.switch(system, args.on)
-    _say(f"the relay is {'on' if args.on else 'off'}")
-    _out(args, state.status(system))
+    given = getattr(args, "for_", None)
+    seconds = units.length_s(given) if given else None
+    if given and not (seconds and seconds <= MOST_S):
+        raise RelayError(f"--for takes a time such as 30m, 3h or 2d, at most 7d, not {given!r}",
+                         error_code="usage.invalid", fix="`mulebox relay on --for 3h`")
+    until = state.switch(system, args.on, seconds)
+    _say(f"the relay is {'on' if args.on else 'off'}" + (f" until {_when(until)}" if until else ""))
+    found = state.status(system)  # its file is written every few seconds: say what was just set
+    _out(args, {**found, "until": until} if args.on else found)
     return 0
+
+
+def _when(at: int) -> str:
+    return time.strftime("%Y-%m-%d %H:%M %Z", time.localtime(at))
 
 
 def _status(args: argparse.Namespace) -> int:
@@ -255,7 +271,8 @@ def _status(args: argparse.Namespace) -> int:
     if not found["installed"]:
         _say("the relay is not installed here; `mulebox relay install` on the VPS installs it")
         return 0
-    print(f"{found['name']}: {'on' if found['on'] else 'off'} ({found['service']}), "
+    end = f" until {_when(found['until'])}" if found.get("until") else ""
+    print(f"{found['name']}: {'on' if found['on'] else 'off'}{end} ({found['service']}), "
           f"cdn {found['cdn']}, mulebox-relay {found['version']}")
     if found["on"]:
         online = ", ".join(found.get("homes_online") or []) or "none"

@@ -36,6 +36,14 @@ def _settings(monkeypatch, **found):
     monkeypatch.setattr(route.ssh_mux, "settings", lambda binary, target: found)
 
 
+def test_an_owners_command_that_did_not_reach_home_says_it_works_only_there(home, monkeypatch):
+    lost = ssh.SSHUnavailable("cannot reach build-1")
+    assert route.home_only(lost, "build-1") is lost  # not paired: nothing more is known
+    monkeypatch.setattr(route, "paired_with", lambda target: True)
+    said = route.home_only(lost, "build-1")
+    assert said.error_code == "node.unreachable" and "only at home" in said.fix
+
+
 def test_not_paired_is_ssh_as_before(tmp_path):
     assert route.choose("build-1", {}, tmp_path) is route.SSH
 
@@ -159,3 +167,20 @@ def test_a_call_the_relay_failed_is_sent_again_over_ssh(monkeypatch):
     assert reply.body == {"jobs": []}
     assert sent[0][:2] == ["/bin/mulebox-link", "call"] and sent[1] is None
     assert not remote.route.relay
+
+
+def test_after_a_drop_the_way_that_answers_now_is_taken(home, monkeypatch):
+    """The network changed under a command that waits: relay to home, home to relay."""
+    monkeypatch.setenv("HOME", str(home))
+    monkeypatch.delenv(route.ENV, raising=False)
+    answers = {"build-1": True}
+    monkeypatch.setattr(route, "_probe", lambda target, timeout_s: answers[target])
+    assert route.choose("build-1") is route.SSH
+    answers["build-1"] = False
+    away = route.again(route.SSH, "build-1")
+    assert away.relay
+    answers["build-1"] = True
+    assert route.again(away, "build-1") is route.SSH
+    monkeypatch.setenv(route.ENV, "relay")
+    assert route.again(away, "build-1") is away  # forced: left as it is
+    assert route.again(route.HERE, "build-1") is route.HERE

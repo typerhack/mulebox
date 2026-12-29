@@ -51,7 +51,29 @@ def test_who_fixes_it_reads_the_fix():
     assert who(fix("`mulebox init` writes one")) == "you"
     assert who(fix("for the owner: `mulebox setup <node>`")) == "the user"
     assert who(fix("ask your user to pair it again")) == "the user"
+    assert who(fix("tell your user which job; they steer it")) == "the user"
     assert who(fix("run it again; if it repeats, ask your user to check")) == "you, then the user"
+
+
+# What needs the user before a job from away can run: each says from where that works.
+ASKS = ("remote.not_paired", "remote.revoked", "remote.trust_expired", "remote.project_not_allowed",
+        "remote.compose_refused", "remote.compose_build", "remote.away_off", "remote.nodes_off",
+        "remote.not_allowed", "remote.apple_refused")
+
+
+def test_what_a_user_must_allow_says_where_and_every_command_in_a_fix_exists():
+    from mulebox.cli import build_parser
+
+    for name in ASKS:
+        code = error_codes.CODES[name]
+        assert "at home" in code.fix and "user" in error_codes.who(code.fix), name
+    known = build_parser()._subparsers._group_actions[0].choices
+    for code in error_codes.CODES.values():
+        for first, second in re.findall(r"`(?:sudo )?mulebox ([a-z0-9][a-z0-9-]*)(?: ([a-z-]+))?", code.fix):
+            assert first in known, code.name
+            nested = known[first]._subparsers
+            if second and nested:
+                assert second in nested._group_actions[0].choices, (code.name, first, second)
 
 
 def test_an_unknown_code_gets_the_internal_fix():

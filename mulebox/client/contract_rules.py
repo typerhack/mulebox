@@ -36,8 +36,8 @@ WAYS_TO_WAIT = (
 )
 RULES = (
     "if mulebox is unreachable, stop and tell the user; never run heavy commands locally",
-    "an error says its code and a fix line: do the fix, or tell the user when it is theirs, "
-    "before running the command again",
+    "an error says its code and a fix line: do the fix, or give the user its words when it is "
+    "theirs (who in --json), before running the command again",
     "if mulebox contract says the mulebox skill is out of date, or this contract's schema is "
     "higher than the one your skill says it was written for, run mulebox skill update, and read "
     "the skill again if you use it",
@@ -65,8 +65,10 @@ RULES = (
     "shard and each failed shard's summary. Every shard runs to its end. --detach prints a "
     "group id (grp-...), which wait, status, logs, cancel and fetch take like a job id. To work "
     "on one failing shard: mulebox check <job> --shard <name>",
-    "remote access: mulebox remote list, mulebox remote status and mulebox remote revoke "
-    "<name> (it lowers exposure) are yours to run; pairing a dev machine (mulebox remote pair, "
+    "away from home, run mulebox doctor before the first job: it says what is refused from there "
+    "and what to ask the user (mulebox guide away)",
+    "remote access: mulebox remote status (from away too), mulebox remote list and mulebox remote "
+    "revoke <name> (at home; it lowers exposure) are yours to run; pairing a dev machine (mulebox remote pair, "
     "at home, with the user's authenticator app) and every 2FA code need the user. Never ask "
     "for a code unless the user wants that action; a code they give is for that one action",
     "the relay on a VPS (docs/relay.md): mulebox relay plan, mulebox relay check (with --vps "

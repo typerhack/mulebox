@@ -2,10 +2,13 @@
 keeps, and how it turns the node's refusals into codes."""
 
 import json
+from dataclasses import replace
 
 import pytest
 
+from mulebox import cli
 from mulebox.client import remote_pair, remote_state
+from mulebox.client.route import Route
 from mulebox.common import ssh
 from mulebox.common.config import load_client_config
 
@@ -125,6 +128,24 @@ def test_the_nodes_answers_become_codes(home, monkeypatch, answer, code):
     with pytest.raises(remote_pair.RemoteError) as refused:
         remote_pair.ask(load_client_config(), {"command": "list"})
     assert refused.value.error_code == code
+
+
+def test_status_through_the_relay_asks_the_node_what_this_device_may_do(home, monkeypatch, capsys):
+    (remote_state.folder() / remote_state.PAIRING).write_text(json.dumps(
+        {"device": "alice-laptop", "node": "build-1", "projects": ["old"], "trust_ends": 2}))
+
+    class Away:
+        def __init__(self, config):
+            self.route = Route(link="/bin/link")
+
+        def call(self, message):
+            return replace(message, body={"away": {"projects": ["shop"], "compose": ["shop"]}})
+
+    monkeypatch.setattr(remote_pair, "Remote", Away)
+    assert cli.main(["remote", "status"]) == 0
+    said = capsys.readouterr()
+    assert "projects: shop" in said.out and "compose jobs from away: shop" in said.out
+    assert "through the relay" in said.err
 
 
 def test_status_with_no_pairing_asks_nothing(home, monkeypatch):

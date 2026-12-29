@@ -22,6 +22,7 @@ from collections.abc import Sequence
 from pathlib import Path
 
 from mulebox.common import confined
+from mulebox.common.compose import ComposeError
 
 PORT = 3128
 ALIAS = "mulebox-egress"  # the proxy's name on the job's network
@@ -32,6 +33,18 @@ _VARIABLES = ("HTTPS_PROXY", "HTTP_PROXY", "ALL_PROXY", "https_proxy", "http_pro
 PROXY_VARIABLES = _VARIABLES  # the names a walled build is given too (walled_build.py)
 NO_PROXY = "localhost,127.0.0.1,::1"
 PROXY_NAMES = frozenset((*_VARIABLES, "NO_PROXY", "no_proxy"))  # a job's own are not passed
+
+
+# What to do about a refusal of the walls: no setting turns them off.
+FIX = ("a job sent from away is walled off from the home network, and nothing turns that off: send it "
+       "at home, or change what the message names, such as in a compose file of its own for "
+       "mulebox; `mulebox doctor`, run away from home, checks this before a job is sent")
+
+
+def refused(why: str, code: str = "compose.refused") -> ComposeError:
+    """What a compose job sent from away may not have; `code` with a fix of its own keeps it."""
+    return ComposeError(f"sent from away, walled: {why}", error_code=code,
+                        fix=FIX if code == "compose.refused" else None)
 
 
 def proxy_name(network: str) -> str:

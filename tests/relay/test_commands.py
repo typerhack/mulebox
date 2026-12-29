@@ -71,6 +71,35 @@ def test_on_and_off_by_hand_and_off_is_off_at_boot_too(vps):
                                          ("systemctl", "stop", paths.SERVICE)]
 
 
+def test_on_for_a_time_sets_the_end_as_the_relays_user_before_it_starts(vps, monkeypatch):
+    installed(vps)
+    vps.layout.at(paths.BINARY).write_bytes(b"relay")
+    monkeypatch.setattr(state.time, "time", lambda: 1000.5)
+    assert state.switch(vps, True, 3 * 3600) == 11800
+    told = (paths.BINARY, "--state", paths.STATE, "until", f"as:{paths.USER}")
+    assert vps.told == ["11800\n"]
+    assert vps.ran.index(told) < vps.ran.index(("systemctl", "start", paths.SERVICE))
+
+
+def test_a_time_that_cannot_hold_is_refused_and_starts_nothing(vps, capsys, monkeypatch):
+    installed(vps)
+    vps.layout.at(paths.BINARY).write_bytes(b"relay")
+    vps.answers[f"{paths.BINARY} --state"] = Done(2, err="mulebox-relay: no [usage.invalid]")
+    with pytest.raises(RelayError) as caught:
+        state.switch(vps, True, 60)
+    assert caught.value.error_code == "usage.invalid"
+    mark = vps.layout.at(f"{paths.STATE}/{paths.NODES_FILE}")
+    mark.parent.mkdir(parents=True, exist_ok=True)
+    mark.write_text("on\n")
+    with pytest.raises(RelayError) as caught:
+        state.switch(vps, True, 60)
+    assert caught.value.error_code == "relay.conflict"
+    assert not vps.commands("systemctl")
+    for wrong in ("8d", "0m", "soon"):
+        assert main(["relay", "on", "--for", wrong]) == 2
+        assert "[usage.invalid]" in capsys.readouterr().err
+
+
 def test_the_cli_status_answers_where_nothing_is_installed(capsys, monkeypatch):
     monkeypatch.setattr(state, "status", lambda system: {"installed": False, "on": False})
     assert main(["relay", "status", "--json"]) == 0

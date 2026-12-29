@@ -16,6 +16,7 @@ from pathlib import Path
 from mulebox.client import (
     compose_check,
     doctor,
+    doctor_away,
     doctor_data,
     doctor_sizes,
     doctor_tools,
@@ -37,12 +38,14 @@ from mulebox.common.config import (
     load_client_config,
     load_project_config,
 )
-from mulebox.common.protocol import MessageType
+from mulebox.common.errors import MuleboxError
+from mulebox.common.protocol import Message, MessageType
 from mulebox.common.ssh import RemoteTimeout, SSHUnavailable
 from mulebox.version import get_version
 
 EXIT_PROBLEM = 1
 MAX_REGISTRIES = 8  # what a coordinator takes in one request
+HOME_ONLY = "remote.not_allowed"
 TOO_OLD_CODE = "bad_request"  # what a coordinator answers to a request type it does not know
 
 
@@ -84,30 +87,31 @@ def _about_machines(project: ProjectConfig | None, facts: Facts) -> list[Finding
     return doctor.machines(project, workers) + doctor_tools.findings(project, workers)
 
 
+def _if_answered(remote: Remote, message: Message) -> Message | None:
+    """The reply; None from a coordinator too old for the question, or from away, where the node
+    answers it to a dev machine at home only."""
+    try:
+        return remote.call(message)
+    except MuleboxError as exc:
+        if getattr(exc, "code", None) == TOO_OLD_CODE or exc.error_code == HOME_ONLY:
+            return None
+        raise
+
+
 def _about_registries(project: ProjectConfig | None, remote: Remote) -> list[Finding]:
     if project is None or not project.compose:
         return []
     root = find_project_config(Path.cwd()).parent
     hosts = compose_check.registries(project.compose, root)[:MAX_REGISTRIES]
-    try:
-        reply = remote.call(request(MessageType.REACH, hosts=hosts)) if hosts else None
-    except CoordinatorError as exc:
-        if exc.code != TOO_OLD_CODE:
-            raise
-        reply = None
+    reply = _if_answered(remote, request(MessageType.REACH, hosts=hosts)) if hosts else None
     return doctor.registries(reply.body["hosts"]) if reply else []
 
 
 def _about_sizes(project: ProjectConfig | None, remote: Remote) -> list[Finding]:
     if project is None or not (project.size or any(o.size for o in project.job_options.values())):
         return []
-    try:
-        reply = remote.call(request(MessageType.USAGE, project=project.project, runs=20))
-    except CoordinatorError as exc:
-        if exc.code != TOO_OLD_CODE:
-            raise
-        return []
-    return doctor_sizes.findings(project, reply.body)
+    reply = _if_answered(remote, request(MessageType.USAGE, project=project.project, runs=20))
+    return doctor_sizes.findings(project, reply.body) if reply else []
 
 
 def _about_skill() -> list[Finding]:
@@ -165,6 +169,7 @@ def examine() -> tuple[list[Finding], int]:
         reason = f"node unreachable: {exc} Tell the user; do not run heavy work here."
         return [*findings, Finding(FAIL, "machine", reason)], code or report.EXIT_UNREACHABLE
     findings += doctor.versions(get_version(), facts)
+    findings += doctor_away.findings(project, facts, project and find_project_config(Path.cwd()).parent)
     findings += _about_machines(project, facts) + reached
     findings += doctor.disks(facts.get("workers") or [])
     findings += doctor.internet_reach(facts.get("workers") or [])

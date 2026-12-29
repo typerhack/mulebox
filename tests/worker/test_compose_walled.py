@@ -2,6 +2,7 @@
 
 import pytest
 
+from mulebox.common import start_note
 from mulebox.common.compose import ComposeError
 from mulebox.worker import compose_walled, walled
 
@@ -38,7 +39,9 @@ def test_services_use_the_proxy_and_reach_each_other_directly():
     ({"image": "x", "build": {"context": "."}}, "remote.compose_build"),
     ({"image": "x", "network_mode": "host"}, "compose.refused"),
     ({"image": "x", "network_mode": "bridge"}, "compose.refused"),
-    ({"image": "x", "network_mode": "service:db"}, "compose.refused"),
+    ({"image": "x", "network_mode": "service:not-here"}, "compose.refused"),
+    ({"image": "x", "network_mode": "container:db"}, "compose.refused"),
+    ({"image": "x", "pid": "service:db"}, "compose.refused"),
     ({"image": "x", "pid": "host"}, "compose.refused"),
     ({"image": "x", "extra_hosts": ["node:host-gateway"]}, "compose.refused"),
     ({"image": "x", "extra_hosts": {"node": "host-gateway"}}, "compose.refused"),
@@ -47,6 +50,15 @@ def test_what_leaves_the_walls_is_refused(spec, code):
     with pytest.raises(ComposeError) as refused:
         compose_walled.apply(model(api=spec))
     assert refused.value.error_code == code
+    if code == "compose.refused":  # nothing to turn on, and never "doctor shows it" alone
+        assert "send it at home" in start_note.lines(refused.value)
+
+
+def test_every_refusal_is_told_at_once_for_doctor():
+    m = model(api={"image": "x", "pid": "host"}, db={"image": "y", "network_mode": "bridge"})
+    m["networks"]["back"] = {"external": True}
+    said = [str(problem) for problem in compose_walled.refusals(m)]
+    assert len(said) == 3 and "pid: host" in said[0] and "back is external" in said[2]
 
 
 def test_an_external_network_or_another_driver_is_refused():
@@ -55,6 +67,19 @@ def test_an_external_network_or_another_driver_is_refused():
         m["networks"]["back"] = net
         with pytest.raises(ComposeError):
             compose_walled.apply(m)
+
+
+def test_a_service_may_share_the_walls_of_another_of_the_job():
+    m = model(browser={"image": "x", "network_mode": "service:db"}, db={"image": "y"})
+    compose_walled.apply(m)
+    browser = m["services"]["browser"]
+    assert browser["network_mode"] == "service:db" and "networks" not in browser
+    assert m["services"]["db"]["networks"] == {"default": None}
+    assert m["networks"]["default"]["internal"] is True
+    assert browser["environment"]["HTTPS_PROXY"] == f"http://{walled.ALIAS}:{walled.PORT}"
+    with pytest.raises(ComposeError):  # the one it shares with is held to the same rule
+        compose_walled.apply(model(browser={"image": "x", "network_mode": "service:db"},
+                                   db={"image": "y", "network_mode": "host"}))
 
 
 def test_a_service_with_no_network_stays_without_one():
@@ -104,7 +129,7 @@ def test_a_build_is_kept_only_on_a_node_that_builds_walled():
     with pytest.raises(ComposeError) as refused:
         compose_walled.apply(model(api={"image": "x", "build": {"context": "."}}))
     assert refused.value.error_code == "remote.compose_build"
-    assert "mulebox setup" in str(refused.value)
+    assert "mulebox setup" in start_note.lines(refused.value)  # the code's own fix, once
     m = model(api={"image": "x", "build": {"context": "."}})
     compose_walled.apply(m, builds=True)
     assert m["services"]["api"]["build"] == {"context": "."}

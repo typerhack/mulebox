@@ -1,0 +1,343 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>mulebox · Error pages</title>
+<link rel="stylesheet" href="errors.css">
+<body class="gallery">
+<header>
+  <div><h1>m.example.com</h1>
+  <p>The owner approved The courier on 2026-12-29.</p></div>
+  <nav aria-label="Preview theme">
+    <label><input type="radio" name="theme" id="dark" checked>Dark</label>
+    <label><input type="radio" name="theme" id="light">Light</label>
+  </nav>
+</header>
+<!-- Each theme has its own document root so both read tokens.css directly. -->
+<iframe class="dark" title="Dark previews" srcdoc='<!doctype html>
+<html lang="en" data-theme="dark">
+<link rel="stylesheet" href="errors.css">
+<body>
+<svg class="definitions" aria-hidden="true"><defs>
+  <symbol id="head" viewBox="0 0 32 32"><path fill-rule="evenodd" d="
+    M2 31 Q2 22 8 17 L3 18 Q5 13 10 12
+    Q5 8 5 1 Q12 2 14 11 Q15 3 22 0 Q22 7 19 11
+    Q23 12 24 16 L30 22 C34 27 28 33 23 30
+    L15 26 L12 31 Z
+    M17 17 a2 2 0 1 0 4 0 a2 2 0 1 0 -4 0
+    M25 24.5 a1.5 1.5 0 1 0 3 0 a1.5 1.5 0 1 0 -3 0"/></symbol>
+  <symbol id="track" viewBox="0 0 80 24">
+    <path stroke="var(--graph-line)" stroke-width="2" stroke-dasharray="4 4" d="M1 19 23 8 39 16 63 4"/>
+    <path stroke="var(--text-1)" stroke-width="2" d="M68 2l10 10M68 12 78 2"/>
+  </symbol>
+  <pattern id="dots" width="24" height="12" patternUnits="userSpaceOnUse">
+    <path stroke="var(--border-strong)" stroke-linecap="round" d="M6 3h.1m12 6h.1"/>
+  </pattern>
+  <radialGradient id="fade"><stop offset=".4" stop-color="var(--surface-1)"/>
+    <stop offset="1" stop-color="var(--surface-1)" stop-opacity="0"/></radialGradient>
+  <mask id="edge"><rect width="600" height="240" fill="url(#fade)"/></mask>
+  <!-- Courier adapted from site/og-card.html. -->
+  <g id="courier" fill="none" stroke="var(--text-1)" stroke-linecap="round" stroke-linejoin="round">
+    <rect width="600" height="240" mask="url(#edge)" fill="url(#dots)" stroke="none"/>
+    <path stroke="var(--graph-line)" stroke-width="3" stroke-dasharray="5 8" d="M18 170 105 126 165 156 199 139 315 197 361 174 396 191"/>
+    <g transform="translate(-35 0)">
+    <g stroke-width="2">
+      <path fill="var(--border)" stroke="none" d="M167 181 238 146 349 172 272 210Z"/>
+      <g fill="var(--surface-3)">
+        <path d="M231 125l10 22-7 32 14 1-1-7 7-26-4-21M288 133l-6 29 22 28 10-5-20-27 11-27"/>
+        <path d="M221 108Q199 95 190 120T170 140Q197 154 201 127T224 118Z" fill="var(--text-1)"/>
+      </g>
+      <path fill="var(--text-1)" d="M280 106l10-9-5-3 11-5-5-4 11-4-5-4 19-7 15 17-32 35Z"/>
+      <path fill="var(--surface-2)" d="M315 78Q296 86 286 103L240 99Q201 95 215 138L209 151 181 168
+        188 178 222 160 237 139Q256 154 278 149L271 177 271 198H285L284 178 295 149Q308 144 311 128L328 99Z"/>
+      <path fill="var(--text-1)" d="M190 162l7 12-13 7-5-12ZM271 191h14l5 9h-20ZM235 172l12 1 5 8h-19ZM298 183l9-7 11 8-13 7Z"/>
+      <path fill="var(--accent)" d="M225 104l56 5-4 30-56-6Z"/>
+      <g transform="translate(249 79) rotate(7)">
+        <path fill="var(--surface-2)" d="M-32 0 0-16 32 0V32L0 48-32 32Z"/>
+        <path fill="var(--surface-1)" d="M-32 0 0-16 32 0 0 16Z"/>
+        <path fill="var(--surface-3)" d="M0 16 32 0V32L0 48Z"/>
+        <path fill="var(--accent)" d="M-21 5.5 11-10.5 21-5.5-11 10.5V42.5L-21 37.5Z"/>
+        <path d="M-21 5.5l10 5"/>
+      </g>
+      <path fill="var(--surface-2)" d="M321 78Q300 61 303 27Q320 31 329 66Q334 34 352 23Q354 54 336 78Z"/>
+      <path stroke="var(--accent)" stroke-width="4" d="M311 41l10 24m23-27-10 27"/>
+      <path fill="var(--surface-2)" d="M308 91Q302 71 323 69Q340 65 347 86L365 102Q374 121 355 126L319 111Q308 107 308 91Z"/>
+      <path fill="var(--text-1)" d="M309 81l-8-14 12 4-2-9 19 8-11 4 2 6Z"/>
+      <path fill="var(--surface-1)" d="M338 119Q334 102 355 93L369 103Q383 123 359 127Z"/>
+      <path stroke-width="3" d="M322 91q4-8 10-2m29 18 2 2"/>
+      <path d="M344 117q8 4 12-3"/>
+    </g>
+    </g>
+    <path fill="var(--border)" stroke="none" d="M395 183l42-21 46 23-42 21Z"/>
+  </g>
+  <symbol id="art404" viewBox="0 0 600 240"><use href="#courier"/>
+    <g transform="translate(439 184)" fill="none" stroke="var(--text-1)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"><path d="M0 0v-87"/><path fill="var(--surface-1)" d="M-28-78h46l12 11-12 11h-46Z"/><path fill="var(--surface-3)" d="M24-50h-44l-12 11 12 11h44Z"/></g>
+  </symbol>
+  <symbol id="art503" viewBox="0 0 600 240"><use href="#courier"/>
+    <g transform="translate(439 184)" fill="none" stroke="var(--text-1)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"><circle cy="-36" r="35" fill="var(--surface-1)"/><path d="M0-63v5m27 22h-5m-44 0h-5M0-9v-5"/><path stroke="var(--accent)" stroke-width="4" d="M0-52v16l14 7"/></g>
+  </symbol>
+  <symbol id="art429" viewBox="0 0 600 240"><use href="#courier"/>
+    <g transform="translate(439 184)" fill="none" stroke="var(--text-1)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"><path fill="var(--surface-1)" d="M-23-68Q-23-45-5-36V-32Q-23-23-23 0H23Q23-23 5-32V-36Q23-45 23-68Z"/><path fill="var(--accent)" stroke="none" d="M-16-56H16L0-38ZM-17-5 0-18 17-5Z"/><path stroke-width="5" d="M-27-69h54M-27 0h54"/></g>
+  </symbol>
+  <symbol id="art500" viewBox="0 0 600 240"><use href="#courier"/>
+    <g transform="translate(439 184)" fill="none" stroke="var(--text-1)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"><path fill="var(--surface-2)" d="M-34-48 0-65 34-48V-14L0 3-34-14Z"/><path fill="var(--surface-1)" d="M-34-48 0-31 34-48 0-65Z"/><path d="M0-31V3M16-39l-6 12 10-1-5 16"/><path stroke="var(--accent)" d="M-24-68l-8-10M0-75v-13m22 21 9-10"/></g>
+  </symbol>
+</defs></svg>
+<fieldset aria-label="Page">
+  <label><input type="radio" name="error" id="s404" checked>404</label>
+  <label><input type="radio" name="error" id="s503">503</label>
+  <label><input type="radio" name="error" id="s429">429</label>
+  <label><input type="radio" name="error" id="s500">500</label>
+  <label><input type="radio" name="error" id="maintenance">Maintenance</label>
+  <label><input type="radio" name="error" id="maintenance-until">Maintenance with end time</label>
+  <label><input type="radio" name="error" id="updating">Updating</label>
+</fieldset>
+<section id="trail"><h2>The courier <span>Approved</span></h2>
+<div class="pair">
+<figure class="wide"><figcaption>1432 px</figcaption><div class="frame">
+  <iframe sandbox class="maintenance" title="Maintenance · 503" src="maintenance.html"></iframe>
+  <iframe sandbox class="maintenance-until" title="Maintenance with end time · 503" src="maintenance-until.html"></iframe>
+  <iframe sandbox class="updating" title="Updating · 503" src="updating.html"></iframe>
+  <article class="s404"><svg class="scene" aria-hidden="true" viewBox="0 0 600 240"><use href="#art404"/></svg>
+    <div class="signature"><svg aria-hidden="true" viewBox="0 0 32 32"><use href="#head"/></svg>mulebox<code>404</code></div>
+    <h3>Nothing at this address</h3><p>Check the address or go back.</p>
+  </article>
+  <article class="s503"><svg class="scene" aria-hidden="true" viewBox="0 0 600 240"><use href="#art503"/></svg>
+    <div class="signature"><svg aria-hidden="true" viewBox="0 0 32 32"><use href="#head"/></svg>mulebox<code>503</code></div>
+    <h3>Unavailable right now</h3><p>Try again in a few minutes.</p>
+  </article>
+  <article class="s429"><svg class="scene" aria-hidden="true" viewBox="0 0 600 240"><use href="#art429"/></svg>
+    <div class="signature"><svg aria-hidden="true" viewBox="0 0 32 32"><use href="#head"/></svg>mulebox<code>429</code></div>
+    <h3>Too many tries</h3><p>Wait a minute before trying again.</p>
+  </article>
+  <article class="s500"><svg class="scene" aria-hidden="true" viewBox="0 0 600 240"><use href="#art500"/></svg>
+    <div class="signature"><svg aria-hidden="true" viewBox="0 0 32 32"><use href="#head"/></svg>mulebox<code>500</code></div>
+    <h3>Something went wrong</h3><p>Try again later. If it happens again, report error 500.</p>
+  </article>
+</div></figure>
+<figure class="phone"><figcaption>390 px</figcaption><div class="frame">
+  <iframe sandbox class="maintenance" title="Maintenance · 503" src="maintenance.html"></iframe>
+  <iframe sandbox class="maintenance-until" title="Maintenance with end time · 503" src="maintenance-until.html"></iframe>
+  <iframe sandbox class="updating" title="Updating · 503" src="updating.html"></iframe>
+  <article class="s404"><svg class="scene" aria-hidden="true" viewBox="0 0 600 240"><use href="#art404"/></svg>
+    <div class="signature"><svg aria-hidden="true" viewBox="0 0 32 32"><use href="#head"/></svg>mulebox<code>404</code></div>
+    <h3>Nothing at this address</h3><p>Check the address or go back.</p>
+  </article>
+  <article class="s503"><svg class="scene" aria-hidden="true" viewBox="0 0 600 240"><use href="#art503"/></svg>
+    <div class="signature"><svg aria-hidden="true" viewBox="0 0 32 32"><use href="#head"/></svg>mulebox<code>503</code></div>
+    <h3>Unavailable right now</h3><p>Try again in a few minutes.</p>
+  </article>
+  <article class="s429"><svg class="scene" aria-hidden="true" viewBox="0 0 600 240"><use href="#art429"/></svg>
+    <div class="signature"><svg aria-hidden="true" viewBox="0 0 32 32"><use href="#head"/></svg>mulebox<code>429</code></div>
+    <h3>Too many tries</h3><p>Wait a minute before trying again.</p>
+  </article>
+  <article class="s500"><svg class="scene" aria-hidden="true" viewBox="0 0 600 240"><use href="#art500"/></svg>
+    <div class="signature"><svg aria-hidden="true" viewBox="0 0 32 32"><use href="#head"/></svg>mulebox<code>500</code></div>
+    <h3>Something went wrong</h3><p>Try again later. If it happens again, report error 500.</p>
+  </article>
+</div></figure>
+</div></section>
+<section id="slip"><h2>The receipt <span>Option not taken</span></h2>
+<div class="pair">
+<figure class="wide"><figcaption>1432 px</figcaption><div class="frame">
+  <article class="s404"><div class="slip"><code>404</code>
+    <h3>Nothing at this address</h3><p>Check the address or go back.</p>
+    <div class="signature"><svg aria-hidden="true" viewBox="0 0 32 32"><use href="#head"/></svg>mulebox<svg class="stamp" aria-hidden="true" viewBox="0 0 80 24"><use href="#track"/></svg></div></div>
+  </article>
+  <article class="s503"><div class="slip"><code>503</code>
+    <h3>Unavailable right now</h3><p>Try again in a few minutes.</p>
+    <div class="signature"><svg aria-hidden="true" viewBox="0 0 32 32"><use href="#head"/></svg>mulebox<svg class="stamp" aria-hidden="true" viewBox="0 0 80 24"><use href="#track"/></svg></div></div>
+  </article>
+  <article class="s429"><div class="slip"><code>429</code>
+    <h3>Too many tries</h3><p>Wait a minute before trying again.</p>
+    <div class="signature"><svg aria-hidden="true" viewBox="0 0 32 32"><use href="#head"/></svg>mulebox<svg class="stamp" aria-hidden="true" viewBox="0 0 80 24"><use href="#track"/></svg></div></div>
+  </article>
+  <article class="s500"><div class="slip"><code>500</code>
+    <h3>Something went wrong</h3><p>Try again later. If it happens again, report error 500.</p>
+    <div class="signature"><svg aria-hidden="true" viewBox="0 0 32 32"><use href="#head"/></svg>mulebox<svg class="stamp" aria-hidden="true" viewBox="0 0 80 24"><use href="#track"/></svg></div></div>
+  </article>
+</div></figure>
+<figure class="phone"><figcaption>390 px</figcaption><div class="frame">
+  <article class="s404"><div class="slip"><code>404</code>
+    <h3>Nothing at this address</h3><p>Check the address or go back.</p>
+    <div class="signature"><svg aria-hidden="true" viewBox="0 0 32 32"><use href="#head"/></svg>mulebox<svg class="stamp" aria-hidden="true" viewBox="0 0 80 24"><use href="#track"/></svg></div></div>
+  </article>
+  <article class="s503"><div class="slip"><code>503</code>
+    <h3>Unavailable right now</h3><p>Try again in a few minutes.</p>
+    <div class="signature"><svg aria-hidden="true" viewBox="0 0 32 32"><use href="#head"/></svg>mulebox<svg class="stamp" aria-hidden="true" viewBox="0 0 80 24"><use href="#track"/></svg></div></div>
+  </article>
+  <article class="s429"><div class="slip"><code>429</code>
+    <h3>Too many tries</h3><p>Wait a minute before trying again.</p>
+    <div class="signature"><svg aria-hidden="true" viewBox="0 0 32 32"><use href="#head"/></svg>mulebox<svg class="stamp" aria-hidden="true" viewBox="0 0 80 24"><use href="#track"/></svg></div></div>
+  </article>
+  <article class="s500"><div class="slip"><code>500</code>
+    <h3>Something went wrong</h3><p>Try again later. If it happens again, report error 500.</p>
+    <div class="signature"><svg aria-hidden="true" viewBox="0 0 32 32"><use href="#head"/></svg>mulebox<svg class="stamp" aria-hidden="true" viewBox="0 0 80 24"><use href="#track"/></svg></div></div>
+  </article>
+</div></figure>
+</div></section>
+</body></html>'></iframe>
+<iframe class="light" title="Light previews" srcdoc='<!doctype html>
+<html lang="en" data-theme="light">
+<link rel="stylesheet" href="errors.css">
+<body>
+<svg class="definitions" aria-hidden="true"><defs>
+  <symbol id="head" viewBox="0 0 32 32"><path fill-rule="evenodd" d="
+    M2 31 Q2 22 8 17 L3 18 Q5 13 10 12
+    Q5 8 5 1 Q12 2 14 11 Q15 3 22 0 Q22 7 19 11
+    Q23 12 24 16 L30 22 C34 27 28 33 23 30
+    L15 26 L12 31 Z
+    M17 17 a2 2 0 1 0 4 0 a2 2 0 1 0 -4 0
+    M25 24.5 a1.5 1.5 0 1 0 3 0 a1.5 1.5 0 1 0 -3 0"/></symbol>
+  <symbol id="track" viewBox="0 0 80 24">
+    <path stroke="var(--graph-line)" stroke-width="2" stroke-dasharray="4 4" d="M1 19 23 8 39 16 63 4"/>
+    <path stroke="var(--text-1)" stroke-width="2" d="M68 2l10 10M68 12 78 2"/>
+  </symbol>
+  <pattern id="dots" width="24" height="12" patternUnits="userSpaceOnUse">
+    <path stroke="var(--border-strong)" stroke-linecap="round" d="M6 3h.1m12 6h.1"/>
+  </pattern>
+  <radialGradient id="fade"><stop offset=".4" stop-color="var(--surface-1)"/>
+    <stop offset="1" stop-color="var(--surface-1)" stop-opacity="0"/></radialGradient>
+  <mask id="edge"><rect width="600" height="240" fill="url(#fade)"/></mask>
+  <!-- Courier adapted from site/og-card.html. -->
+  <g id="courier" fill="none" stroke="var(--text-1)" stroke-linecap="round" stroke-linejoin="round">
+    <rect width="600" height="240" mask="url(#edge)" fill="url(#dots)" stroke="none"/>
+    <path stroke="var(--graph-line)" stroke-width="3" stroke-dasharray="5 8" d="M18 170 105 126 165 156 199 139 315 197 361 174 396 191"/>
+    <g transform="translate(-35 0)">
+    <g stroke-width="2">
+      <path fill="var(--border)" stroke="none" d="M167 181 238 146 349 172 272 210Z"/>
+      <g fill="var(--surface-3)">
+        <path d="M231 125l10 22-7 32 14 1-1-7 7-26-4-21M288 133l-6 29 22 28 10-5-20-27 11-27"/>
+        <path d="M221 108Q199 95 190 120T170 140Q197 154 201 127T224 118Z" fill="var(--text-1)"/>
+      </g>
+      <path fill="var(--text-1)" d="M280 106l10-9-5-3 11-5-5-4 11-4-5-4 19-7 15 17-32 35Z"/>
+      <path fill="var(--surface-2)" d="M315 78Q296 86 286 103L240 99Q201 95 215 138L209 151 181 168
+        188 178 222 160 237 139Q256 154 278 149L271 177 271 198H285L284 178 295 149Q308 144 311 128L328 99Z"/>
+      <path fill="var(--text-1)" d="M190 162l7 12-13 7-5-12ZM271 191h14l5 9h-20ZM235 172l12 1 5 8h-19ZM298 183l9-7 11 8-13 7Z"/>
+      <path fill="var(--accent)" d="M225 104l56 5-4 30-56-6Z"/>
+      <g transform="translate(249 79) rotate(7)">
+        <path fill="var(--surface-2)" d="M-32 0 0-16 32 0V32L0 48-32 32Z"/>
+        <path fill="var(--surface-1)" d="M-32 0 0-16 32 0 0 16Z"/>
+        <path fill="var(--surface-3)" d="M0 16 32 0V32L0 48Z"/>
+        <path fill="var(--accent)" d="M-21 5.5 11-10.5 21-5.5-11 10.5V42.5L-21 37.5Z"/>
+        <path d="M-21 5.5l10 5"/>
+      </g>
+      <path fill="var(--surface-2)" d="M321 78Q300 61 303 27Q320 31 329 66Q334 34 352 23Q354 54 336 78Z"/>
+      <path stroke="var(--accent)" stroke-width="4" d="M311 41l10 24m23-27-10 27"/>
+      <path fill="var(--surface-2)" d="M308 91Q302 71 323 69Q340 65 347 86L365 102Q374 121 355 126L319 111Q308 107 308 91Z"/>
+      <path fill="var(--text-1)" d="M309 81l-8-14 12 4-2-9 19 8-11 4 2 6Z"/>
+      <path fill="var(--surface-1)" d="M338 119Q334 102 355 93L369 103Q383 123 359 127Z"/>
+      <path stroke-width="3" d="M322 91q4-8 10-2m29 18 2 2"/>
+      <path d="M344 117q8 4 12-3"/>
+    </g>
+    </g>
+    <path fill="var(--border)" stroke="none" d="M395 183l42-21 46 23-42 21Z"/>
+  </g>
+  <symbol id="art404" viewBox="0 0 600 240"><use href="#courier"/>
+    <g transform="translate(439 184)" fill="none" stroke="var(--text-1)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"><path d="M0 0v-87"/><path fill="var(--surface-1)" d="M-28-78h46l12 11-12 11h-46Z"/><path fill="var(--surface-3)" d="M24-50h-44l-12 11 12 11h44Z"/></g>
+  </symbol>
+  <symbol id="art503" viewBox="0 0 600 240"><use href="#courier"/>
+    <g transform="translate(439 184)" fill="none" stroke="var(--text-1)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"><circle cy="-36" r="35" fill="var(--surface-1)"/><path d="M0-63v5m27 22h-5m-44 0h-5M0-9v-5"/><path stroke="var(--accent)" stroke-width="4" d="M0-52v16l14 7"/></g>
+  </symbol>
+  <symbol id="art429" viewBox="0 0 600 240"><use href="#courier"/>
+    <g transform="translate(439 184)" fill="none" stroke="var(--text-1)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"><path fill="var(--surface-1)" d="M-23-68Q-23-45-5-36V-32Q-23-23-23 0H23Q23-23 5-32V-36Q23-45 23-68Z"/><path fill="var(--accent)" stroke="none" d="M-16-56H16L0-38ZM-17-5 0-18 17-5Z"/><path stroke-width="5" d="M-27-69h54M-27 0h54"/></g>
+  </symbol>
+  <symbol id="art500" viewBox="0 0 600 240"><use href="#courier"/>
+    <g transform="translate(439 184)" fill="none" stroke="var(--text-1)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"><path fill="var(--surface-2)" d="M-34-48 0-65 34-48V-14L0 3-34-14Z"/><path fill="var(--surface-1)" d="M-34-48 0-31 34-48 0-65Z"/><path d="M0-31V3M16-39l-6 12 10-1-5 16"/><path stroke="var(--accent)" d="M-24-68l-8-10M0-75v-13m22 21 9-10"/></g>
+  </symbol>
+</defs></svg>
+<fieldset aria-label="Page">
+  <label><input type="radio" name="error" id="s404" checked>404</label>
+  <label><input type="radio" name="error" id="s503">503</label>
+  <label><input type="radio" name="error" id="s429">429</label>
+  <label><input type="radio" name="error" id="s500">500</label>
+  <label><input type="radio" name="error" id="maintenance">Maintenance</label>
+  <label><input type="radio" name="error" id="maintenance-until">Maintenance with end time</label>
+  <label><input type="radio" name="error" id="updating">Updating</label>
+</fieldset>
+<section id="trail"><h2>The courier <span>Approved</span></h2>
+<div class="pair">
+<figure class="wide"><figcaption>1432 px</figcaption><div class="frame">
+  <iframe sandbox class="maintenance" title="Maintenance · 503" src="maintenance.html"></iframe>
+  <iframe sandbox class="maintenance-until" title="Maintenance with end time · 503" src="maintenance-until.html"></iframe>
+  <iframe sandbox class="updating" title="Updating · 503" src="updating.html"></iframe>
+  <article class="s404"><svg class="scene" aria-hidden="true" viewBox="0 0 600 240"><use href="#art404"/></svg>
+    <div class="signature"><svg aria-hidden="true" viewBox="0 0 32 32"><use href="#head"/></svg>mulebox<code>404</code></div>
+    <h3>Nothing at this address</h3><p>Check the address or go back.</p>
+  </article>
+  <article class="s503"><svg class="scene" aria-hidden="true" viewBox="0 0 600 240"><use href="#art503"/></svg>
+    <div class="signature"><svg aria-hidden="true" viewBox="0 0 32 32"><use href="#head"/></svg>mulebox<code>503</code></div>
+    <h3>Unavailable right now</h3><p>Try again in a few minutes.</p>
+  </article>
+  <article class="s429"><svg class="scene" aria-hidden="true" viewBox="0 0 600 240"><use href="#art429"/></svg>
+    <div class="signature"><svg aria-hidden="true" viewBox="0 0 32 32"><use href="#head"/></svg>mulebox<code>429</code></div>
+    <h3>Too many tries</h3><p>Wait a minute before trying again.</p>
+  </article>
+  <article class="s500"><svg class="scene" aria-hidden="true" viewBox="0 0 600 240"><use href="#art500"/></svg>
+    <div class="signature"><svg aria-hidden="true" viewBox="0 0 32 32"><use href="#head"/></svg>mulebox<code>500</code></div>
+    <h3>Something went wrong</h3><p>Try again later. If it happens again, report error 500.</p>
+  </article>
+</div></figure>
+<figure class="phone"><figcaption>390 px</figcaption><div class="frame">
+  <iframe sandbox class="maintenance" title="Maintenance · 503" src="maintenance.html"></iframe>
+  <iframe sandbox class="maintenance-until" title="Maintenance with end time · 503" src="maintenance-until.html"></iframe>
+  <iframe sandbox class="updating" title="Updating · 503" src="updating.html"></iframe>
+  <article class="s404"><svg class="scene" aria-hidden="true" viewBox="0 0 600 240"><use href="#art404"/></svg>
+    <div class="signature"><svg aria-hidden="true" viewBox="0 0 32 32"><use href="#head"/></svg>mulebox<code>404</code></div>
+    <h3>Nothing at this address</h3><p>Check the address or go back.</p>
+  </article>
+  <article class="s503"><svg class="scene" aria-hidden="true" viewBox="0 0 600 240"><use href="#art503"/></svg>
+    <div class="signature"><svg aria-hidden="true" viewBox="0 0 32 32"><use href="#head"/></svg>mulebox<code>503</code></div>
+    <h3>Unavailable right now</h3><p>Try again in a few minutes.</p>
+  </article>
+  <article class="s429"><svg class="scene" aria-hidden="true" viewBox="0 0 600 240"><use href="#art429"/></svg>
+    <div class="signature"><svg aria-hidden="true" viewBox="0 0 32 32"><use href="#head"/></svg>mulebox<code>429</code></div>
+    <h3>Too many tries</h3><p>Wait a minute before trying again.</p>
+  </article>
+  <article class="s500"><svg class="scene" aria-hidden="true" viewBox="0 0 600 240"><use href="#art500"/></svg>
+    <div class="signature"><svg aria-hidden="true" viewBox="0 0 32 32"><use href="#head"/></svg>mulebox<code>500</code></div>
+    <h3>Something went wrong</h3><p>Try again later. If it happens again, report error 500.</p>
+  </article>
+</div></figure>
+</div></section>
+<section id="slip"><h2>The receipt <span>Option not taken</span></h2>
+<div class="pair">
+<figure class="wide"><figcaption>1432 px</figcaption><div class="frame">
+  <article class="s404"><div class="slip"><code>404</code>
+    <h3>Nothing at this address</h3><p>Check the address or go back.</p>
+    <div class="signature"><svg aria-hidden="true" viewBox="0 0 32 32"><use href="#head"/></svg>mulebox<svg class="stamp" aria-hidden="true" viewBox="0 0 80 24"><use href="#track"/></svg></div></div>
+  </article>
+  <article class="s503"><div class="slip"><code>503</code>
+    <h3>Unavailable right now</h3><p>Try again in a few minutes.</p>
+    <div class="signature"><svg aria-hidden="true" viewBox="0 0 32 32"><use href="#head"/></svg>mulebox<svg class="stamp" aria-hidden="true" viewBox="0 0 80 24"><use href="#track"/></svg></div></div>
+  </article>
+  <article class="s429"><div class="slip"><code>429</code>
+    <h3>Too many tries</h3><p>Wait a minute before trying again.</p>
+    <div class="signature"><svg aria-hidden="true" viewBox="0 0 32 32"><use href="#head"/></svg>mulebox<svg class="stamp" aria-hidden="true" viewBox="0 0 80 24"><use href="#track"/></svg></div></div>
+  </article>
+  <article class="s500"><div class="slip"><code>500</code>
+    <h3>Something went wrong</h3><p>Try again later. If it happens again, report error 500.</p>
+    <div class="signature"><svg aria-hidden="true" viewBox="0 0 32 32"><use href="#head"/></svg>mulebox<svg class="stamp" aria-hidden="true" viewBox="0 0 80 24"><use href="#track"/></svg></div></div>
+  </article>
+</div></figure>
+<figure class="phone"><figcaption>390 px</figcaption><div class="frame">
+  <article class="s404"><div class="slip"><code>404</code>
+    <h3>Nothing at this address</h3><p>Check the address or go back.</p>
+    <div class="signature"><svg aria-hidden="true" viewBox="0 0 32 32"><use href="#head"/></svg>mulebox<svg class="stamp" aria-hidden="true" viewBox="0 0 80 24"><use href="#track"/></svg></div></div>
+  </article>
+  <article class="s503"><div class="slip"><code>503</code>
+    <h3>Unavailable right now</h3><p>Try again in a few minutes.</p>
+    <div class="signature"><svg aria-hidden="true" viewBox="0 0 32 32"><use href="#head"/></svg>mulebox<svg class="stamp" aria-hidden="true" viewBox="0 0 80 24"><use href="#track"/></svg></div></div>
+  </article>
+  <article class="s429"><div class="slip"><code>429</code>
+    <h3>Too many tries</h3><p>Wait a minute before trying again.</p>
+    <div class="signature"><svg aria-hidden="true" viewBox="0 0 32 32"><use href="#head"/></svg>mulebox<svg class="stamp" aria-hidden="true" viewBox="0 0 80 24"><use href="#track"/></svg></div></div>
+  </article>
+  <article class="s500"><div class="slip"><code>500</code>
+    <h3>Something went wrong</h3><p>Try again later. If it happens again, report error 500.</p>
+    <div class="signature"><svg aria-hidden="true" viewBox="0 0 32 32"><use href="#head"/></svg>mulebox<svg class="stamp" aria-hidden="true" viewBox="0 0 80 24"><use href="#track"/></svg></div></div>
+  </article>
+</div></figure>
+</div></section>
+</body></html>'></iframe>
+</body></html>

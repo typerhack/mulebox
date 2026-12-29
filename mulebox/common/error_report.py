@@ -6,8 +6,9 @@ On stderr, two lines for people and agents alike:
     mulebox: error [node.unreachable]: pc did not answer ...
     mulebox: fix: `mulebox doctor`, then ...
 
-With `--json`, also `{"error": {"code", "message", "fix", "exit"}}` on stdout, where the tool
-reads. Messages are redacted; the exit code is the command's, which the code only refines.
+With `--json`, also `{"error": {"code", "message", "fix", "exit", "who"}}` on stdout, where the tool
+reads: `who` does the fix (error_codes.who), and `ask`, where there is one, is what a person must
+allow, in fields (away_allow.py). Messages are redacted; the exit code is the command's, which the code only refines.
 """
 
 from __future__ import annotations
@@ -35,10 +36,12 @@ class Failure:
     message: str
     fix: str
     exit: int
+    ask: dict[str, Any] | None = None
 
     def as_json(self) -> dict[str, Any]:
         return {"error": {"code": self.code, "message": self.message, "fix": self.fix,
-                          "exit": self.exit}}
+                          "exit": self.exit, "who": error_codes.who(self.fix),
+                          **({"ask": self.ask} if self.ask else {})}}
 
 
 def failure(exc: BaseException | str, exit_code: int, default_code: str,
@@ -48,7 +51,7 @@ def failure(exc: BaseException | str, exit_code: int, default_code: str,
     code = code if code in error_codes.CODES else default_code
     fix = getattr(exc, "fix", None) or error_codes.fix_for(code)
     redact = Redactor(list(secrets)).redact
-    return Failure(code, redact(str(exc)), redact(fix), exit_code)
+    return Failure(code, redact(str(exc)), redact(fix), exit_code, getattr(exc, "ask", None))
 
 
 def tell(found: Failure, err: TextIO, out: TextIO | None = None) -> int:

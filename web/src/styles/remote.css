@@ -8,7 +8,6 @@
   .rl-row { display: grid; align-items: center; gap: var(--space-1) var(--space-4); padding-block: var(--space-2); min-width: 0; }
   .rl-xfer { grid-template-columns: var(--spacing-col-s) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.5fr); }
   .rl-dev { grid-template-columns: minmax(var(--spacing-col-s), 1fr) minmax(0, 2fr) auto auto auto; }
-  .rl-dev.gone { grid-template-columns: minmax(var(--spacing-col-s), 1fr) minmax(0, 3fr); color: var(--text-2); }
   .rl-change { grid-template-columns: auto minmax(0, 1fr) auto; align-items: start; }
   .rl-audit { grid-template-columns: var(--spacing-col-s) minmax(0, 1.3fr) minmax(0, 2.4fr) minmax(0, 1.6fr);
     align-items: start; font-size: var(--text-sm); }
@@ -45,7 +44,6 @@
     .rl-dev { grid-template-columns: minmax(0, 1fr) auto; }
     .rl-dev > .rl-fact { grid-column: 1 / -1; }
     .rl-dev > .rl-acts { grid-row: 1; grid-column: 2; }
-    .rl-dev.gone { grid-template-columns: minmax(0, 1fr); }
     .rl-under { grid-template-columns: minmax(0, 1fr); }
     .rl-change { grid-template-columns: auto minmax(0, 1fr); }
     .rl-change > time { grid-column: 2; }

@@ -26,11 +26,13 @@ from collections.abc import Callable
 from typing import Any
 
 from mulebox.client import device_key, owner_ssh, remote_state
+from mulebox.client.remote import Remote, request
 from mulebox.common import rust_bins
 from mulebox.common.config import ClientConfig
 from mulebox.common.device_config import NAME
 from mulebox.common.error_codes import CODES, FAILED, REFUSED, USAGE
 from mulebox.common.errors import MuleboxError
+from mulebox.common.protocol import MessageType
 
 Say = Callable[[str], None]
 CODE_TRIES = 3
@@ -196,13 +198,22 @@ def revoke(config: ClientConfig, name: str, say: Say) -> dict[str, Any]:
 
 
 def status(config: ClientConfig) -> dict[str, Any]:
-    """This dev machine's pairing as kept here, and as the node's table has it."""
+    """This dev machine's pairing as kept here, and as the node's table has it. The table is the
+    owner's at home; from away the node says what this device may do (`away`), nothing more."""
     mine = remote_state.read()
     if mine is None:
         return {"paired": False}
+    remote = Remote(config)
+    if remote.route.relay:
+        said = remote.call(request(MessageType.MACHINES)).body.get("away")
+        told = said if isinstance(said, dict) else {}  # an older node does not say it
+        return {"paired": True, **mine, "through_relay": True, "state": "trusted",
+                "last_used": None, "projects": told.get("projects", mine.get("projects")),
+                "compose": told.get("compose")}
     rows = listing(config).get("devices", [])
     row = next((r for r in rows if r.get("fingerprint") == mine.get("fingerprint")), None)
     return {"paired": True, **mine, "state": row["state"] if row else "unknown to the node",
             "last_used": row.get("last_used") if row else None,
+            "through_relay": False, "compose": row.get("compose") if row else None,
             "projects": row.get("projects", mine.get("projects")) if row else mine.get("projects"),
             "trust_ends": row.get("trust_ends") if row else mine.get("trust_ends")}

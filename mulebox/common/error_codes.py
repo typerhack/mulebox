@@ -4,23 +4,24 @@ design.md, Errors with a code and a fix. Codes are dotted words, `area.what`. A 
 is never renamed or reused; a new case gets a new code. docs/errors.md (error_docs.py) and
 `mulebox contract` are made from this table, and tests/common/test_error_codes.py ties every
 code the code names to it. The exit codes are the contract's (client/report.py); a code refines one, never
-replaces it.
+replaces it. Those of remote access and the relay are in error_codes_remote.py.
+
+A fix is passed on word for word by an agent. One that needs a person says what is off, who turns it
+on and exactly where, from which place that works, and what to do after.
 """
 
 from __future__ import annotations
 
-from dataclasses import dataclass
-
-USAGE, UNREACHABLE, REFUSED, FAILED, NOT_STARTED = 2, 3, 4, 1, 5
-
-
-@dataclass(frozen=True)
-class Code:
-    name: str
-    exit: int
-    meaning: str
-    fix: str
-
+from mulebox.common.error_code import (  # noqa: F401 - the exits and `who` are read from here
+    FAILED,
+    NOT_STARTED,
+    REFUSED,
+    UNREACHABLE,
+    USAGE,
+    Code,
+    who,
+)
+from mulebox.common.error_codes_remote import REMOTE
 
 _ALL = (
     Code("config.missing", USAGE, "no .mulebox.yml here or in a folder above",
@@ -39,8 +40,10 @@ _ALL = (
          "commit once, then run it again"),
     Code("project.too_large", USAGE, "the worktree is over the node's upload limit",
          "leave build output and data out of git (.gitignore), or name them in `exclude:`"),
-    Code("node.unreachable", UNREACHABLE, "the node did not answer; the job was not run",
-         "`mulebox doctor`, then ask your user to check that the node is on and reachable"),
+    Code("node.unreachable", UNREACHABLE,
+         "the node did not answer; the job was not run",
+         "`mulebox doctor`, then ask your user to check that the node is on and reachable; "
+         "away from home this dev machine needs remote access (`mulebox guide remote-setup`)"),
     Code("node.timeout", UNREACHABLE, "the node took too long to answer",
          "run it again; if it keeps happening, `mulebox doctor`"),
     Code("node.connection_lost", UNREACHABLE,
@@ -50,8 +53,10 @@ _ALL = (
          "`mulebox doctor` compares the versions; `mulebox setup <host>` brings the node up"),
     Code("node.refused", REFUSED, "the node refused the request",
          "read the message; if it is not clear, tell your user"),
-    Code("node.too_old", REFUSED, "the node's mulebox is too old for what was asked",
-         "`mulebox setup <host>` upgrades it to this dev machine's mulebox"),
+    Code("node.too_old", REFUSED,
+         "the node's mulebox is too old for what was asked",
+         "at home `mulebox setup <host>` upgrades it to this dev machine's mulebox; from away "
+         "`mulebox remote upgrade <version>` does, with one code your user gives"),
     Code("node.internal", REFUSED, "the node failed on the request",
          "run it again once; if it fails again, `mulebox feedback guide`"),
     Code("request.invalid", REFUSED, "the node found the request not valid",
@@ -76,17 +81,21 @@ _ALL = (
     Code("job.not_yours", REFUSED, "the job was sent by another dev machine or is a GitHub "
          "run, so steering it is your user's call", "tell your user which job and what you "
          "would change; they steer it from the dashboard or their own terminal"),
-    Code("gate.owner_only", REFUSED, "the node's default for smart or standard CI is the "
-         "owner's to change, not a device key's", "switch your project instead (`mulebox gate "
-         "off`), or tell your user what you would change"),
+    Code("gate.owner_only", REFUSED,
+         "the node's default for smart or standard CI is the owner's to change, not a device "
+         "key's",
+         "switch your project instead (`mulebox gate off`), or tell your user what you would "
+         "change: it is on the dashboard, in Settings, GitHub CI"),
     Code("mirrors.invalid", USAGE, "a Docker image source is not one: an address such as "
          "mirror.example.com, or docker.io for Docker Hub", "correct the source the message "
          "names; `mulebox mirrors` shows the list"),
     Code("light.no_node", USAGE, "no node of that name has connected", "correct the name; "
          "`mulebox light` lists the nodes"),
-    Code("light.no_slices", REFUSED, "the node cannot have a light place: its jobs do not run in "
-         "slices of their own, or it is in another place", "turn job slices on for the node first "
-         "(docs/install.md), or leave it without one"),
+    Code("light.no_slices", REFUSED,
+         "the node cannot have a light place: its jobs do not run in slices of their own, or "
+         "it is in another place",
+         "ask your user to turn job slices on for the node: `mulebox setup <node> --slices`, "
+         "at home, prints the one sudo line they run; or leave it without a light place"),
     Code("light.not_named", USAGE, "the job is not one set to always take a slot", "nothing to "
          "do: its own runs already decide; `mulebox light` shows them"),
     Code("light.changed", REFUSED, "the light jobs changed since the page read them",
@@ -96,28 +105,36 @@ _ALL = (
          "ask them to run the command themselves at their terminal, where it asks the code "
          "unshown; or offer them a higher level for the project instead, which they set "
          "(`mulebox project priority <project> <level>`)"),
-    Code("placement.code_needed", REFUSED, "this change of the order of nodes would send more "
-         "source code away from home, which takes your user's 2FA code", "propose the change to "
-         "your user; they run the command at their terminal, where it asks the code unshown"),
+    Code("placement.code_needed", REFUSED,
+         "this change of the order of nodes would send more source code away from home, which "
+         "takes your user's 2FA code",
+         "propose the change to your user: they make it on the dashboard, in Settings, Nodes, "
+         "Where jobs go, or run the command at their terminal, where it asks the code unshown"),
     Code("node.why_needed", REFUSED, "an agent picked a node, or suggested an "
          "order of nodes, and did not say why",
          "add --why \"<why>\", or leave it to the order of nodes"),
-    Code("node.project_not_allowed", REFUSED, "that node is in another place and your user has not "
-         "allowed this project there", "send the job without --on or --prefer; for the owner, at "
-         "home: `mulebox remote projects --device <node> --add <project>`, with a code from the "
-         "authenticator app"),
-    Code("node.pick_refused", REFUSED, "your user lets no agent pick a node, or not this one",
-         "send the job without --on or --prefer; tell your user if it matters"),
+    Code("node.project_not_allowed", REFUSED,
+         "that node is in another place and your user has not allowed this project there",
+         "send the job without --on or --prefer; or ask your user to allow it at home, with a "
+         "code from their authenticator app: `mulebox remote projects --device <node> --add "
+         "<project>`, or on the dashboard's Remote access page, Devices, that node, Add a "
+         "project"),
+    Code("node.pick_refused", REFUSED,
+         "your user lets no agent pick a node, or not this one",
+         "send the job without --on or --prefer; if it matters, tell your user: they change it "
+         "on the dashboard, in Settings, Nodes, Where jobs go, or with `mulebox nodes agents "
+         "allow` at home"),
     Code("node.pick_owner", REFUSED, "an agent answered a pick or a suggested order that "
          "waits for your user", "tell your user what and why; they answer on the dashboard, or run "
          "`mulebox nodes approve <job or system>` at their terminal"),
     Code("placement.changed", REFUSED, "the order of nodes, or the nodes, changed while the code "
          "was checked, so nothing was saved", "look at `mulebox nodes order`, then ask again with "
          "a new code"),
-    Code("order.code_needed", REFUSED, "the order rules and project levels are your user's: a "
-         "change from a dev machine's key needs their 2FA code", "propose the change to your "
-         "user; they make it on the dashboard, or run the command at their terminal, where it "
-         "asks the code unshown"),
+    Code("order.code_needed", REFUSED,
+         "the order rules and project levels are your user's: a change from a dev machine's "
+         "key needs their 2FA code",
+         "propose the change to your user: they make it on the dashboard, in Settings, Order, "
+         "or run the command at their terminal, where it asks the code unshown"),
     Code("retire.blocked", REFUSED, "something still holds the project: a job of it waits, "
          "runs or is paused, a GitHub run is reserved, the project is paused or kept (the pin), "
          "or a failed job of it is kept for a rerun", "wait for what the message names to end, "
@@ -128,9 +145,10 @@ _ALL = (
          "retire <project> --yes` at their terminal, where it asks their code unshown"),
     Code("retire.already", REFUSED, "the project is retired already",
          "`mulebox projects --retired` shows it and each node's cleanup"),
-    Code("retire.owner_only", REFUSED, "retiring by itself is the owner's setting, not a "
-         "device key's", "tell your user what you would set; they set it in the dashboard's "
-         "settings window, under Retiring"),
+    Code("retire.owner_only", REFUSED,
+         "retiring by itself is the owner's setting, not a device key's",
+         "tell your user what you would set: they set it on the dashboard, in Settings, "
+         "Retiring"),
     Code("node.unknown", REFUSED, "no node has that name",
          "`mulebox machine list` names the nodes"),
     Code("setup.failed", FAILED, "setting up or upgrading the node did not finish",
@@ -175,8 +193,10 @@ _ALL = (
          "`mulebox machine slices status <node>`; without it jobs run as before"),
     Code("slices.refused", NOT_STARTED, "mulebox-slices refused a request mulebox sent",
          "`mulebox feedback guide`, with the code in the message"),
-    Code("slices.not_owner", NOT_STARTED, "mulebox-slices answers only the node's owner",
-         "run the worker as the user mulebox-slices was installed for, or install it again"),
+    Code("slices.not_owner", NOT_STARTED,
+         "mulebox-slices answers only the node's owner",
+         "for the owner, on the node: run the worker as the user mulebox-slices was installed "
+         "for, or install it again"),
     Code("slices.protocol", NOT_STARTED, "the worker and mulebox-slices speak no version in common",
          "`mulebox setup <host>` brings both to this mulebox"),
     Code("slices.too_many", NOT_STARTED, "64 job slots are open on the node",
@@ -210,19 +230,25 @@ _ALL = (
     Code("upgrade.check_failed", REFUSED, "a signature, version or digest of the release did "
          "not match", "do not retry: it may be an attack; tell the owner, who checks the release "
          "on GitHub"),
-    Code("upgrade.unsupported", REFUSED, "a part on the way is too old to upgrade from a release",
-         "upgrade the node once at home with `mulebox setup`"),
-    Code("upgrade.at_home", USAGE, "an upgrade is asked from away only through the relay; at "
-         "home it is the owner's, over ssh", "at home: `mulebox setup <node> --when-idle`"),
+    Code("upgrade.unsupported", REFUSED,
+         "a part on the way is too old to upgrade from a release",
+         "for the owner: upgrade the node once at home with `mulebox setup <node>`; after that "
+         "it upgrades from away too"),
+    Code("upgrade.at_home", USAGE,
+         "an upgrade is asked from away only through the relay; at home it is the owner's, "
+         "over ssh",
+         "for the owner, at home: `mulebox setup <node> --when-idle`"),
     Code("upgrade.no_answer", UNREACHABLE, "the node did not answer for longer than an install "
          "takes, so how the upgrade ended is not known yet", "`mulebox remote upgrade --follow "
          "<job>` once the node answers; never ask for the upgrade again meanwhile"),
     Code("upgrade.store_copy", FAILED, "the store could not be kept for an upgrade's trial, or "
          "put back after it", "free disk on the node and upgrade again; the message says what "
          "was found"),
-    Code("worker.link", FAILED, "the worker could not reach its coordinator",
-         "check `coordinator` in node.toml and that `ssh <coordinator>` works from this node; "
-         "with `relay = true`, that nodes in other places are let in (`mulebox remote nodes`)"),
+    Code("worker.link", FAILED,
+         "the worker could not reach its coordinator",
+         "for the owner of this node: check `coordinator` in node.toml and that `ssh "
+         "<coordinator>` works from here; with `relay = true`, that nodes in other places are "
+         "let in (`mulebox remote nodes on`, on a dev machine at home)"),
     Code("worker.key_refused", USAGE, "a worker key asked for something it may not do",
          "a worker key runs only `mulebox rpc`; set the worker up again with "
          "`mulebox setup <worker> --worker-of <coordinator>`"),
@@ -233,58 +259,6 @@ _ALL = (
          "owner's own ssh login, which mulebox's owner commands use by themselves"),
     Code("device.key_invalid", USAGE, "the device's name or public key is not valid",
          "`mulebox device add` on the dev machine makes and sends both"),
-    Code("remote.not_installed", USAGE, "mulebox-link (dev machine) or mulebox-gateway (node) "
-         "is not installed", "for the owner: `mulebox setup <node>` installs both; docs/install.md, "
-         "Pairing a dev machine, says what it needs"),
-    Code("remote.store", FAILED, "the gateway's store on the node is missing, unsafe or cannot "
-         "be run as its user", "for the owner: the one sudo step in docs/install.md, Pairing a "
-         "dev machine, makes the gateway's user, store and rule"),
-    Code("remote.internal", FAILED, "the gateway failed in a way it did not expect",
-         "run it again once; if it fails again, `mulebox feedback guide`"),
-    Code("remote.request_invalid", REFUSED, "the gateway could not read the request",
-         "`mulebox doctor`: the dev machine and the node must be on the same mulebox"),
-    Code("remote.device_invalid", REFUSED, "the device's name, key or projects are not valid, "
-         "or its key is paired under another name", "`mulebox remote pair` again; `--name` "
-         "takes letters, digits, dots, dashes and underscores"),
-    Code("remote.not_paired", REFUSED, "no paired device has that name or key",
-         "`mulebox remote list` shows the paired devices; pairing needs your user, at home"),
-    Code("remote.revoked", REFUSED, "the device was revoked",
-         "ask your user to pair it again at home with `mulebox remote pair`"),
-    Code("remote.trust_expired", REFUSED, "the device's trust ran out (30 days unused or 90 "
-         "in all)", "ask your user to pair it again at home with `mulebox remote pair`"),
-    Code("remote.two_factor_unset", USAGE, "2FA is not set up on the node, so it can check no "
-         "code", "for the owner: `mulebox 2fa setup` at their terminal turns it on, no relay "
-         "needed; `--on-page` ends on the dashboard, in Settings, 2FA"),
-    Code("remote.two_factor_owner_step", REFUSED, "2FA is off, and turning it on needs your "
-         "user, once", "ask your user to run `mulebox 2fa setup` at their terminal, or show them "
-         "the one sudo line it printed for the node's terminal; `mulebox 2fa status` says when it "
-         "is on"),
-    Code("remote.two_factor_unsupported", REFUSED, "the queue's node cannot keep the 2FA secret "
-         "out of its jobs' reach: it does not run Linux", "nothing to do: tell your user that 2FA "
-         "needs the queue on a Linux node"),
-    Code("remote.two_factor_set", REFUSED, "2FA is set up already", "nothing to do: `mulebox 2fa "
-         "status`; for a new phone your user resets it at the node (docs/install.md, Two-factor "
-         "codes)"),
-    Code("remote.setup_key_wrong", REFUSED, "that is not the one-time key of the 2FA setup",
-         "for your user: type the key again as their terminal shows it"),
-    Code("remote.setup_key_expired", REFUSED, "no one-time key of the 2FA setup is waiting: it "
-         "was used, ran out (15 minutes) or had five wrong tries", "for your user: `mulebox 2fa "
-         "setup --on-page` again gives a new key"),
-    Code("remote.code_needed", REFUSED, "this needs your user: a 2FA code, or the QR code at a "
-         "terminal", "ask your user only if they want this done; they give you one code from "
-         "their authenticator app for this one action (`--code`), or run the command "
-         "themselves at a terminal"),
-    Code("remote.setup_programs", USAGE, "the node has no mulebox-gateway of this mulebox's "
-         "version", "`mulebox setup <node>` puts it in place; then `mulebox remote setup` again"),
-    Code("remote.no_relay", USAGE, "no relay is named for remote access",
-         "ask your user whether a relay is set up on their VPS, and its name: `mulebox remote "
-         "setup --relay <name>`; if not, docs/relay.md starts one with `mulebox relay plan`"),
-    Code("remote.setup_owner_step", REFUSED, "the steps of remote access that need root wait "
-         "for your user", "show your user the one sudo line `mulebox remote setup` printed: they "
-         "run it at the node's terminal, type the relay's home token and scan the 2FA code; then "
-         "`mulebox remote setup` again"),
-    Code("remote.setup_unsigned", USAGE, "this mulebox has no signed release, whose files the "
-         "owner's sudo step checks", "run `mulebox remote setup` from a released mulebox"),
     Code("slices.unsupported", REFUSED, "this node cannot hold job slices: it has no systemd "
          "or no cgroup v2", "nothing to do: its jobs keep today's layout, and a boost works as "
          "before (docs/design.md, A boost that reaches every part of a job)"),
@@ -297,113 +271,9 @@ _ALL = (
     Code("slices.setup_unsigned", USAGE, "this mulebox has no signed release, whose files the "
          "owner's sudo step checks", "run `mulebox setup <node> --slices` from a released "
          "mulebox"),
-    Code("remote.relay_switch", FAILED, "the relay on the VPS could not be switched by `mulebox "
-         "away`", "for your user: `sudo \"$(command -v mulebox)\" relay install` again on the VPS "
-         "writes the rule that lets `mulebox away` switch it with no password; `mulebox relay "
-         "check <name> --vps <vps>` says what else is wrong"),
-    Code("remote.vps_unknown", USAGE, "`mulebox away` does not know the VPS of the relay",
-         "give its ssh name once: `mulebox away on --vps <ssh name>`"),
-    Code("remote.code_wrong", REFUSED, "the 2FA code was wrong or already used",
-         "ask your user for the code the app shows now; a code works once, for its 30 s"),
-    Code("remote.code_locked", REFUSED, "too many wrong 2FA codes: none is taken for 15 "
-         "minutes", "wait the time the message gives; `mulebox remote list` works meanwhile"),
-    Code("remote.pairing_expired", REFUSED, "no pairing waits for a code (10 minutes passed, or "
-         "another began)", "`mulebox remote pair` again"),
-    Code("remote.not_allowed", REFUSED, "this is not open from away: only job requests of the "
-         "device's own projects are (docs/design.md, What a device may do)",
-         "run it at home, where the dev machine reaches the node over ssh"),
-    Code("remote.project_not_allowed", REFUSED, "this device may not use that project from away",
-         "your user picks a device's projects at home (`mulebox remote projects`); away, one "
-         "code from them adds this one: ask once, then `mulebox check --code <code>`"),
-    Code("remote.apple_refused", REFUSED, "a job sent from away cannot run on macOS: a Mac has "
-         "no container to wall it off from the home network", "run it at home, where the dev "
-         "machine reaches the node over ssh"),
-    Code("remote.compose_refused", REFUSED, "this device may not send this project's compose "
-         "jobs from away: the owner gives that per project, and such a job then runs walled",
-         "ask your user: at home, `mulebox remote projects --compose-on <project>` with one "
-         "code; or run it at home"),
-    Code("remote.compose_build", REFUSED, "a compose job from away builds an image (`build:`) "
-         "and the node that claimed it cannot build walled: its builder rule is missing or its "
-         "probe failed", "ask your user: `mulebox setup <node>` prints the one line that "
-         "installs the rule, `mulebox doctor` says whether builds from away work; or run it at "
-         "home"),
-    Code("remote.registry_private", REFUSED, "a compose job from away pulls images only from "
-         "registries at public addresses", "run it at home, or use a public registry"),
-    Code("remote.limit", REFUSED, "this device is at one of its limits from away (sessions, "
-         "uploads at once, watch streams or queued jobs)", "wait for one of its jobs or streams "
-         "to end; for the owner: `mulebox remote-gateway limits` on the node shows and changes "
-         "them"),
-    Code("remote.away_off", UNREACHABLE, "away mode is off, so the node holds no connection to "
-         "the relay", "at home the node only did not answer in time: wait a moment and run it again. "
-         "Away from home, ask your user: away mode is turned on at home (`mulebox remote-gateway "
-         "away on` on the node)"),
-    Code("remote.nodes_off", UNREACHABLE, "nodes in other places are switched off on the "
-         "coordinator's node, so the gateway lets none in", "for the owner: `mulebox remote "
-         "nodes on` at home, with a code from the authenticator app"),
-    Code("remote.node_name", REFUSED, "a node at home and a node in another place cannot have "
-         "one name, as jobs belong to a node by its name", "for the owner: revoke it (`mulebox "
-         "remote revoke <name>`) and add it again under another name"),
-    Code("remote.session_ended", UNREACHABLE, "the session reached its longest time (24 hours)",
-         "run the command again: it opens a new session"),
-    Code("remote.session", UNREACHABLE, "the session with the node broke: its inner TLS failed or "
-         "the connection was cut", "run the command again; if it fails each time, the relay or "
-         "a network on the way changes the bytes, and nothing reaches the node"),
-    Code("remote.entry_down", FAILED, "the gateway could not reach the coordinator on the node",
-         "for the owner: `mulebox service status` on the node, then `mulebox service restart "
-         "coordinator`; its service holds the remote entry in /var/lib/mulebox-remote "
-         "(docs/install.md, The gateway's service)"),
-    Code("relay.unreachable", UNREACHABLE, "the relay did not answer, or its address is not valid",
-         "check this network reaches the relay's address (`mulebox remote status`), then again"),
-    Code("relay.refused", UNREACHABLE, "the relay refused the connection (over its limits, or "
-         "not accepted by the node)", "wait a minute and run it again"),
-    Code("relay.not_root", USAGE, "this relay command changes the VPS and needs root",
-         'for the owner, on the VPS: `sudo "$(command -v mulebox)" relay <command> ...`'),
-    Code("relay.unsupported", USAGE, "the relay runs on a Linux VPS with systemd",
-         "use a Linux VPS with systemd (docs/relay.md)"),
-    Code("relay.web_server", USAGE, "no single web server (nginx or Caddy) serves the VPS's "
-         "ports 80 and 443, or its configuration fails its own check",
-         "`--web-server nginx` or `--web-server caddy` names it; mulebox installs none"),
-    Code("relay.name_taken", REFUSED, "another site of the web server already serves the "
-         "relay's name", "give the relay a name of its own, such as a new subdomain"),
-    Code("relay.conflict", REFUSED, "a file mulebox did not write is where install would write",
-         "move that file away if it is not needed, or add the site by hand from `mulebox relay "
-         "plan --print`"),
-    Code("relay.dns", REFUSED, "the relay's name has no DNS record, or points elsewhere",
-         "for the owner: an A record for the name to the VPS (docs/relay.md), then `mulebox relay plan` again"),
-    Code("relay.plan_changed", REFUSED, "the VPS changed since the plan given to install was "
-         "made", "`mulebox relay plan` again, read it, then `install --expect <its digest>`"),
-    Code("relay.check", FAILED, "a check of `mulebox relay check` failed",
-         "each failed check names its own fix; `mulebox relay check` again after it"),
-    Code("relay.name", USAGE, "the relay's name is not a domain name, or no public address was "
-         "found to make one", "give `--name m.example.com`, or `--ip <the VPS's public IPv4>` "
-         "for a name under sslip.io"),
-    Code("relay.not_installed", USAGE, "the relay is not installed on this machine",
-         "for the owner, on the VPS: `mulebox relay install`; docs/relay.md"),
-    Code("relay.config", USAGE, "the relay's settings file is not valid",
-         "correct the key the message names in /etc/mulebox-relay/relay.json; `mulebox-relay "
-         "check` checks it"),
-    Code("relay.web_check", FAILED, "the web server's own check refused the relay's site; "
-         "every change was put back", "read the web server's message; `sudo nginx -t` or "
-         "`caddy validate --config /etc/caddy/Caddyfile` shows it again"),
-    Code("relay.certificate", FAILED, "the relay's certificate could not be had",
-         "check that the name's DNS record points at the VPS and port 80 reaches it; or give "
-         "`--cert` and `--key` (docs/relay.md)"),
-    Code("relay.home", REFUSED, "no home has that name, or one has it already",
-         "`mulebox relay home list` shows the homes; `--replace` gives one a new token"),
-    Code("relay.state", FAILED, "the relay's folder or homes file is missing or unsafe",
-         "for the owner: `mulebox relay install` again makes /var/lib/mulebox-relay (mode 700, "
-         "the relay's user)"),
-    Code("relay.listen", FAILED, "the relay could not listen on its address",
-         "another program holds the port: give `mulebox relay install --port <port>`"),
-    Code("relay.docker", FAILED, "the relay in Docker cannot be had: Docker missing or not "
-         "running, or no image for this version",
-         "for the owner: install and start Docker, or give `--image`; or install the relay as "
-         "a program (leave out `--docker`); docs/relay.md, In Docker"),
-    Code("relay.failed", FAILED, "a step of the relay's install or service failed",
-         "read the message; `mulebox relay status` and `journalctl -u mulebox-relay` on the VPS "
-         "show the relay's state"),
-    Code("dashboard.lan", USAGE, "the dashboard's LAN mode is not ready",
-         "set `lan_range` and `lan_address` under [dashboard] in node.toml"),
+    Code("dashboard.lan", USAGE,
+         "the dashboard's LAN mode is not ready",
+         "for the owner: set `lan_range` and `lan_address` under [dashboard] in node.toml"),
     Code("dashboard.password_wrong", REFUSED, "the dashboard's current password was wrong",
          "for your user, on the dashboard; forgotten, `mulebox dashboard password` on the node "
          "sets a new one"),
@@ -456,7 +326,7 @@ _ALL = (
     Code("mulebox.internal", FAILED, "mulebox failed in a way it did not expect",
          "run it again with MULEBOX_DEBUG=1 for the trace, then `mulebox feedback guide`"),
 )
-CODES: dict[str, Code] = {code.name: code for code in _ALL}
+CODES: dict[str, Code] = {code.name: code for code in (*_ALL, *REMOTE)}
 
 # The node's wire codes (interfaces-m1.md), as a reply from a coordinator older than 1.44 has
 # only these: each read as the code it stands for.

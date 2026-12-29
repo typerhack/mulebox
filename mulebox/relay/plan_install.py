@@ -7,7 +7,8 @@ import json
 import os
 from dataclasses import dataclass, replace
 
-from mulebox.relay import certs, docker, docker_plan, nginx, other, paths, sudo_rule, unit, webserver
+from mulebox.relay import certs, command_link, docker, docker_plan, nginx, other, paths, sudo_rule, \
+    unit, webserver
 from mulebox.relay.plan import Plan, Step
 from mulebox.relay.site import Site
 from mulebox.relay.system import System, has_user
@@ -56,6 +57,7 @@ def build(want: Want, system: System, found: dict, version: str) -> Plan:
         plan.steps.append(Step("command", argv=("systemctl", "daemon-reload"),
                                undo=("systemctl", "daemon-reload")))
     _sudo_rule(plan, want, system, files, found, path)
+    command = command_link.plan(plan, system, found.get("installed"))
     cert, key, fetch = (None, None, False) if want.web == webserver.OTHER else _certificate(
         want, found, files)
     site = Site(want.name, want.port, cdn_ranges=want.ranges, ipv6=_ipv6(system),
@@ -78,7 +80,7 @@ def build(want: Want, system: System, found: dict, version: str) -> Plan:
     record = {"comment": f"{paths.HEADER}.", "version": version, "name": want.name,
               "web": want.web, "cdn": want.cdn, "port": want.port, "sslip": want.sslip,
               "certificate": found["certificate"]["mode"], "files": sorted(set(files.ours)),
-              "import": web.import_into or "",
+              "import": web.import_into or "", "command": command,
               "made_user": made_user or bool((found.get("installed") or {}).get("made_user"))}
     if path:
         record.update(docker=True, image=want.image, docker_path=path)

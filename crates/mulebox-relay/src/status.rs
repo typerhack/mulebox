@@ -1,25 +1,27 @@
 //! The status file (`/run/mulebox-relay/status.json`), written every few seconds while the relay
 //! runs, for `mulebox relay status`: which homes are connected and how many connections there
-//! are, never a token, a hash or a payload. Also one log line a minute when requests were refused,
+//! are, when it stops by itself, never a token, a hash or a payload. Also one log line a minute when requests were refused,
 //! so a scan does not fill the log line by line.
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
 
 use crate::hub::Hub;
 use crate::server::log;
+use crate::until;
 
 const EVERY: Duration = Duration::from_secs(5);
 
-/// Writes the status to `path` every few seconds, forever.
-pub async fn keep_writing(hub: Arc<Hub>, path: Option<std::path::PathBuf>) {
+/// Writes the status to `path` every few seconds, forever. `state`: the folder with the end time.
+pub async fn keep_writing(hub: Arc<Hub>, path: Option<PathBuf>, state: PathBuf) {
     let mut tick = tokio::time::interval(EVERY);
     let mut refused_told = 0u64;
     let mut rounds = 0u32;
     loop {
         tick.tick().await;
-        let now = hub.snapshot();
+        let mut now = hub.snapshot();
+        now["until"] = until::end(&state).into();
         if let Some(path) = &path
             && let Err(e) = write(path, &now)
         {

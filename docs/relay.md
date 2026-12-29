@@ -137,6 +137,7 @@ What it writes, and nothing else:
 | Path | What |
 | --- | --- |
 | `/usr/local/bin/mulebox-relay` | the relay's program, of the same mulebox version, from the GitHub release with its SHA-256 checked (or `--binary`) |
+| `/usr/local/bin/mulebox` | a link to your own mulebox, so that `sudo mulebox` works (left alone if something else is there) |
 | `/etc/systemd/system/mulebox-relay.service` | its service: its own user, no new privileges, the system read-only but its state folder; not enabled |
 | `/etc/mulebox-relay/relay.json` | its settings (below) |
 | nginx: `/etc/nginx/sites-available/zz-mulebox-relay.conf` and its link in `sites-enabled` (or `conf.d/zz-mulebox-relay.conf`) | the relay's site |
@@ -201,7 +202,7 @@ only on connections from Cloudflare's published ranges (https://www.cloudflare.c
 by install: nginx through `set_real_ip_from` in `/etc/mulebox-relay/cloudflare-ips.conf`, Caddy
 through `remote_ip` matchers in its site. From anywhere else the direct peer's address counts.
 Cloudflare changes them rarely; fetch them again now and then, for example monthly from root's
-crontab: `sudo "$(command -v mulebox)" relay cloudflare-ips`, which makes the install again with
+crontab: `sudo mulebox relay cloudflare-ips`, which makes the install again with
 them, checked and reloaded, all put back if the web server refuses.
 
 Proxied hides the VPS's address and may get through strict networks better, but Cloudflare sees
@@ -229,11 +230,17 @@ checked only once the user switched it on.
 ## 7. On and off, and the homes (the user)
 
 ```
-sudo "$(command -v mulebox)" relay home add home    # your coordinator's token, shown once
-mulebox relay status                                 # installed, on or off, homes connected (--json)
-sudo "$(command -v mulebox)" relay on               # start it
-sudo "$(command -v mulebox)" relay off              # stop it: all remote access ends at once
+sudo mulebox relay home add home    # your coordinator's token, shown once
+mulebox relay status                # installed, on or off, homes connected (--json)
+sudo mulebox relay on               # start it, until switched off
+sudo mulebox relay on --for 3h      # start it; it stops by itself (30m, 3h, 2d; at most 7d)
+sudo mulebox relay off              # stop it: all remote access ends at once
 ```
+
+`sudo mulebox` works as install links your mulebox at `/usr/local/bin/mulebox`, where sudo looks; before
+the first install, or where your sudo leaves that folder out, it is `sudo "$(command -v mulebox)"`.
+Install never replaces another program at that path (it says so, and leaves it), and uninstall takes away
+only its own link. The relay lets a dev machine in only while the node's away mode is on too.
 
 Day to day the owner switches it from the dev machine with `mulebox away on|off` (install.md,
 The gateway's service), with no password: install writes `/etc/sudoers.d/mulebox-relay` for the
@@ -243,7 +250,8 @@ user who ran sudo (or `--owner <user>`), checked by `visudo -c`, which allows ex
 on stdin) and nothing else. Every program
 in it belongs to root; mulebox itself, in the owner's home, is not one, as a rule for it would be
 root for anyone with the owner's user. Started by hand with `relay on`, the relay runs until
-switched off; started by `away on`, it stops by itself when away mode ends. Uninstall removes the
+switched off, or to the end of its `--for`; started by `away on`, it stops by itself when away mode ends.
+The last one given counts. While nodes in other places keep it on, `--for` is refused, as no end would hold. Uninstall removes the
 rule. A relay installed before 1.79.0 gets it from `relay install` again.
 
 `mulebox remote nodes on|off` (from 1.164.0, for nodes in other places) switches
@@ -373,9 +381,9 @@ In `/etc/mulebox-relay/relay.json` (a key left out keeps its default; an unknown
 
 ## Undo
 
-`mulebox relay plan --uninstall` shows what goes, then the user runs `sudo "$(command -v mulebox)"
-relay uninstall`. It stops and removes the service, the relay's site (nginx: the file and its
-link; Caddy: the file and its import line), the settings and the program, only files that still
+`mulebox relay plan --uninstall` shows what goes, then the user runs `sudo mulebox relay
+uninstall`. It stops and removes the service, the relay's site (nginx: the file and its
+link; Caddy: the file and its import line), the settings, the program and the link for sudo, only files that still
 carry install's first line; then checks and reloads the web server. Other sites are not touched. A
 failed step puts everything back, as install does. It keeps the homes and the certificate;
 `--purge` also removes those, the webroot, certbot's certificate and the system user.

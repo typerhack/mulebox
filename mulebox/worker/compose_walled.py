@@ -5,8 +5,10 @@ Pure, on the resolved model compose_file.py rewrites, before its networks are na
 
 - every network of the job is `internal` (no route out) with no address of the node on its
   bridge, and a service that names none gets the default one, declared, so it is walled too;
-- what would reach past that is refused: host or another container's network or pid
-  namespace, an external network, another network driver, `extra_hosts` to the node
+- a service may share the network of another service of the job (`network_mode: service:db`), as
+  that one is walled the same way; it then has no network of its own;
+- what would reach past that is refused: the host's network or pid namespace, or one of a
+  container outside the job, an external network, another network driver, `extra_hosts` to the node
   (`host-gateway`); a network keeps nothing of the project's own `enable_ipv6`, `ipam` or
   `driver_opts`, as an IPv6 network would put an address of the node on its bridge;
 - a `build:` is made in a walled builder of the job's own (walled_build.py) on a worker whose
@@ -24,11 +26,12 @@ from __future__ import annotations
 
 import ipaddress
 import socket
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Iterable, Iterator
 from typing import Any
 
 from mulebox.common.compose import ComposeError
 from mulebox.worker import walled
+from mulebox.worker.walled import refused as _refuse
 
 Model = dict[str, Any]
 DEFAULT = "default"
@@ -36,21 +39,22 @@ HUB = "registry-1.docker.io"
 Resolve = Callable[[str], list[str]]
 
 
-def _refuse(why: str, code: str = "compose.refused") -> ComposeError:
-    return ComposeError(f"sent from away, walled: {why}", error_code=code)
+def _shares(spec: Model, services: Iterable[str]) -> bool:
+    """Whether it uses the network of another service of this job, which has walls of its own."""
+    kind, _, other = str(spec.get("network_mode") or "").partition(":")
+    return kind == "service" and other in services
 
 
-def _check_service(name: str, spec: Model, builds: bool) -> None:
+def _check_service(name: str, spec: Model, builds: bool, services: Iterable[str]) -> None:
     if spec.get("build") and not builds:
         raise _refuse(f"service {name} builds an image (`build:`), and this node cannot build "
-                      "walled: its builder rule is missing or its probe failed (`mulebox "
-                      "doctor` says which; `mulebox setup <node>` prints the line that installs "
-                      "the rule)", "remote.compose_build")
+                      "walled: its builder rule is missing or its probe failed",
+                      "remote.compose_build")
     for key in ("network_mode", "pid", "ipc"):
         value = str(spec.get(key) or "")
         leaves = (value not in ("", "none") if key == "network_mode"  # bridge: the node's own
                   else value == "host" or value.startswith(("service:", "container:")))
-        if leaves:
+        if leaves and not (key == "network_mode" and _shares(spec, services)):
             raise _refuse(f"service {name} has `{key}: {value}`, which leaves the job's walls")
     hosts = spec.get("extra_hosts") or []
     values = hosts.values() if isinstance(hosts, dict) else hosts
@@ -74,17 +78,31 @@ def _wall_network(spec: Model | None) -> Model:
             "driver_opts": {"com.docker.network.bridge.inhibit_ipv4": "true"}}
 
 
+def refusals(model: Model, builds: bool = False) -> Iterator[ComposeError]:
+    """What in `model` leaves the walls, one for a service or network at most: `apply` raises the
+    first, `mulebox doctor` says them all before a job is sent (client/compose_check.py)."""
+    services: dict[str, Model] = model.get("services") or {}
+    for name, spec in services.items():
+        try:
+            _check_service(name, spec, builds, services)
+        except ComposeError as exc:
+            yield exc
+    for key, spec in (model.get("networks") or {}).items():
+        try:
+            _check_network(key, spec or {})
+        except ComposeError as exc:
+            yield exc
+
+
 def apply(model: Model, builds: bool = False) -> list[str]:
     """Walls `model` in place; ComposeError for what would leave the walls. Notes for the log.
     `builds`: this worker can build walled (walled_build.py), so a `build:` is kept for it."""
     services: dict[str, Model] = model.get("services") or {}
-    for name, spec in services.items():
-        _check_service(name, spec, builds)
+    for problem in refusals(model, builds):
+        raise problem
     networks: dict[str, Model] = dict(model.get("networks") or {})
-    for key, spec in networks.items():
-        _check_network(key, spec or {})
     for spec in services.values():
-        if spec.get("network_mode") == "none":
+        if spec.get("network_mode"):  # none, or another service's: checked above
             continue
         if not spec.get("networks"):
             spec["networks"] = {DEFAULT: None}

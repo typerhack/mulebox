@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { awayWords, hostOf, noteOf, relayLink, remoteChanges, sortDevices, trustWords,
+import { awayWords, formerDevices, hostOf, noteOf, relayLink, remoteChanges, sortDevices, trustWords,
          type Device, type RemoteBody } from "./remote";
 import { activeCount, activeRows, idleFor, logsLive } from "./remoteActive";
 import type { Job, QueueSnapshot } from "./types";
@@ -54,6 +54,12 @@ describe("a device's trust", () => {
     const { trusted, gone } = sortDevices([device({ name: "a", last_used: 1 }), device({ name: "b", state: "revoked" }), device({ name: "c", last_used: 5 })]);
     expect(trusted.map((d) => d.name)).toEqual(["c", "a"]);
     expect(gone.map((d) => d.name)).toEqual(["b"]);
+  });
+
+  it("puts the earlier pairings of one device under its name, the latest let go first", () => {
+    const former = formerDevices([device(), device({ state: "revoked", revoked_at: 5 }), device({ name: "old", state: "revoked", revoked_at: 9 }),
+                                  device({ state: "revoked", revoked_at: 7 })]);
+    expect(former.map((f) => [f.name, f.trusted, f.rows.map((r) => r.revoked_at)])).toEqual([["old", false, [9]], ["alice-laptop", true, [7, 5]]]);
   });
 });
 

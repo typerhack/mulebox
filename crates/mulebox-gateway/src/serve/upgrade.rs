@@ -134,14 +134,20 @@ async fn node_can(asked: &Asked, ctx: &Ctx<'_>) -> Result<(), Exit> {
     frames::write(&mut to, &Frame::new(Kind::Data, line))
         .await
         .map_err(|e| down(&e))?;
-    frames::write(&mut to, &Frame::new(Kind::End, Vec::new()))
-        .await
-        .map_err(|e| down(&e))?;
+    // The line is all it needs: it may have answered and closed by now, so what counts is the
+    // answer read below, not whether this end still reached it.
+    let _ = frames::write(&mut to, &Frame::new(Kind::End, Vec::new())).await;
     let mut said = Vec::new();
     loop {
         match frames::read(&mut from).await.map_err(|e| down(&e))? {
             Some(frame) if frame.kind == Kind::Data => said.extend_from_slice(&frame.body),
-            Some(frame) if frame.kind == Kind::Exit => break,
+            Some(frame) if frame.kind == Kind::Exit => {
+                let exit: Exit = frame.parse().map_err(|e| down(&e))?;
+                if said.is_empty() && exit.error.is_some() {
+                    return Err(exit); // the entry refused before the coordinator was asked
+                }
+                break;
+            }
             Some(_) => {}
             None => return Err(entry::down("it ended without an exit")),
         }

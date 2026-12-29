@@ -114,7 +114,7 @@ See [Away from home](away.md) for setup.
 | `mulebox away on`, `off`, `status` | at home, from the dev machine: remote access on for a time (the node's gateway and the relay together, with your 2FA code), off at once (no code), and where it stands |
 | `mulebox remote-gateway away on`, `off`, `status`, `nodes`, `limits` | on the node: the gateway's lock alone, for dev machines or for nodes in other places, and the limits per device; turning it on or raising a limit asks your 2FA code |
 | `mulebox relay plan`, `install`, `check`, `uninstall` | on your VPS: every change before it is made, then the relay behind its nginx or Caddy; check it end to end ([docs/relay.md](relay.md)) |
-| `mulebox relay on`, `off`, `status`, `home` | on your VPS: switch the relay by hand, see who is connected, add, list or remove a home's token |
+| `mulebox relay on`, `off`, `status`, `home` | on your VPS, with `sudo`: switch the relay by hand (`on --for 3h`: it stops by itself), see who is connected, add, list or remove a home's token |
 | `mulebox relay cloudflare-ips` | on your VPS: bring Cloudflare's address list up to date |
 
 The rest of `mulebox --help` (`rpc`, `worker`, `coordinator`, `runner-hook` and others) is what

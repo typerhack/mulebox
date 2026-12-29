@@ -144,6 +144,6 @@ fn the_relay_stops_by_itself_once_its_time_is_reached() {
     );
     let mut said = String::new();
     std::io::Read::read_to_string(serve.stderr.as_mut().unwrap(), &mut said).unwrap();
-    assert!(said.contains("away mode's time ended"), "{said}");
+    assert!(said.contains("its time ended"), "{said}");
     std::fs::remove_dir_all(&dir).unwrap();
 }

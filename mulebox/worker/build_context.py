@@ -17,11 +17,7 @@ import tarfile
 from pathlib import Path
 
 from mulebox.common import unpack_limits
-from mulebox.common.compose import ComposeError
-
-
-def _refuse(why: str) -> ComposeError:
-    return ComposeError(f"sent from away, walled: {why}", error_code="compose.refused")
+from mulebox.worker.walled import refused as _refuse
 
 
 def inside(path: Path, root: Path) -> bool:

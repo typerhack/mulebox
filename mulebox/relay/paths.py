@@ -9,6 +9,7 @@ from pathlib import Path
 USER = "mulebox-relay"
 SERVICE = "mulebox-relay.service"
 BINARY = "/usr/local/bin/mulebox-relay"
+COMMAND = "/usr/local/bin/mulebox"  # a link to the owner's mulebox, for sudo (command_link.py)
 ETC = "/etc/mulebox-relay"
 SETTINGS = f"{ETC}/relay.json"
 INSTALLED = f"{ETC}/installed.json"

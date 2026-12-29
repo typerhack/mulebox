@@ -163,7 +163,13 @@ def _status(args: argparse.Namespace) -> int:
     print(f"{found['device']} paired with {found['node']}: {found['state']}, trust until "
           f"{_when(found.get('trust_ends'))} if unused; projects: "
           f"{', '.join(found.get('projects') or []) or 'none'}")
-    _say("`mulebox remote projects` picks the projects it may use from away")
+    if found.get("compose") is not None:
+        print(f"compose jobs from away: {', '.join(found['compose']) or 'of no project'}")
+    if found["through_relay"]:
+        _say("asked through the relay; which projects it may use is changed at home "
+             "(`mulebox remote projects`) or on the node's dashboard, Remote access")
+    else:
+        _say("`mulebox remote projects` picks the projects it may use from away")
     return 0
 
 

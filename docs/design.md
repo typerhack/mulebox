@@ -2074,8 +2074,17 @@ mulebox: fix: mulebox doctor (or ask your user to check that the node is on)
   `error_code` and `fix`. A reply from an older coordinator has neither: the client maps the
   wire code to a code of its own (`node.refused` and others) with its default fix.
 - **With `--json`, on stdout too** (the user's pick): a command given `--json` that fails prints
-  `{"error": {"code", "message", "fix", "exit"}}` on stdout, where its tool already reads, and
-  the plain lines on stderr as always.
+  `{"error": {"code", "message", "fix", "exit", "who"}}` on stdout, where its tool already reads, and
+  the plain lines on stderr as always. `who` is `you`, `the user`, or `you, then the user`
+  (common/error_code.py).
+- **A fix that needs a person is passed on word for word** (the owner, 2026-12-29: an agent was refused
+  a compose job from away, and its user hunted for the setting). It says what is off, who turns it on,
+  where exactly, from which place that works, and what to do after. For what a device may do from away
+  the coordinator names the project, the device and the dashboard's address on the node's own screen
+  (from its node.toml; never its LAN address, which a device away does not read), and the same as
+  fields in `ask`, which an older client leaves out (common/away_allow.py). `mulebox doctor`, away from
+  home, says the same before a job is sent, with what the walls refuse in the compose files
+  (client/doctor_away.py, compose_check.py).
 - **First the dev machine and the node's replies** (the user's pick, built 1.44.0): every client
   command, and every refusal the coordinator sends back. **Then the node** (1.45.0, the user's
   ask): its own commands (`rpc`, `coordinator serve`, `worker`, `toolchain`, `service`,
@@ -4601,8 +4610,8 @@ the need `walled-compose`, which workers offer from 1.94.0, so an older one neve
 worker, compose_walled.py rewrites the resolved model: every network `internal` with
 `inhibit_ipv4`, the default one declared so a service with none is walled too, every service given
 the proxy's variables with `NO_PROXY` naming every service (a project's own values for those names
-replaced), and refused: `build:` (`remote.compose_build`), `network_mode` other than `none`
-(`bridge` is the node's own), `pid` or `ipc` of the host or another container, an external network
+replaced), and refused: `build:` (`remote.compose_build`), `network_mode` other than `none` or
+`service:` with a service of the same job, which is walled itself (`bridge` is the node's own), `pid` or `ipc` of the host or another container, an external network
 or another driver, `extra_hosts` to `host-gateway`. Before anything is pulled, every image's
 registry must resolve to public addresses only (`remote.registry_private`), as the node's engine
 pulls on the node's network. The job's script makes the proxy first, then `up --no-start` creates
@@ -4719,7 +4728,7 @@ Off by default. `mulebox away on --for 12h` (at most 7 days) turns on two locks 
    nothing else: every program in it belongs to root. A rule for `mulebox relay on` itself, as
    first planned, would name a program in the owner's home that the owner's user can change, so
    root for anyone with that user. The relay checks the end time every 5 s and stops cleanly at
-   it (systemd leaves it stopped); started by hand (`relay on`) it has none. With the relay
+   it (systemd leaves it stopped); started by hand (`relay on`) it has none, or the one of `--for`. With the relay
    stopped nothing listens behind the web server, so there is nothing to attack.
 2. **The coordinator's gateway**: while it is off, the gateway does not dial out at all. This lock
    is the one that counts, as the VPS is the part trusted least.

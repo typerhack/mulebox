@@ -13,7 +13,7 @@ has every step, with who does it):
 1. **The relay, on your VPS**, behind the nginx or Caddy already there, or [another web server](relay.md#which-setup-do-you-have). `mulebox relay plan`
    shows every change first; `mulebox relay install` makes them, and puts all back if a step
    fails; `mulebox relay check m.example.com --vps vps-1` checks it from outside. Then a home
-   token for your node, shown once: `sudo "$(command -v mulebox)" relay home add home`. An agent can follow
+   token for your node, shown once: `sudo mulebox relay home add home`. An agent can follow
    [relay.md](relay.md) from nothing; the sudo steps and DNS are yours.
 2. **The node's gateway.** `mulebox setup <node>` puts it in place; one sudo step gives it a user
    of its own and the 2FA secret for your authenticator app, and another its service with the

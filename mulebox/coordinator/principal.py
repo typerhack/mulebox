@@ -37,6 +37,7 @@ import time
 from dataclasses import dataclass, replace
 from typing import Any
 
+from mulebox.common import away_allow
 from mulebox.common.protocol import Message, MessageType
 from mulebox.coordinator import away_jobs, far_nodes
 from mulebox.coordinator.errors import BadRequest
@@ -194,8 +195,9 @@ def refused(principal: Principal, what: str, code: str | None = None) -> BadRequ
     return BadRequest(f"{principal} may not {what}", error_code=code, fix=fix)
 
 
-def check(store: Store, principal: Principal, msg: Message) -> None:
-    """Raise unless `principal` may send `msg`, as it is."""
+def check(store: Store, principal: Principal, msg: Message, at_node: str | None = None) -> None:
+    """Raise unless `principal` may send `msg`, as it is. `at_node`: the dashboard's address on the
+    node, for a refusal that says where the owner allows it."""
     if principal.role == OWNER_ROLE:
         return
     allowed = _ROLE_MESSAGES.get(principal.role, frozenset())
@@ -213,19 +215,21 @@ def check(store: Store, principal: Principal, msg: Message) -> None:
         _as_a_device(principal, msg)
     elif principal.role == DEVICE_ROLE:
         _as_a_device(principal, msg)
-        _from_away(store, principal, msg)
+        _from_away(store, principal, msg, at_node)
 
 
-def _from_away(store: Store, principal: Principal, msg: Message) -> None:
+def _from_away(store: Store, principal: Principal, msg: Message, at_node: str | None) -> None:
     """A device from away: only its projects, and no more of its jobs in line than its limit."""
     projects = principal.projects or frozenset()
     body = msg.body
     if msg.type is MessageType.SUBMIT:
+        name = principal.name or "<device>"
         if body.get("project") not in projects:
-            raise refused(principal, f"send jobs of project {body.get('project')!r}",
-                          "remote.project_not_allowed")
-        if (cannot := away_jobs.refusal(body, body.get("project") in principal.compose)) \
-                is not None:
+            fix, ask = away_allow.use(str(body.get("project")), name, at_node)
+            raise BadRequest(f"{principal} may not send jobs of project {body.get('project')!r}",
+                             error_code="remote.project_not_allowed", fix=fix, ask=ask)
+        if (cannot := away_jobs.refusal(body, body.get("project") in principal.compose, name,
+                                        at_node)) is not None:
             raise cannot
         with store.read() as conn:
             waiting = conn.execute("SELECT COUNT(*) FROM jobs WHERE client = ? AND state IN "

@@ -43,6 +43,10 @@ class FakeRemote:
         self.submit_state = submit_state
         self.status_states = list(status_states)
         self.calls, self.uploads, self.watches = [], [], []
+        self.drops = 0
+
+    def dropped(self):
+        self.drops += 1
 
     def call(self, m):
         self.calls.append(m)
@@ -255,7 +259,7 @@ def test_reconnects_from_the_last_offset(make_repo):
     assert run_job(PROJECT, "check", make_repo(), remote, io_) == 0
     assert io_.out.getvalue() == "one\ntwo\n"
     assert remote.watches == [(JOB, 0, True), (JOB, 4, True)]
-    assert "reconnecting" in io_.err.getvalue()
+    assert "reconnecting" in io_.err.getvalue() and remote.drops == 1
 
 
 def test_gives_up_after_repeated_connection_loss(make_repo):

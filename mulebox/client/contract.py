@@ -22,7 +22,7 @@ from mulebox.common.config import DEFAULT_LOG_DAYS, ProjectConfig
 from mulebox.common.config_jobs import for_job, port_variable
 from mulebox.common.status import STAGES
 
-SCHEMA = 64  # what each number changed: contract_news.py
+SCHEMA = 65  # what each number changed: contract_news.py
 FULL_GATE = "check"
 Contract = dict[str, Any]
 
@@ -202,7 +202,8 @@ def build(config: ProjectConfig | None, version: str) -> Contract:
         "tests": list(TESTS),
         "exit_codes": [{"code": code, "meaning": meaning, "action": action}
                        for code, meaning, action in EXIT_CODES],
-        "errors": [{"code": c.name, "exit": c.exit, "meaning": c.meaning, "fix": c.fix}
+        "errors": [{"code": c.name, "exit": c.exit, "meaning": c.meaning, "fix": c.fix,
+                    "who": error_codes.who(c.fix)}
                    for c in error_codes.CODES.values()],
         "rules": list(RULES),
     }

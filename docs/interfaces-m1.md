@@ -86,7 +86,9 @@ heartbeats carry the same `icon` when its node has a desktop.
 
 `submit_ok`, `status`, `queue_ok` and `machines_ok` also carry `dashboard`: `{"url": str | null}`,
 null when the dashboard is only reachable through a tunnel, or `null` when it is off. Older
-coordinators leave it out, and the client then prints nothing.
+coordinators leave it out, and the client then prints nothing. It also has `at_node`, the page's address on
+the node's own screen (`http://127.0.0.1:<port>`), from the same version as `ask` below. A device from away is not told
+`dashboard`; its `machines_ok` has `away` (`device`, `projects`, `compose`, and `at_node`), what it may do from there.
 
 `status_ok` is the generic reply carrying `job_id, state` (+ `outcome`, `exit_code`,
 `position` when queued, `worker` when active, `estimate_s` and `estimate_runs` when queued
@@ -94,7 +96,9 @@ with enough history (coordinator/usual.py), `stage` when a job ended badly in a 
 codes `not_found`, `bad_request`, `conflict`, `no_worker`, `too_large`, `internal` (`code`) and
 `message`; from 1.44 also `error_code` and `fix`, the code and fix the client prints
 (common/error_codes.py; design.md, Errors with a code and a fix). A client reads a reply without
-them as the code its wire code stands for.
+them as the code its wire code stands for. Where the owner must allow something, `ask` may say it in
+fields: `{what, project, device, code, at_home, from_away, dashboard: {page, control, at_node}}`, the commands and the
+address null where there is none (common/away_allow.py); a client that does not know it leaves it out.
 
 | Request | Body (required + used extras) | Reply |
 | --- | --- | --- |

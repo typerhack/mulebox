@@ -96,9 +96,9 @@ One way to run a check, for the least of your session's tokens:
 | read a job's log again | `mulebox logs <job-id>`; old logs expire on the node, and it says so when one has (`mulebox status <job-id>` still has the result) |
 | see why a job failed, without its whole log | `mulebox logs <job-id> --summary` |
 | stop a job | `mulebox cancel <job-id>` (Ctrl-C on a running `check` also cancels) |
-| see which dev machines are paired for remote access, and this one's trust | `mulebox remote list`, `mulebox remote status` (both `--json`); alone, any time |
+| see which dev machines are paired for remote access, and this one's trust | `mulebox remote list` (at home), `mulebox remote status` (also from away) (both `--json`); alone, any time |
 | revoke a paired device (a lost or stolen dev machine) | `mulebox remote revoke <name>`: lowers exposure, so no code and no person needed |
-| work away from home | nothing to do: on a paired dev machine, a node that does not answer at home is reached through the relay by itself (stderr says "going through the relay"), for `check`, `run`, `wait`, `status`, `logs`, `events`, `ok`, `cancel`, `fetch` (its own jobs' files) and reading `queue`, `history` and `projects`; steering the line, `hold`, project and queue settings, `stats`, `usage`, `storage` and the owner's commands work at home only (`remote.not_allowed`). `MULEBOX_ROUTE=ssh` or `relay` forces a way; an upload or fetch through the relay says its bytes, speed and time left on stderr after 2 s (with `--json`, `{"event": "transfer", ...}` lines and `transfers` in the end object) |
+| work away from home | nothing to do: on a paired dev machine, a node that does not answer at home is reached through the relay by itself (stderr says "going through the relay"), for `check`, `run`, `wait`, `status`, `logs`, `events`, `ok`, `cancel`, `fetch` (its own jobs' files) and reading `queue`, `history` and `projects`; steering the line, `hold`, project and queue settings, `stats`, `usage`, `storage` and the owner's commands work at home only (`remote.not_allowed`). Run `mulebox doctor` before the first job there: its `away` lines say what is refused and what to ask your user. `MULEBOX_ROUTE=ssh` or `relay` forces a way; an upload or fetch through the relay says its bytes, speed and time left on stderr after 2 s (with `--json`, `{"event": "transfer", ...}` lines and `transfers` in the end object) |
 | pair this dev machine for remote access | only your user: `mulebox remote pair` at home, at a terminal, with their authenticator app. Never ask them for a 2FA code unless they want that action; a code given for one action (`--code`) is for that one |
 | see or switch away mode (remote access on for a time) | at home: `mulebox away status --json` alone; `mulebox away off` alone, any time (it lowers exposure; from away it stops the relay and passes, the node's lock ending at its time); `mulebox away on --for 12h` only when your user wants it on, with their code. Setting remote access up: [install.md, Remote access, in order](install.md#remote-access-in-order) |
 
@@ -134,7 +134,7 @@ One way to run a check, for the least of your session's tokens:
   two lines on stderr, `mulebox: error [<code>]: <message>` and `mulebox: fix: <what to do>`,
   and exits with the code above. Do the fix, or tell the user when it is theirs (the node is
   off, a node to set up), before running the command again. A command given `--json` prints
-  the same on stdout too: `{"error": {"code", "message", "fix", "exit"}}`. A fix names the
+  the same on stdout too: `{"error": {"code", "message", "fix", "exit", "who"}}` (`who` does the fix; `ask`, where a person must allow something, says what, for which project and device, and where). A fix names the
   command where one exists; the message may give a closer fix than errors.md's default. Codes
   are never renamed; `mulebox contract --full` lists them (`errors` in `--json`), and `mulebox guide <code>` explains one (common/error_codes.py). A job
   that could not start (exit 5) ends its log the same way, `mulebox: the job could not start:

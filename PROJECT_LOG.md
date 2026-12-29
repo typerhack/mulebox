@@ -9,6 +9,18 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.212.0 - 2026-12-29 - minor
+- `sudo mulebox` works on the VPS: `relay install` links the owner's mulebox where sudo looks, never over another program, and uninstall takes
+  the link away. `mulebox relay on --for 3h`: the relay stops by itself; `relay status` says when (M36.1)
+- A network that changes or drops under a job (M36.6): the gateway tries a cut connection to the relay again, up to 4 times; a command that waits
+  chooses its way anew after a drop, LAN first. A compose service may share the network of another service of its own job from away
+- Refusals an agent can act on (M36.9): every error that needs a person says what is off, who turns it on, where and from which place that
+  works, and what to do after; `--json` errors have `who`, and `ask` where a permission is missing; `mulebox doctor` and `mulebox remote status`
+  work from away and say what is not allowed there, and what the walls refuse in the compose files (contract 65)
+- Remote access page: the Devices tab lists only what is trusted now; revoked and expired ones are in a Device history tab, under one name
+- Fixed: an upgrade asked from away could end as `remote.entry_down` though the node had answered
+- Roadmap: M36.5 to M36.10; error screens for the dashboards, drawn by Astra and approved (design-system/m36)
+
 ## 1.211.6 - 2026-12-29 - patch
 - Roadmap: M36, the relay controlled from anywhere (the owner's asks): `sudo mulebox` and `relay on --for` on the VPS, on from the dashboard
   and always connected, a page on the VPS for the phone, several relays

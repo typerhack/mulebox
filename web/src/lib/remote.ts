@@ -126,6 +126,13 @@ export function sortDevices<D extends Device>(devices: D[]): { trusted: D[]; gon
   };
 }
 
+// Pairings refused now, one entry a device name, the latest let go first (DeviceHistory).
+export interface Former { name: string; trusted: boolean; rows: Device[] }
+export function formerDevices(devices: Device[]): Former[] {
+  const { trusted, gone } = sortDevices(devices), names = [...new Set(gone.map((d) => d.name))];
+  return names.map((name) => ({ name, trusted: trusted.some((d) => d.name === name), rows: gone.filter((d) => d.name === name) }));
+}
+
 // The settings history's rows for remote access: away mode on until a time, or off; nodes in
 // other places let in, or not.
 export interface RemoteChange { id: string; on: boolean; title: string; by: string | null; at: string }

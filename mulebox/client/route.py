@@ -31,6 +31,7 @@ from functools import lru_cache
 from pathlib import Path
 
 from mulebox.common import rust_bins, ssh, ssh_mux
+from mulebox.common.errors import MuleboxError
 from mulebox.common.relay_call import RelayRefused
 
 ENV = "MULEBOX_ROUTE"
@@ -40,6 +41,9 @@ NOTHING_SENT = frozenset({"remote.away_off", "relay.unreachable", "relay.refused
 OPEN_FROM_AWAY = frozenset({"rpc", "rpc-upload", "rpc-upload-plan", "rpc-upload-delta",
                             "rpc-upload-resume", "rpc-upload-delta-resume",
                             "rpc-download-files", "rpc-download-resume"})
+HOME_FIX = ("this command works only at home. Away, tell your user what it was for: they run it when "
+            "they are back; sending and following jobs works from here (`mulebox guide away`). At "
+            "home, `mulebox doctor`, and ask them to check that the node is on")
 _VIA = ("proxyjump", "proxycommand")
 _NOT_SET = {"", "none"}
 
@@ -118,6 +122,28 @@ def retry_at_home(chosen: Route, target: str, error_code: str | None) -> bool:
     """Whether a request the relay failed should go over ssh after all: the relay was chosen
     by itself, it failed before anything was sent, and the node now answers at home."""
     return chosen.auto and error_code in NOTHING_SENT and at_home_after_all(target)
+
+
+def home_only(exc: ssh.SSHUnavailable, target: str) -> ssh.SSHUnavailable:
+    """The error of an owner's command, which goes over ssh alone, when ssh did not reach the node:
+    on a paired dev machine most likely as it is away, which the fix then says."""
+    if not paired_with(target):
+        return exc
+    return ssh.SSHUnavailable(f"{exc}; this command goes over ssh, never through the relay",
+                              error_code=exc.error_code, fix=HOME_FIX)
+
+
+def again(chosen: Route, target: str) -> Route:
+    """The way to go on after a connection dropped: the network may have changed under a command
+    that runs for long, so home is asked anew. `chosen` where the way is not auto's to choose."""
+    if chosen.here or not paired_with(target) or (os.environ.get(ENV) or "auto") != "auto":
+        return chosen
+    answers_at_home.cache_clear()
+    _say_once.cache_clear()
+    try:
+        return choose(target)
+    except MuleboxError:
+        return chosen
 
 
 def at_home_after_all(target: str) -> bool:

@@ -7,8 +7,8 @@ walls a job claims it, and an older worker, which offers no `walled`, never does
 run that way is refused at submit with its own code, before anything is uploaded:
 
 - an Apple job (one that runs on macOS): a Mac gives no container (design.md, Decided, 6);
-- a compose job: its services and image builds use the node's Docker engine, whose networks
-  reach the home network; walling them is a later step.
+- a compose job of a project the owner has not allowed compose jobs of: allowed, its services
+  run walled too (worker/compose_walled.py).
 
 `--from-stage` is dropped: what a rerun takes over is a compose job a node kept, made at home
 and not walled, so a job from away runs from the start (and never takes a kept job's place).
@@ -18,28 +18,28 @@ from __future__ import annotations
 
 from typing import Any
 
-from mulebox.common import compose, isolation, systems
+from mulebox.common import away_allow, compose, isolation, systems
 from mulebox.coordinator.errors import BadRequest
 
-APPLE_FIX = ("an Apple job runs on a Mac, which has no container to wall it off from the home "
-             "network: run it at home, where the dev machine reaches the node over ssh")
-COMPOSE_FIX = ("a compose job from away runs walled, with the owner's word for each project: at "
-               "home, `mulebox remote projects --compose-on <project>` with a code from the "
-               "user's authenticator app; or run it at home")
 
 
-def refusal(body: dict[str, Any], compose_ok: bool = False) -> BadRequest | None:
+def refusal(body: dict[str, Any], compose_ok: bool = False, device: str = "<device>",
+            at_node: str | None = None) -> BadRequest | None:
     """Why a device's submit cannot run from away, or None. `compose_ok`: the owner let this
-    device send this project's compose jobs, which then run walled (M27.8)."""
+    device send this project's compose jobs, which then run walled (M27.8). `device` and
+    `at_node`, the dashboard's address on the node, go into what the user is told."""
     needs = body.get("needs") if isinstance(body.get("needs"), list) else []
     asked = body.get("os") if isinstance(body.get("os"), str) else None
     if (asked is None or asked in systems.CHOICES) and systems.need(asked, needs) == systems.MACOS:
         return BadRequest("a job sent from away cannot run on macOS", error_code=
-                          "remote.apple_refused", fix=APPLE_FIX)
+                          "remote.apple_refused")
     env = body.get("env")
     if isinstance(env, dict) and compose.COMPOSE_FILES_KEY in env and not compose_ok:
-        return BadRequest("this device may not send this project's compose jobs from away",
-                          error_code="remote.compose_refused", fix=COMPOSE_FIX)
+        project = str(body.get("project") or "<project>")
+        fix, ask = away_allow.compose(project, device, at_node)
+        return BadRequest(f"compose jobs of {project} from away are off for this device "
+                          f"({device}); nothing was uploaded",
+                          error_code="remote.compose_refused", fix=fix, ask=ask)
     return None
 
 

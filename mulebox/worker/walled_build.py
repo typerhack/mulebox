@@ -21,8 +21,8 @@ from pathlib import Path
 from typing import Any
 
 from mulebox.common import image_sources
-from mulebox.common.compose import ComposeError
 from mulebox.worker import build_context, builder_options, walled
+from mulebox.worker.walled import refused as _refuse
 
 Model = dict[str, Any]
 HOME = "/home/user"
@@ -52,10 +52,6 @@ class Build:
     labels: Mapping[str, str] = field(default_factory=dict)
 
 
-def _refuse(why: str) -> ComposeError:
-    return ComposeError(f"sent from away, walled: {why}", error_code="compose.refused")
-
-
 def _platforms(spec: Model) -> None:
     given = spec.get("platforms") or []
     native = builder_options.native_platform()
@@ -64,18 +60,26 @@ def _platforms(spec: Model) -> None:
                       f"for the node's own platform ({native}) only")
 
 
-def _build_of(name: str, spec: Model, checkout: Path) -> Build:
-    build = spec["build"]
+def check(name: str, build: Any) -> Model:
+    """A service's `build:`, in its long form. ComposeError for what no walled build may have, by
+    the compose files alone, so `mulebox doctor` says it too (client/compose_check.py)."""
     build = {"context": build} if isinstance(build, str) else dict(build)
     for key, why in _REFUSED.items():
         if build.get(key):
             raise _refuse(f"service {name} has a build that {why}")
     if build.get("network") not in (None, "", "default"):
         raise _refuse(f"service {name} builds on the network {build['network']}")
+    if "://" in str(build.get("context") or ""):
+        raise _refuse(f"service {name} builds from {build['context']}, not a folder of the checkout")
+    return build
+
+
+def _build_of(name: str, spec: Model, checkout: Path) -> Build:
+    build = check(name, spec["build"])
     _platforms(build)
     context = Path(str(build.get("context") or "."))
     context = context if context.is_absolute() else checkout / context
-    if "://" in str(build.get("context") or "") or not build_context.inside(context, checkout):
+    if not build_context.inside(context, checkout):
         raise _refuse(f"service {name} builds from {build.get('context')}, not a folder of "
                       "the checkout")
     dockerfile = context / str(build.get("dockerfile") or "Dockerfile")

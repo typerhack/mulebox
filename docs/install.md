@@ -854,7 +854,7 @@ agent may run every read-only step and check alone, and shows the user the rest.
 | # | Step | Where | Who |
 | --- | --- | --- | --- |
 | 1 | The relay: plan, install, DNS and the check ([relay.md](relay.md), sections 1 to 6) | the VPS | plan and check: an agent; install (sudo), DNS and Cloudflare: the owner |
-| 2 | A home token for the coordinator: `sudo "$(command -v mulebox)" relay home add home` ([relay.md](relay.md), section 7), shown once | the VPS | the owner |
+| 2 | A home token for the coordinator: `sudo mulebox relay home add home` ([relay.md](relay.md), section 7), shown once | the VPS | the owner |
 | 3 | `mulebox setup <node>` at the current version, which puts `mulebox-gateway` and `mulebox-link` in place (The binaries, below) | the dev machine | anyone |
 | 4 | The gateway's own user and 2FA: the sudo step in [The gateway's own user](#pairing-a-dev-machine-for-remote-access), its last line at the node's own terminal with the authenticator app | the node | the owner |
 | 5 | The gateway's upgrader, once ([The gateway upgrades itself](#the-gateway-upgrades-itself)) | the node | the owner (one sudo line) |

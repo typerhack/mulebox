@@ -1,7 +1,7 @@
 // The Devices tab of the Remote access page (M27.10, page B): a row per trusted device (its trust,
 // its projects, when it was last used, a chevron that opens its projects (DeviceProjects: added,
 // taken off and allowed compose from here), pairing and key, and
-// Revoke, asked inline first), then the revoked and expired ones, muted, with why. Revoking
+// Revoke, asked inline first). Revoked and expired ones are in DeviceHistory. Revoking
 // lowers exposure, so it asks no code; pairing again happens only at home. Nodes in other places
 // (M27.11) are listed the same way under their own head: the projects they may run, no compose.
 
@@ -82,32 +82,24 @@ function Row({ device, known, now, can, node }: One) {
 }
 
 function List({ title, how, rows, body, now, can, node }: { title: string; how: string; rows: Device[]; body: RemoteBody; now: number; can: boolean; node?: boolean }) {
-  const { trusted, gone } = sortDevices(rows), Kind = node ? Server : Laptop;
+  const { trusted } = sortDevices(rows);
   return (
     <section aria-label={title} className="grid gap-1">
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
         <p className="text-sm text-ink-2"><b className="font-semibold text-ink-1">{title}</b> paired at home with <code className="font-mono text-ink-1">{how}</code></p>
-        <span className="num text-sm text-ink-2">{trusted.length} trusted{gone.length ? `, ${gone.length} no longer` : ""}</span>
+        <span className="num text-sm text-ink-2">{trusted.length} trusted</span>
       </div>
       <ul className="rl">
         {trusted.map((device) => <Row key={device.name} device={device} known={body.known ?? []} now={now} can={can} node={node} />)}
-        {gone.map((device) => (
-          <li key={`${device.name}-${device.paired_at}`}>
-            <div className="rl-row rl-dev gone">
-              <span className="inline-flex min-w-0 items-center gap-2"><Kind aria-hidden className="size-icon flex-none" /><b className="truncate font-medium">{device.name}</b></span>
-              <span className="flex items-start gap-2 text-sm"><ShieldOff aria-hidden className="mt-hair size-icon-s flex-none" />{trustWords(device, now).text}</span>
-            </div>
-          </li>
-        ))}
       </ul>
     </section>
   );
 }
 
 export function Devices({ body, now, can }: { body: RemoteBody; now: number; can: boolean }) {
-  const devices = body.devices ?? [], nodes = body.nodes ?? [];
+  const devices = sortDevices(body.devices ?? []).trusted, nodes = sortDevices(body.nodes ?? []).trusted;
   if (!devices.length && !nodes.length) {
-    return <Empty title="No device is paired yet." hint="Pair a dev machine at home: `mulebox remote pair`." />;
+    return <Empty title="No device is trusted now." hint="Pair a dev machine at home: `mulebox remote pair`." />;
   }
   return (
     <div className="grid gap-5">

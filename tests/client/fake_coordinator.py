@@ -92,7 +92,8 @@ def main():
         return watch(scenario, rid, body)
     elif kind == "machines":
         send("machines_ok", rid, version=scenario.get("machine_version", "0.0.0"),
-             workers=scenario.get("workers", []))
+             workers=scenario.get("workers", []),
+             **({"away": scenario["away"]} if "away" in scenario else {}))
     elif kind == "queue":
         send("queue_ok", rid, jobs=scenario.get("jobs", []), dashboard=scenario.get("dashboard"))
     elif kind == "logs":

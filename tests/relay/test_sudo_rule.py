@@ -110,7 +110,7 @@ def test_install_never_tells_a_relay_with_homes_to_add_one(vps, pem):
     assert "home add <home>" not in kept and "kept its homes (home)" in kept
     assert "is installed and off" in kept and "mulebox away on|off" in kept
     fresh = " ".join(state.after_install(vps, []))
-    assert "next: `mulebox relay home add <home>`" in fresh
+    assert "relay home add <home>`" in fresh
     vps.active.add(paths.SERVICE)
     on = " ".join(state.after_install(vps, ["home"]))
     assert "is installed and on" in on and "404" not in on and "away on|off" not in on

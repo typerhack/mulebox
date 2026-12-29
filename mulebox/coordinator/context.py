@@ -31,14 +31,15 @@ class Request:
 
 
 def error_message(request_id: str, code: str, message: str, error_code: str | None = None,
-                  fix: str | None = None) -> Message:
+                  fix: str | None = None, ask: dict[str, Any] | None = None) -> Message:
     """An `error` reply: the wire `code` for every client, and from 1.44 `error_code` and
-    `fix` (common/error_codes.py), the wire code's own when the raise named neither."""
+    `fix` (common/error_codes.py), the wire code's own when the raise named neither;
+    `ask`, what a person must allow, in fields (common/away_allow.py), only where there is one."""
     error_code = error_code or error_codes.FROM_WIRE.get(code, "node.internal")
     return Message(MessageType.ERROR, request_id or "unknown", {
         "code": code, "message": message, "error_code": error_code,
-        "fix": fix or error_codes.fix_for(error_code)})
+        "fix": fix or error_codes.fix_for(error_code), **({"ask": ask} if ask else {})})
 
 
 def error_reply(request_id: str, exc: CoordinatorError) -> Message:
-    return error_message(request_id, exc.code, str(exc), exc.error_code, exc.fix)
+    return error_message(request_id, exc.code, str(exc), exc.error_code, exc.fix, exc.ask)

@@ -18,6 +18,10 @@ NEWS: dict[int, str] = {
     64: "data a scan or a test downloads again and again (a list of vulnerabilities, a model) is kept fresh "
         "by the node: name it under `data:` in `.mulebox.yml` and read it with `mulebox data path <name>`, "
         "in a job or a GitHub run: `mulebox guide data`.",
+    65: "away from home (a command says \"going through the relay\"), run `mulebox doctor` before the first "
+        "job: it says what is refused from there and what to ask your user. When an error's fix is your "
+        "user's, give them its words; with `--json`, `who` and `ask` in `error` say it in fields: "
+        "`mulebox guide away`.",
 }
 OLDEST = min(NEWS)
 

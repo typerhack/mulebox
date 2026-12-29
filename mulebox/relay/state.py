@@ -7,8 +7,10 @@ again. `off` here is off for all: it ends that too."""
 from __future__ import annotations
 
 import json
+import time
+from pathlib import Path
 
-from mulebox.relay import docker, inspect, paths
+from mulebox.relay import command_link, docker, inspect, paths, program
 from mulebox.relay.errors import RelayError
 from mulebox.relay.system import System, require_root
 
@@ -34,17 +36,28 @@ def status(system: System) -> dict:
             now = json.loads(system.layout.at(paths.STATUS).read_text())
             found.update(homes_online=[h.get("name") for h in now.get("homes_online", [])],
                          connections=now.get("connections"), refused=now.get("refused"),
-                         relay_version=now.get("relay"))
+                         relay_version=now.get("relay"), until=now.get("until"))
         except (OSError, ValueError):
             pass  # just started: no status file yet
     return found
 
 
-def switch(system: System, on: bool) -> None:
+def switch(system: System, on: bool, seconds: int | None = None) -> int | None:
+    """On (for `seconds`, else until switched off) or off; when it stops by itself, if it does."""
     require_root(system)
     if not system.layout.at(paths.INSTALLED).exists():
         raise RelayError("the relay is not installed here", error_code="relay.not_installed")
-    if on:  # by hand: on until switched off, whatever end an earlier away mode left
+    until = None
+    if on and seconds is not None:  # the end first: refused, it leaves the relay as it was
+        nodes = _state_file(system, paths.NODES_FILE)
+        if nodes is not None and nodes.exists():
+            raise RelayError("nodes in other places keep the relay on, so no end time stops it",
+                             error_code="relay.conflict",
+                             fix="`mulebox relay on` with no `--for`; or first `mulebox remote nodes "
+                             "off` on your dev machine, which cuts those nodes off")
+        until = int(time.time()) + seconds
+        program.run(system, "until", stdin=f"{until}\n")
+    elif on:  # by hand: on until switched off, whatever end an earlier one left
         _forget(system, paths.UNTIL_FILE)
     else:  # off stays off: no node in another place brings it back, now or at boot
         _forget(system, paths.NODES_FILE)
@@ -53,16 +66,23 @@ def switch(system: System, on: bool) -> None:
     if done.code != 0:
         raise RelayError(f"the relay did not {'start' if on else 'stop'}: {done.err.strip()}",
                          fix="`journalctl -u mulebox-relay` shows why")
+    return until
 
 
 def _forget(system: System, name: str) -> None:
+    here = _state_file(system, name)
+    if here is not None:  # else no volume yet: no end either
+        here.unlink(missing_ok=True)
+
+
+def _state_file(system: System, name: str) -> Path | None:
     record = inspect.installed(system) or {}
     folder = paths.STATE
     if record.get("docker"):  # in the homes' volume, which root reads where Docker keeps it
         folder = docker.volume_folder(system, record.get("docker_path") or docker.DOCKERS[0])
         if folder is None:
-            return  # no volume yet: no end either
-    system.layout.at(f"{folder}/{name}").unlink(missing_ok=True)
+            return None
+    return system.layout.at(f"{folder}/{name}")
 
 
 def after_install(system: System, homes_found: list[str] | None) -> list[str]:
@@ -71,14 +91,15 @@ def after_install(system: System, homes_found: list[str] | None) -> list[str]:
     on = status(system).get("on")
     said = [f"the relay is installed and {'on' if on else 'off'}"
             + ("" if on else ": everything there answers 404")]
+    sudo = command_link.sudo(system.layout)
     if homes_found:
         said.append(f"it kept its homes ({', '.join(homes_found)}), whose tokens work as before; "
                     "`relay home add` is for a new coordinator only (with `--replace` it gives "
                     "an existing one a new token and cuts it off until set there)")
     else:
-        said.append("next: `mulebox relay home add <home>` gives your coordinator's token, once")
+        said.append(f"next: `{sudo} relay home add <home>` gives your coordinator's token, once")
     if not on:
         said.append("on and off: `mulebox away on|off` from the dev machine (no password), or "
-                    "`mulebox relay on|off` here")
+                    f"`{sudo} relay on [--for 3h]` and `relay off` here")
     said.append("`mulebox relay check --here` checks it")
     return said

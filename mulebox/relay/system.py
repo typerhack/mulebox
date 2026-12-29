@@ -10,14 +10,13 @@ import re
 import shutil
 import socket
 import subprocess
+import sys
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from mulebox.relay import paths
+from mulebox.relay import command_link, paths
 from mulebox.relay.errors import RelayError
-
-SUDO_FIX = 'run it as root: `sudo "$(command -v mulebox)" relay ...`'
 
 
 @dataclass
@@ -55,6 +54,10 @@ class System:
         done = self.run(["ip", "-o", "addr", "show", "scope", "global"], changes=False)
         return [m.split("/")[0] for m in re.findall(r"\binet6? (\S+)", done.out)]
 
+    def called_as(self) -> str:
+        """The path mulebox was run by."""
+        return os.path.abspath(sys.argv[0])
+
     def has(self, program: str) -> bool:
         return shutil.which(program) is not None or Path("/usr/sbin", program).exists()
 
@@ -65,13 +68,14 @@ class System:
         return Path("/run/systemd/system").is_dir()
 
     def run(self, argv: Sequence[str], *, user: str | None = None,
-            changes: bool = True) -> Done:
-        """Runs `argv` (as `user`, when given). `changes`: whether it changes the machine (the
+            changes: bool = True, stdin: str | None = None) -> Done:
+        """Runs `argv` (as `user`, when given; `stdin`: what it reads). `changes`: whether it changes the machine (the
         test stand-in keeps the two apart)."""
         try:
             done = subprocess.run(list(argv), capture_output=True, text=True, timeout=600,
-                                  check=False, stdin=subprocess.DEVNULL, user=user,
-                                  group=user)
+                                  check=False, user=user, group=user,
+                                  **({"stdin": subprocess.DEVNULL} if stdin is None
+                                     else {"input": stdin}))
         except (OSError, subprocess.SubprocessError) as exc:
             return Done(127, err=str(exc))
         return Done(done.returncode, done.stdout, done.stderr)
@@ -80,7 +84,8 @@ class System:
 def require_root(system: System) -> None:
     if not system.is_root():
         raise RelayError("this changes the VPS (a service, a user, the web server) and needs "
-                         "root", error_code="relay.not_root", fix=SUDO_FIX)
+                         "root", error_code="relay.not_root",
+                         fix=f"run it as root: `{command_link.sudo(system.layout)} relay ...`")
 
 
 def has_user(system: System, name: str = paths.USER) -> bool:

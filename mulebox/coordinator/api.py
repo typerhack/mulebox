@@ -10,7 +10,7 @@ from typing import Any
 
 from mulebox.common.ids import new_id
 from mulebox.common.log import get_logger
-from mulebox.common import take_paths
+from mulebox.common import dashboard_address, take_paths
 from mulebox.common.config_jobs import MAX_STUCK_AFTER_MIN
 from mulebox.common.protocol import JobState, Message, MessageType, ProtocolError
 from mulebox.coordinator import (ahead, ahead_api, asks_api, attendance, bar, board_api, branch_lists, clients, far_nodes, groups, history_api, pause_notes,
@@ -313,7 +313,19 @@ def machine_list(req: Request) -> Message:
     with req.store.read() as conn:
         rows = [workers.report(worker, req.now) for worker in workers.listing(conn)]
     return req.reply(MessageType.MACHINES_OK, {"version": get_version(), "workers": rows,
-                                               "dashboard": req.dashboard})
+                                               "dashboard": req.dashboard,
+                                               **_allowed_away(req.caller, req.dashboard)})
+
+
+def _allowed_away(caller: Principal, dashboard: dict[str, Any] | None) -> dict[str, Any]:
+    """What a device from away may do here, told to that device alone: it cannot read the
+    gateway's table, which is the owner's at home (`mulebox remote status`, `doctor`). With the
+    dashboard's address on the node's own screen, never its LAN one (remote_views.py)."""
+    if caller.role != DEVICE_ROLE:
+        return {}
+    screen = dashboard_address.at_node(dashboard)
+    return {"away": {"device": caller.name, "projects": sorted(caller.projects or ()),
+                     "compose": sorted(caller.compose), **({"at_node": screen} if screen else {})}}
 
 
 def drain(req: Request) -> Message:

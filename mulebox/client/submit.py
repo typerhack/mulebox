@@ -211,6 +211,7 @@ class Watcher:
                     ) from exc
                 report.status(self.io.err, "connection lost, reconnecting")
                 self.io.sleep(WATCH_RETRY_DELAY_S)
+                self.remote.dropped()  # the network may be another one by now
 
     def _raise_unless_dropped(self, exc: Exception, lease: bool) -> None:
         """Before the first message there is no connection to lose. A client that just

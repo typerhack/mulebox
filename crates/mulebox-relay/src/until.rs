@@ -3,7 +3,8 @@
 //! `mulebox-relay --state <dir> until`, the time on stdin, which the owner's user may run as the
 //! relay's user with no password (the sudo rule of `mulebox relay install`), so `mulebox away on`
 //! from the dev machine sets it over SSH. With no file the relay runs until it is stopped, as when
-//! the owner starts it by hand (`mulebox relay on` removes the file).
+//! the owner starts it by hand with no time (`mulebox relay on` removes the file; `relay on --for 3h`
+//! writes one).
 //!
 //! Beside it, `nodes`: the owner lets in nodes in other places (design.md, Nodes in other places),
 //! which need the relay all the time. While the mark is there no end time stops the relay. The same
@@ -87,6 +88,19 @@ fn write(state: &Path, name: &str, text: &str) -> Result<(), Error> {
     Ok(())
 }
 
+/// When the relay stops by itself, to show: none with no time, or while nodes need the relay.
+#[must_use]
+pub fn end(state: &Path) -> Option<i64> {
+    if state.join(NODES).is_file() {
+        return None;
+    }
+    fs::read_to_string(state.join(FILE))
+        .ok()?
+        .trim()
+        .parse()
+        .ok()
+}
+
 /// Whether the time in the folder is reached: false with no file, or while nodes need the relay.
 #[must_use]
 pub fn ended(state: &Path, now: i64) -> bool {
@@ -144,12 +158,14 @@ mod tests {
     fn no_file_never_ends() {
         let d = dir();
         assert!(!ended(d.path(), i64::MAX));
+        assert_eq!(end(d.path()), None);
     }
 
     #[test]
     fn a_time_set_ends_then() {
         let d = dir();
         assert_eq!(set(d.path(), "1000\n", 900).unwrap(), 1000);
+        assert_eq!(end(d.path()), Some(1000));
         assert!(!ended(d.path(), 999));
         assert!(ended(d.path(), 1000));
     }

@@ -1,6 +1,6 @@
 // The Remote access page (M27.10, page B of docs/design-system/remote-access-mockup.html, the
 // owner's pick): the route on top as a lines board (RouteBoard, M27.11) with
-// Active now under it, then tabs for Devices, Settings, Audit log and Settings history. Opened
+// Active now under it, then tabs for Devices, Device history, Settings, Audit log and Settings history. Opened
 // from the header's route mark, shown while away mode is on. With no gateway on the node it says
 // how to set remote access up; a gateway that refused is said in its words.
 
@@ -17,12 +17,13 @@ import { Panel } from "../../ui/Panel";
 import { Tabs } from "../../ui/Tabs";
 import { ActiveNow } from "./ActiveNow";
 import { AuditLog } from "./AuditLog";
+import { DeviceHistory } from "./DeviceHistory";
 import { Devices } from "./Devices";
 import { RemoteHistory } from "./RemoteHistory";
 import { RemoteSettings } from "./RemoteSettings";
 import { RouteBoard } from "./RouteBoard";
 
-type Tab = "devices" | "settings" | "audit" | "changes";
+type Tab = "devices" | "former" | "settings" | "audit" | "changes";
 const ICON = <Globe aria-hidden className="size-icon" />;
 
 function Plain({ title, lines }: { title: string; lines: string[] }) {
@@ -66,9 +67,10 @@ export function RemotePage() {
       </Panel>
       <section aria-label="Devices and settings" className="min-w-0 rounded-l border border-line bg-surface-1">
         <Tabs<Tab> label="Remote access" value={tab} onChange={setTab} panelId="remote-tab" className="px-3"
-          items={[{ id: "devices", label: "Devices", count: trusted }, { id: "settings", label: "Settings" }, { id: "audit", label: "Audit log" }, { id: "changes", label: "Settings history" }]} />
+          items={[{ id: "devices", label: "Devices", count: trusted }, { id: "former", label: "Device history" }, { id: "settings", label: "Settings" }, { id: "audit", label: "Audit log" }, { id: "changes", label: "Settings history" }]} />
         <div id="remote-tab" role="tabpanel" aria-labelledby={`tab-${tab}`} className="p-3">
           {tab === "devices" ? <Devices body={body} now={now} can={can} />
+            : tab === "former" ? <DeviceHistory body={body} now={now} />
             : tab === "settings" ? <RemoteSettings body={body} can={can} />
             : tab === "audit" ? <AuditLog now={now} />
             : <RemoteHistory now={now} />}

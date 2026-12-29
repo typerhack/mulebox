@@ -48,7 +48,7 @@ class CoordinatorError(MuleboxError):
 
     error_code = "node.protocol"
 
-    def __init__(self, message: str, code: str = "protocol", **said: str | None) -> None:
+    def __init__(self, message: str, code: str = "protocol", **said: Any) -> None:
         super().__init__(message, **said)
         self.code = code
 
@@ -57,12 +57,13 @@ def refusal(body: dict[str, Any]) -> CoordinatorError:
     """The error an `error` reply stands for. A coordinator older than 1.44 sends only the
     wire code, read as the code it stands for, with that code's fix."""
     code = str(body.get("code", "internal"))
-    said, fix = body.get("error_code"), body.get("fix")
+    said, fix, asks = body.get("error_code"), body.get("fix"), body.get("ask")
     error_code = (said if isinstance(said, str) and said in error_codes.CODES
                   else error_codes.FROM_WIRE.get(code, "node.refused"))
     return CoordinatorError(f"coordinator: {body.get('message', '')} ({code})", code,
                             error_code=error_code,
-                            fix=fix if isinstance(fix, str) and fix.strip() else None)
+                            fix=fix if isinstance(fix, str) and fix.strip() else None,
+                            ask=asks if isinstance(asks, dict) else None)
 
 
 class StreamEnded(CoordinatorError):
@@ -102,7 +103,13 @@ class Remote:
             return
         self.options = ([] if owner else
                         device_ssh.options(config.device_key, config.coordinator))
+        self.owner = owner
         self.route = route.SSH if owner else route.choose(config.coordinator)
+
+    def dropped(self) -> None:
+        """A connection dropped: the next goes by the way that answers now (route.again)."""
+        if not self.here and not self.owner:
+            self.route = route.again(self.route, self.target)
 
     def _at_home_after_all(self, exc: ssh.SSHUnavailable) -> bool:
         """The relay failed with nothing sent: ssh from now on, if it answers (retry_at_home)."""
@@ -116,6 +123,8 @@ class Remote:
             return self._call(msg)
         except ssh.SSHUnavailable as exc:
             if not self._at_home_after_all(exc):
+                if not self.here and self.owner:
+                    raise route.home_only(exc, self.target) from exc
                 raise
             return self._call(msg)
 

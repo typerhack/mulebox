@@ -3,47 +3,52 @@
 A paired dev machine reaches the node through the relay by itself; stderr says "going through the
 relay".
 
-## What works
+## Before the first job
 
-- Running, following, cancelling, fetching (its own jobs' files only) and reading the queue.
-- Not steering the line, `hold` or the owner's commands: they work at home only
-  (`remote.not_allowed`).
-- A slow upload or fetch says its bytes, speed and time left on stderr (`{"event": "transfer", ...}`
-  with `--json`). It is moving, so wait; tell the user the time left when it is long.
+Run `mulebox doctor` in the project. Its `away` lines say what the node would refuse from here, with
+the words to give your user. Ask for all of it at once, then send.
+
+- Works: running, following, cancelling, fetching (its own jobs' files only), reading the queue.
+- Needs the user's word once, with a code from their authenticator app:
+  - a project not on this machine's list: from here too, `mulebox check --code <code>`;
+  - a project's compose jobs: only at home (`remote.compose_refused`).
+- Never works from here: Apple jobs, images from a registry on the LAN, git over ssh, anything on the
+  home network, steering the line, `hold`, settings, `stats`, `usage`, `storage` and the owner's
+  commands.
+
+## A refusal that is the user's
+
+1. Give them the `fix:` line as it is: what is off, who turns it on, where, from which place. With
+   `--json`, `error.who` is `the user` and `error.ask` has the project, the device, the command at
+   home, the one from away if there is one, and the dashboard's page and control.
+2. Say what waits for it. Send the job again once they did it, never in a loop.
+3. They are not at home and it works only there: the job waits. Never build or test here instead.
+
+The dashboard opened away from home is this machine's own page and has no settings.
 
 ## Run it again, once or twice
 
 - `remote.session`, `remote.session_ended`, `relay.refused`, `relay.unreachable`: a transfer goes on
   where it stopped. If it still fails, stop and tell the user.
 - `remote.limit`: wait for a job or stream of this dev machine to end.
-
-## For the user: tell them
-
-- `remote.entry_down`, `remote.revoked`, `remote.trust_expired`, `remote.relay_switch`,
-  `remote.vps_unknown`, `remote.away_off`, `remote.code_needed`.
-
-## A project not on this machine's list
-
-1. It is refused with `remote.code_needed` before any upload.
-2. Ask the user once for a code: the same command with `--code <code>` adds the project, and it
-   never asks again.
-
-- At home the user picks the list: `mulebox remote projects` (`--json` shows it; you may propose a
-  `--set` for them to confirm with their code).
+- A slow upload or fetch says its bytes, speed and time left on stderr (`{"event": "transfer", ...}`
+  with `--json`). It is moving, so wait; tell the user the time left when it is long.
 
 ## Jobs sent from away
 
 - They run in a container with no home network, and reach only public addresses, through a proxy
-  mulebox sets (`HTTPS_PROXY`). Git over ssh and anything on the LAN fail; the job's log names what
-  was refused.
-- `remote.apple_refused`, `remote.registry_private`: run that job at home.
-- `remote.compose_refused`: the user allows it at home, with one code (`mulebox remote projects
-  --compose-on <project>`), or you run it at home.
-- `remote.compose_build`: the node cannot build walled yet. Tell the user (`mulebox setup <node>`
-  prints the one sudo line it needs), or run it at home.
+  mulebox sets (`HTTPS_PROXY`). The job's log names what was refused.
+- `compose.refused` with "sent from away, walled": the message names the service and its setting.
+  Change it, or run that job at home.
+- `remote.compose_build`: the node cannot build walled yet; the user runs one sudo line, at home.
 
 ## Away mode
 
-- `mulebox away status --json` and `mulebox away off` you may run alone: off lowers exposure.
-- `mulebox away on [--for 12h]`: only when the user wants it, with their code for that one action.
+- `mulebox remote status` works from here. `mulebox away status --json` and `mulebox remote list` work
+  at home only; you may run them alone.
+- `mulebox away off` you may run alone, also from away: it lowers exposure, and cuts you off too.
+- `mulebox away on [--for 12h]`: at home, only when the user wants it, with their code for that one
+  action.
 - On the node, `mulebox remote-gateway away off` also lowers exposure. Never raise its `limits`.
+- At home the user picks the projects: `mulebox remote projects` (`--json` shows them; you may
+  propose a `--set` for them to confirm with their code).

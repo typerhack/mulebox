@@ -21,7 +21,7 @@ description: Run a project's builds, type checks, lint and tests on a node throu
 ## This page
 
 - With it loaded, `mulebox contract --project` is enough for step 1: it leaves out the rules below.
-- This skill was written for contract schema 64. If the contract says the skill is out of date, or
+- This skill was written for contract schema 65. If the contract says the skill is out of date, or
   gives a higher schema: run `mulebox skill update`, read the SKILL.md it names again, and tell the
   user.
 - This mulebox does not know `--project` or `guide`: it is older than this skill. Use `mulebox
@@ -62,8 +62,9 @@ Ask first, naming what would change. Silence, or a yes to something else, is no 
 - `mulebox check`: the full check, once, when the work is done.
 - `mulebox check <job>`: another job of the project.
 - `mulebox run -- <cmd>`: one command, such as a single test file.
-- `mulebox doctor`: before a project's first job, and after changing its toolchain, `needs` or
-  compose files.
+- `mulebox doctor`: before a project's first job, after changing its toolchain, `needs` or compose
+  files, and before the first job away from home: it says what is refused there and what to ask
+  your user.
 
 ## Running a check
 
@@ -90,7 +91,8 @@ Ask first, naming what would change. Silence, or a yes to something else, is no 
 - "stale": files changed while it ran. Run it again.
 - "could not start", "interrupted", "stopped: stuck": not a failed check. Do not look for a bug in
   the code; do what the last lines say.
-- `mulebox: error [code]` and its `fix:` line: do the fix, or tell the user when it is theirs.
+- `mulebox: error [code]` and its `fix:` line: do the fix. When it is the user's, give them its
+  words: what is off, where they turn it on, and what you do after.
 - Node unreachable (exit 3 with a `mulebox: error` line), or `mulebox` not found: stop and tell the
   user. Only `remote.` and `relay.` errors, away from home, may be worth another try (`mulebox
   guide away`).
@@ -110,7 +112,7 @@ Ask first, naming what would change. Silence, or a yes to something else, is no 
 - `downloads`: a job downloads the same packages in every run, or the log says what apt took.
 - `data`: a scan or a test fetches the same list or model from the internet in every run.
 - `apple`: Xcode, simulators, Swift packages.
-- `away`: "going through the relay", or a `remote.` or `relay.` error.
+- `away`: the user is away from home, "going through the relay", or a `remote.` or `relay.` error.
 - `remote-setup`: the user wants remote access, a relay, or the node upgraded from away.
 - `storage`: disk space, a branch's folder, a project the user is done with.
 - `owner`: the dashboard's password, 2FA, the icon in the desktop's bar.

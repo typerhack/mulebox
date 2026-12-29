@@ -715,15 +715,48 @@ each screen has mockups to pick from.
       machine goes on trying the LAN first. The default for a new relay setup; an existing one asks the code once. Done when: on the deployed
       dashboard both are turned on and off, a wrong code and a relay that is off are each said plainly, and after a restart
       of the node it connects again by itself.
-- [ ] M36.3 A page on the VPS for the phone: stop the relay, start it for a time or until stopped, and see whether it is on, until when, whether the
-      node is connected and how many connections are open; no job, log or project, as the relay cannot read them. Signed in with a
-      passkey by default, several of them, each named and removable; a username, password and 2FA code for those without one, off until set
-      up, and never the node's code. A service and system user of its own that can only switch the relay, at a long private address, every other
-      one a 404 as today; short sessions, a new confirmation to start, failures held back, a log, and a reset over ssh. Done
-      when: from the owner's phone away from home the relay is stopped and started, and the node connects again by itself.
+- [-] M36.3 A page on the VPS for the phone, to stop and start the relay: dropped (the owner, 2026-12-29, after its mockups were accepted the same day):
+      everything is controlled from the dev machine, and the relay only passes sealed messages. With only a phone at hand the relay is stopped over
+      ssh, or by the time given to it.
 - [ ] M36.4 Several relays in one coordinator, with no central server: each with its own name, token, time and switch; each node and dev machine uses
       the one the owner picks, with another as an optional backup; no relay knows of or trusts another. Done when: two dev machines
       reach one coordinator through two relays, one relay stopped leaves the other's connections alone, and a backup takes over.
+- [ ] M36.5 A permission asked for where the person is (the owner, 2026-12-29, on first real use: "super bad UI UX"). An agent away from home was
+      refused a compose job (`remote.compose_refused`); its fix named a command that only works at home, the dashboard opened on the dev
+      machine leaves the setting out without saying where it is, and on the node it hides behind a small arrow in a list of some 90
+      projects. The refusal gives the agent the exact words for its user: what is asked, why, and a link that opens that one question, with
+      a field for the code and one button. The node keeps the ask, so its dashboard shows it under To answer; the away dashboard says what it leaves
+      out and where that is. The Remote access page is designed anew around it: devices, what each may do, a search. `doctor` and `mulebox remote status`
+      work from away and say what is allowed before a job is refused. Done when: from away, an agent that is refused gives its user a
+      link or a question that the user answers in under a minute with no hunting, and the job then runs.
+- [~] M36.6 A network that changes or drops under a job (the owner, 2026-12-29). Seen in one hour of real use through the relay: 13 sessions
+      refused as one connection of the gateway to the relay was reset and never tried again (the dev machine got a 503); a command that
+      waits kept the way it began with, so after a change of network it knocked at the old one for 4 minutes and gave up; and a project's check
+      refused away from home as one service shares another's network (`network_mode: service:db`), which is inside the walls. Built the same
+      day, with tests: the accept connection tried up to 4 times within 8 s; after a drop the way is chosen anew, LAN first; a service may
+      share the network of another one of its own job. Open: a dead session is noticed after 60 s, still; a warning in `doctor` for
+      what the walls refuse. Astra's review of the walls found no way out. Done when: on the real node, a job watched through a change from the relay to the LAN and back
+      goes on with its log and result, and that project's check runs from away.
+- [ ] M36.7 Error screens in the dashboards (the owner, 2026-12-29), in Astra's approved design, "The courier" (design-system/m36/errors.html): a page that
+      does not exist, something broke, too many wrong codes, the relay off or the node not reachable, updating, and a page that has closed. Drawn for the
+      relay's address first; the owner decided the same day that it keeps the web server's plain 404, so that nobody learns that mulebox is
+      there. Done when: on the deployed dashboard and on the dev machine's own, each is seen, dark and light, at desktop and phone width.
+- [-] M36.8 Node settings from the relay's page: dropped the day it was asked (the owner, 2026-12-29). The relay only passes sealed messages
+      between a dev machine and the node, holds no key and never makes a command; a page on the VPS that changes the node would break that. In its place
+      M36.10. A phone could later get a page served by the node itself, the VPS passing only ciphertext; not planned.
+- [~] M36.10 The Remote access page from a dev machine away from home (the owner, 2026-12-29: "I pretty much will be using that dashboard
+      via my Mac"). The dashboard opened from away leaves the page out today, though it comes from the node, encrypted end to end. It shows it, with a 2FA code
+      for whatever gives more access. The controlling dashboard lives on the dev machine, never on the relay (the owner, the same day): its own process also
+      starts and stops the relay over the ssh key `mulebox away` uses, and opens with that offer while the relay is off. Done when: from the owner's Mac away from home, a project's compose permission is given and taken back on that page.
+- [~] M36.9 Refusals an agent can act on (the owner, 2026-12-29: "you need to turn this on before I can handle this"). Every error that
+      needs a person says what is off, who turns it on, exactly where, from which place that works, and what to do after; the contract tells an agent
+      before it sends what does not work from away; `doctor` warns of what the walls refuse. Done when: a fresh agent away from
+      home, with the contract alone, meets each such refusal and gives its user the right next step.
+- [ ] M36.11 `mulebox off` and `mulebox on` (the owner, 2026-12-29, to spare a machine's resources): one command that stops all of mulebox on this
+      dev machine or on a node, and one that brings it back as it was. Off stays off after a restart. On a node it lets running jobs end first unless told
+      not to, and says what waits; whoever sends a job meanwhile is told that the node is off, by whom and how to turn it on, never "unreachable".
+      Design note first. Done when: on the real node and on a dev machine, off leaves no process of mulebox's, also after a restart, and on brings
+      back all that ran before, the runners included.
 
 ## M34: One full gate per change set (the owner's decision, 2026-12-12; next)
 Every change ran its full suite two or three times (the agent's checks, a pre-commit job, then CI

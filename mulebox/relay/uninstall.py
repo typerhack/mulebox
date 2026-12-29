@@ -1,6 +1,6 @@
 """`mulebox relay uninstall`: takes away exactly what install wrote, as installed.json lists it,
 and only files that still carry install's mark: the service (stopped first), the site and its
-link or import line, the settings and the program; then the web server is checked and reloaded.
+link or import line, the settings, the program and install's own link for `sudo mulebox`; then the web server is checked and reloaded.
 Other sites are not touched. The homes and the certificate stay unless `--purge`, which also takes
 the state folder, the system user if install made it, and certbot's certificate. It is a plan,
 carried out like install's: a failure puts everything back."""
@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
-from mulebox.relay import apply, binary, docker_plan, inspect, paths, sudo_rule, webserver
+from mulebox.relay import apply, binary, command_link, docker_plan, inspect, paths, sudo_rule, webserver
 from mulebox.relay.errors import RelayError
 from mulebox.relay.plan import Plan, Step
 from mulebox.relay.system import System, require_root
@@ -38,6 +38,8 @@ def make_plan(system: System, purge: bool = False) -> Plan:
         here = system.layout.at(record["import"])
         if here.is_file() and webserver.CADDY_IMPORT in here.read_text().splitlines():
             plan.steps.append(Step("unline", record["import"], webserver.CADDY_IMPORT, web=True))
+    if command_link.ours(system.layout, record):
+        plan.steps.append(Step("remove", paths.COMMAND))
     in_docker = bool(record.get("docker"))
     if not in_docker and binary.found(system):
         plan.steps.append(Step("remove", paths.BINARY))

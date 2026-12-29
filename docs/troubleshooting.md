@@ -741,9 +741,15 @@ When it ends with `context deadline exceeded` after 5 minutes, the scanner gave 
 - **Who**: you to check; the user if the node is off.
 
 ### `[remote.away_off]` (exit 3)
-- **Why**: away mode is off on the node.
-- **Fix**: the user turns it on at home, before leaving: `mulebox away on --for 12h` on the dev
+- **What you see**: nothing reaches the node from away; the error says away mode is off, or that the node is not
+  connected to the relay.
+- **Why**: away mode is off on the node or its time ended, or the relay is stopped. At home, only a node that was slow
+  to answer.
+- **Confirm**: the message; on the VPS, `mulebox relay status` says whether the relay runs and which homes are connected.
+- **Fix**: the user turns it on at home, best before leaving: `mulebox away on --for 12h` on the dev
   machine, with a code from their authenticator app ([install.md, Remote access, in order](install.md#remote-access-in-order)).
+  From away nothing turns the node's side on. Where only the relay was stopped, `sudo mulebox relay on` on the VPS starts it.
+  Jobs already sent go on.
 - **Who**: the user.
 
 ### `[relay.plan_changed]` on a second `relay install --expect`
@@ -772,21 +778,28 @@ When it ends with `context deadline exceeded` after 5 minutes, the scanner gave 
 - **Who**: anyone at that dev machine.
 
 ### `[relay.unreachable]` or `[relay.refused]` (exit 3)
-- **Why**: this network does not reach the relay, or the relay is off (away mode ended, or
-  `mulebox away off` ran).
-- **Confirm**: `mulebox remote status`
-- **Fix**: wait a minute and run it again; if it stays, ask the user whether away mode is on.
+- **What you see**: a command from away ends before anything is sent.
+- **Why**: this network does not reach the relay, the relay is off (away mode ended, or
+  `mulebox away off` ran), or the node lost its connection to it for a moment.
+- **Confirm**: this machine is online; on the VPS, which is reached from anywhere, `mulebox relay status` says whether the relay runs and which
+  homes are connected.
+- **Fix**: wait a minute and run it again, once or twice. If it stays, the user looks at the relay: `sudo mulebox relay on` starts a
+  stopped one; the node connects by itself while away mode is on.
 - **Who**: you, then the user.
 
 ### `[remote.session]` or `[remote.session_ended]` (exit 3)
+- **What you see**: a command from away breaks off, or ends after a day.
+- **Why**: the connection was cut or something on the way changed its bytes; or the session reached its 24 hours.
+- **Confirm**: the job went on: `mulebox status <job-id>`.
 - **Fix**: run the command again. An upload or `mulebox fetch` goes on where it stopped.
 - **Who**: you.
 
 ### `[remote.entry_down]` (exit 1)
+- **What you see**: the relay and the gateway answer, but every request from away ends with this code.
 - **Why**: the gateway cannot reach the coordinator.
 - **Confirm**: on the node, `mulebox service status`.
 - **Fix**: on the node, `mulebox service restart coordinator`
-  ([install.md, The gateway's service](install.md#the-gateways-service-remote-access-from-away)).
+  ([install.md, The gateway's service](install.md#the-gateways-service-remote-access-from-away)); then send the job again.
 - **Who**: the user.
 
 ### A node in another place ends each job `interrupted` after a few seconds
@@ -808,16 +821,65 @@ home. Fix (the owner): release 1.175.4 or later on the coordinator's node, gatew
 this fault: use `--keep` and `mulebox fetch`.
 
 ### `[remote.not_allowed]`
+- **What you see**: `... is for the LAN only`, `... is not open from away`, or `device <name> may not ...`.
 - **Why**: from away only job commands of this dev machine's projects are open; steering the line,
   `hold`, project and queue settings, `stats`, `usage`, `storage` and the owner's commands work at
-  home only.
+  home only. No setting changes that.
+- **Confirm**: stderr said `going through the relay`.
 - **Fix**: run it at home.
-- **Who**: you, at home.
+- **Who**: you, at home; tell the user what waits for it.
 
-### `mulebox check` from away ends with `[remote.code_needed]`, "is not on the projects ... may use from away"
+### An owner's command from away ends with `[node.unreachable]`, "this command goes over ssh, never through the relay"
+- **What you see**: `mulebox remote list`, `remote projects`, `away on`, `away status` and the like, away from home.
+- **Why**: they use the owner's own ssh login, which only the home network reaches.
+- **Confirm**: `mulebox remote status` works from the same place: the relay is fine.
+- **Fix**: run it at home. At home, the node is off or off this network: `mulebox doctor`.
+- **Who**: the user.
+
+### `[remote.limit]`
+- **What you see**: `<device> has 2 uploads at once already`, `... live views`, or `may not have more than 20 jobs waiting`.
+- **Why**: a device has limits from away, so that a stolen one cannot fill the node.
+- **Confirm**: `mulebox queue` shows this machine's waiting jobs.
+- **Fix**: wait for one to end, or cancel one of your own that is not needed. To raise a limit, at home with a code: the dashboard's
+  page Remote access, Settings, or `mulebox remote-gateway limits` on the node.
+- **Who**: you; the user raises a limit.
+
+### `[remote.not_paired]`
+- **What you see**: every command from away is refused, or `MULEBOX_ROUTE=relay` is.
+- **Why**: this dev machine's key is not in the gateway's table: it was never paired with this node, or was forgotten.
+- **Confirm**: `mulebox remote status` here; at home, `mulebox remote list`.
+- **Fix**: at home, `mulebox remote pair` at a terminal, with the authenticator app. Nothing from away can pair it.
+- **Who**: the user.
+
+### `[remote.code_locked]`
+- **What you see**: `--code` is refused, also with a good code.
+- **Why**: five wrong codes lock codes for 15 minutes.
+- **Confirm**: the message gives the time left.
+- **Fix**: wait it out, then give one new code, once.
+- **Who**: you wait; the user gives the code.
+
+### `[remote.nodes_off]` in the log of a node in another place
+- **What you see**: the node is offline in `mulebox nodes`, and its worker's log repeats this code.
+- **Why**: nodes in other places are switched off on the coordinator's node.
+- **Confirm**: at home, `mulebox remote nodes`.
+- **Fix**: at home, `mulebox remote nodes on`, with one code from the owner's app; the node connects by itself.
+- **Who**: the user.
+
+### `mulebox remote upgrade` from away ends with an `[upgrade.*]` code
+- **What you see**: the node stays on its version, or the answer does not come.
+- **Why**: `not_newer`: it goes forward only; `not_signed`: the release is not signed yet; `fetch_failed`: the node did not reach
+  GitHub; `check_failed`: a signature or digest did not match; `unsupported`: the node or its gateway is too old for it;
+  `no_answer`: the node is still restarting.
+- **Confirm**: `mulebox guide <code>`, and the message.
+- **Fix**: `no_answer`: `mulebox remote upgrade --follow <job>`, never a second upgrade. `not_signed` and `fetch_failed`: ask again later, once.
+  `unsupported`: at home, `mulebox setup <node>`, once. `check_failed`: do not try again.
+- **Who**: you for `no_answer`, `not_signed` and `fetch_failed`; the user for the others.
+
+### `mulebox check` from away ends with `[remote.code_needed]` or `[remote.project_not_allowed]`
+- **What you see**: `"example-app" is not on the projects alice-laptop may use from away`; nothing was uploaded.
 - **Why**: the owner picks which projects each device may use from away (`mulebox remote
-  projects`); this one is not on the list, so nothing was uploaded.
-- **Confirm**: at home, `mulebox remote projects --json` lists the device's projects.
+  projects`); this one is not on the list.
+- **Confirm**: `mulebox remote status`, also from away, lists the device's projects; `mulebox doctor` in the project warns.
 - **Fix**: one code from the owner's authenticator app adds it: the same command with `--code
   <code>`. Once on the list it never asks again. At home, `mulebox remote projects --add
   <project>` does the same.
@@ -917,11 +979,26 @@ Fix (the owner): upgrade the node (`mulebox setup <host>`).
 - **Who**: the user.
 
 ### `[remote.apple_refused]` or `[remote.registry_private]`
+- **What you see**: an Apple job from away is refused before any upload; an image's registry only once the job started.
 - **Why**: an Apple job and an image from a registry on the LAN cannot be walled off from the home
   network. An Apple job runs on the Mac itself, with the node user's files, keychain and network
   in reach, as there are no macOS containers (install.md, Why Apple jobs are refused from away).
-- **Fix**: run it at home; for a compose service, an image from a public registry.
+- **Confirm**: `os:` or an Xcode pin in `.mulebox.yml`; `image:` in the compose files. `mulebox doctor`, from away, warns
+  of an Apple project and of a registry named by a private address. One named by a LAN host name only the node can look up.
+- **Fix**: run it at home; for a compose service, an image from a public registry. No setting turns either on.
 - **Who**: you, at home.
+
+### `[compose.refused] sent from away, walled: ...`
+- **What you see**: a compose job that passes at home ends with exit 5 from away; the message names the service or network and
+  its setting.
+- **Why**: a job from away is walled off from the home network. Refused: the host's network, pid or ipc namespace or one of a
+  container outside the job, `host-gateway`, an external network, a driver other than bridge, files of the node outside the
+  project, and in a `build:` other contexts, secrets, `cache_from`, `extra_hosts`, an inline Dockerfile, its own limits or
+  another platform.
+- **Confirm**: `mulebox doctor` in the project, away from home, lists what it can read from the files. It does not see what a variable,
+  `include` or `extends` brings.
+- **Fix**: run it at home, or change that setting in a compose file of its own for mulebox. No setting turns the walls off.
+- **Who**: you.
 
 ### `[remote.compose_build]`: a compose job from away that builds is refused
 - **Why**: the node that claimed it cannot build walled (install.md, Builds from away): on Ubuntu
@@ -937,18 +1014,28 @@ Fix (the owner): upgrade the node (`mulebox setup <host>`).
 - **Who**: the owner, once per node.
 
 ### `[remote.compose_refused]`
+- **What you see**: `compose jobs of example-app from away are off for this device (alice-laptop); nothing was uploaded`.
 - **Why**: the owner allows compose jobs from away per device and project; this one is not.
-- **Confirm**: at home, `mulebox remote projects --json` shows `compose` for each project.
-- **Fix**: at home, `mulebox remote projects --compose-on <project>`, with one code from the
-  owner's app; or run it at home.
+- **Confirm**: `mulebox remote status`, also from away, names the projects whose compose jobs it may send; `mulebox
+  doctor` in the project warns.
+- **Fix**: at the node's own screen, its dashboard at `#/remote` (`http://127.0.0.1:8090/#/remote`; the error gives the node's own
+  port): Devices, the arrow in this device's row, the project, Compose from away, one code from the owner's app. Or at home,
+  `mulebox dashboard open` and the same page, or `mulebox remote projects --compose-on <project>`; or run the job at home. The
+  dashboard opened away from home does not have this setting. Then send the job again.
 - **Who**: the user.
 
 ### No node takes a job from away: `... takes a Linux node with Docker on mulebox 1.78.0 or later`
-- **Fix**: upgrade a Linux node with Docker (`mulebox setup <node>`), or run the job at home.
+- **What you see**: the job is refused at once, before any upload.
+- **Why**: only such a node can wall a job off from the home network.
+- **Confirm**: `mulebox machine list` says each node's version and what it offers.
+- **Fix**: upgrade a Linux node with Docker (`mulebox setup <node>`, at home), or run the job at home.
 - **Who**: the user.
 
 ### `[remote.revoked]` or `[remote.trust_expired]`
-- **Fix**: pair again at home: `mulebox remote pair`, at a terminal, with the authenticator app.
+- **What you see**: every command from away is refused; at home all works.
+- **Why**: the owner revoked this device, or its trust ran out (30 days unused, or 90 in all).
+- **Confirm**: at home, `mulebox remote list`, or the dashboard's page Remote access, Device history.
+- **Fix**: pair again at home: `mulebox remote pair`, at a terminal, with the authenticator app. Nothing from away can.
 - **Who**: the user.
 
 ## Feedback

@@ -9,12 +9,19 @@ and resolve relative paths against the first file's folder.
 What is not in the files is left out, not guessed: values with a variable in them, and whatever
 `include` and `extends` pull in. So a problem found here is one the worker would refuse too,
 and a clean result promises nothing: the worker still makes the final check.
+
+`away_findings` is the same for a job sent from away, by the worker's rules for one: nothing of
+the node read outside the project (compose_strict.py) and nothing that leaves the walls
+(compose_walled.py, walled_build.py), which a job hears only once it started.
 """
 
 from __future__ import annotations
 
+import ipaddress
+import os
 import posixpath
 import re
+from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
@@ -22,7 +29,8 @@ from mulebox.client import compose_yaml
 from mulebox.client.doctor import FAIL, OK, WARN, Finding
 from mulebox.common.compose import ComposeError
 from mulebox.common.config_reader import ConfigError
-from mulebox.worker import compose_policy
+from mulebox.common.error_codes import fix_for
+from mulebox.worker import compose_policy, compose_strict, compose_walled, walled_build
 
 Model = dict[str, Any]
 
@@ -157,3 +165,72 @@ def findings(files: tuple[str, ...], root: Path) -> list[Finding]:
         return [Finding(WARN, TOPIC, "could not check the compose files: an unexpected shape")]
     return [Finding(OK, TOPIC, f"nothing in {', '.join(files)} that a worker would refuse; it "
                     f"still checks the final model.{_followed(raw)}")]
+
+
+def _placed(spec: Model, base: str) -> Model:
+    """`spec` with the paths a node reads for it made absolute, as `docker compose config` does;
+    the system's files that tell the time are fine on any node, wherever this machine has them."""
+    def at(path: Any) -> Any:
+        return _resolved(os.path.expanduser(path), base) if isinstance(path, str) else path
+
+    out = {**spec, "volumes": [
+        {**item, "source": at(item["source"])} if item.get("type") == "bind" and item.get("source")
+        else item for item in spec.get("volumes") or []
+        if item.get("source") not in compose_strict.SYSTEM_FILES]}
+    given = spec.get("env_file") or []
+    out["env_file"] = [{**one, "path": at(one.get("path"))} if isinstance(one, dict) else at(one)
+                       for one in ([given] if isinstance(given, (str, dict)) else given)]
+    build = {"context": spec["build"]} if isinstance(spec.get("build"), str) else spec.get("build")
+    if isinstance(build, dict):
+        context = str(build.get("context") or ".")
+        out["build"] = {**build, "context": context if "://" in context else at(context)}
+    return out
+
+
+def _never_public(host: str) -> bool:
+    """A registry no job from away may pull from, by its name alone."""
+    try:
+        return not ipaddress.ip_address(host).is_global
+    except ValueError:
+        return host == "localhost"
+
+
+def _walls(model: Model, root: Path, builds: bool) -> Iterator[ComposeError]:
+    try:
+        compose_strict.check(model, root)
+    except ComposeError as exc:
+        yield exc
+    yield from compose_walled.refusals(model, builds)
+    for name, spec in model["services"].items():
+        if spec.get("build"):
+            try:
+                walled_build.check(name, spec["build"])
+            except ComposeError as exc:
+                yield exc
+        elif spec.get("image") and _never_public(
+                host := compose_walled.registry_of(str(spec["image"]))):
+            yield ComposeError(f"service {name} pulls from {host}, no public address",
+                               error_code="remote.registry_private")
+
+
+def away_findings(files: tuple[str, ...], root: Path, builds: bool) -> list[Finding]:
+    """What the node would refuse of these files in a job sent from away; `builds`: a node can
+    build walled. Nothing where they cannot be read or are refused at home too, which `findings`
+    says. No image's registry is looked up: only the node's network can."""
+    base = str(root / posixpath.dirname(files[0]))
+    try:
+        model = model_of(compose_yaml.load(root, files), str(root / files[0]))
+        compose_policy.check(model, None)
+        model["services"] = {name: _placed(spec, base) for name, spec in model["services"].items()}
+        for section in ("secrets", "configs"):
+            model[section] = {key: {**spec, "file": _resolved(os.path.expanduser(spec["file"]), base)}
+                              for key, spec in model[section].items() if (spec or {}).get("file")}
+        problems = list(_walls(model, root, builds))
+    except (ConfigError, ComposeError, AttributeError, TypeError):
+        return []
+    fixes: dict[str, list[str]] = {}
+    for problem in problems:
+        fixes.setdefault(problem.fix or fix_for(problem.error_code or ""), []).append(
+            str(problem).removeprefix("sent from away, walled: "))
+    return [Finding(WARN, "away", f"a job sent from away would be refused once it started: "
+                    f"{'; '.join(said)}. Fix: {fix}") for fix, said in fixes.items()]
