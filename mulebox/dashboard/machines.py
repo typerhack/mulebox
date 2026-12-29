@@ -176,4 +176,6 @@ def fingerprint(panel: dict[str, Any]) -> tuple:
         tuple(map(tuple, panel.get("data_off", ()))),
         json.dumps([[a["id"], a["state"], a["job_waits"]] for a in panel.get("permission_asks", ())]),
         tuple(n["id"] for n in panel.get("access_news", ())),
+        tuple((n["relay"], n["through"], n["name"]) for n in panel.get("decoys_used", ())),
+        tuple((n["relay"], n["why"], n["name"]) for n in panel.get("decoys_off", ())),
         (panel.get("password_ask") or {}).get("asked_at"), (panel.get("logo") or {}).get("at"))

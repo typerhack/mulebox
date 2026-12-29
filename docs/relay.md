@@ -29,7 +29,7 @@ HTTPS certificate are a convenience for getting through networks; they protect n
 hop to the VPS.
 
 The relay keeps on disk only each home's token hash (`/var/lib/mulebox-relay/homes.json`, mode
-0600). Device token hashes, which the coordinator lists, and live connections are in memory only.
+0600). Install puts a decoy beside it, which the relay never reads ([A decoy](#a-decoy)). Device token hashes, which the coordinator lists, and live connections are in memory only.
 Its log (`journalctl -u mulebox-relay`) has which home and device connected, from which address,
 how many bytes and for how long, never a byte of what passed. It is **off** unless switched on:
 installed, it is not started, and it does not start at boot.
@@ -262,7 +262,8 @@ the relay to run all the time: no end time stops it, and it starts when the VPS 
 off` then leaves it running. `relay off` here stops it for all, also at the next start of the VPS;
 `relay status --json` says `at_boot`. A relay installed before 1.164.0 needs `relay install` again.
 
-A home is one coordinator; its token (`mbh1_...`) is shown once and kept nowhere but its hash. It
+A home is one coordinator; its token (`mbh1_...`) is shown once and kept nowhere but its hash. Take the whole line: after a second `_`
+it has the hash of this VPS's [decoy](#a-decoy). A node whose mulebox is older refuses that line; give it the part before the second `_`. It
 is for the coordinator's gateway: give it to `mulebox-gateway ... relay set --url
 wss://m.example.com` on the node (install.md, The gateway's service), where it is asked at the
 terminal, never on a command line. Keep it secret.
@@ -271,6 +272,43 @@ A second relay, on another VPS, is installed the same way, with a home token of 
 `relay home list` shows the homes, `relay home remove <home>` stops its token at its next
 connection, and `relay home add <home> --replace` gives it a new one. A token admits to the relay
 only and gives no right in mulebox.
+
+## A decoy
+
+`relay install` puts one more file on the VPS, `/var/lib/mulebox-relay/device-backup.json` (in Docker, in the volume `mulebox-relay`), which only
+root can read. It holds a token like a dev machine's, which **no machine of yours has** and which opens nothing. If anybody uses it, your
+node's dashboard says so under Notices, To answer: when, how often and from which address. Most likely they read it on that VPS; else they have a
+copy or backup of its disk, or the relay itself was changed and makes it up. The relay's row keeps the number of uses, also after **Seen**.
+
+A new relay needs nothing for it: the line `relay home add` gives has both. For a relay installed before this:
+
+1. On the VPS, [upgrade the relay](#upgrading-the-relay-the-user). Install ends with `the hash for home: ...`, and says it again each time it runs.
+2. On the node's dashboard, Remote access, the relay's three dots, **Watch for a break-in**: paste the hash and type your code. The hash is
+   no secret; the code is there so that nobody else sets a false one. Or, with no code, at the node's
+   terminal, where it is asked: `sudo -u mulebox-gateway /usr/local/bin/mulebox-gateway --store /var/lib/mulebox-gateway relay decoy` (`--name
+   studio` for a relay that is not the first).
+
+**When it was used**, take the VPS as broken into, also if everything there looks right:
+
+1. Turn the relay off on the node's dashboard, Remote access. With no code, and at once.
+2. Set the VPS up anew from nothing, with new passwords and ssh keys; do not clean the old one.
+3. Install the relay there again and add a home. On the dashboard remove the old relay and add the new one with its new line, then pick who uses it. Each
+   machine gets a new token for it at home.
+
+Your jobs and files were not open to the intruder: the relay sees only sealed bytes. They could see when your machines connect and from
+where, and stop the relay.
+
+**When To know says that a relay is no longer watched**, its hash is gone: a home token was given alone, or an older mulebox wrote the relay's
+settings. When it says that a relay **does not take the alarm**, another node there gave the same hash. Both ways: run install again on the VPS and
+give the hash it names for your home, as in 1 and 2.
+
+**What silence does not prove.** No notice does not mean that nobody was in. The decoy works only while the relay runs and your node is connected to
+it. mulebox is open source, so a careful intruder knows this file and leaves it alone, or changes the relay so that it tells nothing. It is one more
+alarm, not a guard: keep the VPS up to date all the same.
+
+It never stops or locks anything by itself, as whoever holds the VPS could then shut you out with it. Trying the token yourself, or a
+backup tool that does, raises the notice as well: **Seen** puts it away until it is used again. Each home has a token of its own, which goes with
+`relay home remove`; `uninstall --purge` removes the file.
 
 ## 8. What the agent reports
 
@@ -347,7 +385,7 @@ refused (`relay.conflict`): uninstall first, then add the homes again. Docker mi
 running, or a mulebox version with no image, is `relay.docker`.
 
 Uninstall stops it and removes the service, the files, any container left and the image; the
-volume (the homes) only with `--purge`.
+volume (the homes and the [decoy](#a-decoy)) only with `--purge`.
 
 ## Upgrading the relay (the user)
 
@@ -390,7 +428,7 @@ In `/etc/mulebox-relay/relay.json` (a key left out keeps its default; an unknown
 uninstall`. It stops and removes the service, the relay's site (nginx: the file and its
 link; Caddy: the file and its import line), the settings, the program and the link for sudo, only files that still
 carry install's first line; then checks and reloads the web server. Other sites are not touched. A
-failed step puts everything back, as install does. It keeps the homes and the certificate;
+failed step puts everything back, as install does. It keeps the homes, the decoy beside them and the certificate;
 `--purge` also removes those, the webroot, certbot's certificate and the system user.
 
 Without mulebox, by hand: `/etc/mulebox-relay/installed.json` lists every file install wrote.

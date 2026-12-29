@@ -20,7 +20,7 @@ use crate::audit::{self, Record};
 use crate::lock::{self, Lock};
 use crate::relays::{self, FIRST, Relay};
 use crate::store::Store;
-use crate::{Error, Now, always, table};
+use crate::{Error, Now, always, decoy, table};
 
 pub const FILE: &str = "relay.json";
 
@@ -34,6 +34,9 @@ pub struct RelayConfig {
     /// The owner's own name for it; without one it goes by its host.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub name: Option<String>,
+    /// The hash of the decoy token on its VPS (decoy.rs).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub decoy: Option<String>,
 }
 
 impl RelayConfig {
@@ -103,7 +106,14 @@ pub fn to_set(store: &Store, url: &str, home_token: &str, now: Now) -> Result<Re
     let mut config = checked(url, home_token, now)?;
     let all = relays::load(store.dir(), now)?;
     relays::own_alone(&config, Some(FIRST), &all)?;
-    config.name = (all.into_iter().find(|r| r.id == FIRST)).and_then(|r| r.config.name);
+    let was = all.into_iter().find(|r| r.id == FIRST).map(|r| r.config);
+    if let Some(was) = was {
+        config.name = was.name;
+        // The same line again keeps it; a new one never has the decoy of the relay before it.
+        if (&was.url, &was.home_token) == (&config.url, &config.home_token) {
+            config.decoy = config.decoy.or(was.decoy);
+        }
+    }
     Ok(config)
 }
 
@@ -167,7 +177,7 @@ pub fn as_shown(relay: Option<&Relay>, url: Option<&str>) -> Result<(), Error> {
 pub fn checked(url: &str, home_token: &str, now: Now) -> Result<RelayConfig, Error> {
     let target = dial::parse(url.trim())
         .map_err(|e| Error::refused("remote.request_invalid", e.to_string()))?;
-    let home_token = home_token.trim();
+    let (home_token, decoy) = decoy::split(home_token.trim());
     if token::kind(home_token) != Some(Kind::Home) {
         return Err(Error::refused(
             "remote.request_invalid",
@@ -179,6 +189,7 @@ pub fn checked(url: &str, home_token: &str, now: Now) -> Result<RelayConfig, Err
         home_token: home_token.to_owned(),
         set_at: now,
         name: None,
+        decoy: decoy.map(str::to_owned),
     })
 }
 

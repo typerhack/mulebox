@@ -49,6 +49,8 @@
 //   remote, remote-off, remote-unreachable, remote-none: the Remote access page (M27.10,
 //          dev/remote.ts): away on with transfers and an idle session, away off, the relay
 //          unreachable, no gateway.
+//   remote-decoy: the decoys on two relays' VPSes were used (dev/relays.ts).
+//   remote-decoy-off: two relays that are no longer watched.
 //   away, away-locked, away-old: the page a dev machine opens away from home (dev/away.ts), its
 //          Remote access page with every change open, with codes locked, with an older gateway.
 //   home-broken, home-gone, home-updating, home-off, home-fault, and away-relay-off, away-lock-shut,

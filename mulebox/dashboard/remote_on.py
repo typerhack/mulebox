@@ -129,7 +129,7 @@ async def relay(request: web.Request) -> web.Response:
     return remote_change.done(reply, "a relay set and turned on")
 
 
-def _one(said: dict[str, Any], shape: str) -> dict[str, str]:
+def one_relay(said: dict[str, Any], shape: str) -> dict[str, str]:
     found = relay_of(said, shape)
     if not found:
         raise web.HTTPBadRequest(text=shape)
@@ -143,13 +143,13 @@ async def rename(request: web.Request) -> web.Response:
         raise web.HTTPBadRequest(text=_NAME)
     given = {"name": name.strip()} if name and name.strip() else {}  # none: its address again
     return remote_change.done(await asyncio.to_thread(
-        remote_route.ask, "relay_name", **_one(said, _NAME), **given), "a relay named")
+        remote_route.ask, "relay_name", **one_relay(said, _NAME), **given), "a relay named")
 
 
 async def remove(request: web.Request) -> web.Response:
     said = await remote_change.said_of(request, _REMOVE)
     return remote_change.done(await asyncio.to_thread(
-        remote_route.ask, "relay_forget", **_one(said, _REMOVE)), "a relay removed")
+        remote_route.ask, "relay_forget", **one_relay(said, _REMOVE)), "a relay removed")
 
 
 async def uses(request: web.Request) -> web.Response:

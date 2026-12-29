@@ -22,6 +22,7 @@ import { orderNotices } from "../placement/OrderAskRow";
 import { useOrderAsks } from "../../state/orderAnswers";
 import { usePickAsks } from "../../state/pickAnswers";
 import { usePasswordAsk } from "../../state/password";
+import { decoyNotices, decoyOffNotices } from "../remote/decoyNotices";
 import { trustNotices } from "../remote/trustNotices";
 import { routeStore } from "../../state/route";
 import { passwordNotices } from "../password/passwordNotices";
@@ -45,8 +46,8 @@ export function useNotices(): Notices {
   useStore(tickStore);   // a hidden notice comes back when its day comes
   const all = [
     ...healthNotices(machines), ...offlineNotices(machines), ...internetNotices(machines), ...lowNotices(lowNodes(body)),
-    ...permissionNotices(permissions, access), ...askNotices(waiting), ...pickNotices(picks), ...orderNotices(orders), ...passwordNotices(password), ...idleNotices(body),
-    ...stepNotices(panel?.notices ?? []), ...trustNotices(route, Date.now() / 1000), ...retireNotices(retired?.auto, Boolean(retired?.editable)), ...pauseNotices(pausesOf(snapshot), snapshot, machines),
+    ...decoyNotices(panel?.decoys_used ?? []), ...permissionNotices(permissions, access), ...askNotices(waiting), ...pickNotices(picks), ...orderNotices(orders), ...passwordNotices(password), ...idleNotices(body),
+    ...stepNotices(panel?.notices ?? []), ...decoyOffNotices(panel?.decoys_off ?? []), ...trustNotices(route, Date.now() / 1000), ...retireNotices(retired?.auto, Boolean(retired?.editable)), ...pauseNotices(pausesOf(snapshot), snapshot, machines),
     ...doneNotices(decided, allowed, said),
   ];
   const order = GROUPS.map((group) => group.id);

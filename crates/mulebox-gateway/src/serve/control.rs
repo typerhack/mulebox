@@ -26,6 +26,7 @@ use super::registry::{Count, MAX_PENDING};
 use super::state::Snapshot;
 use super::until::{UNTIL_EVERY, Until};
 use super::{Shared, accept, flood, log};
+use crate::decoy;
 use crate::relays::Relay;
 
 const FIRST_WAIT: Duration = Duration::from_secs(1);
@@ -216,7 +217,7 @@ async fn hold(
                 "the relay's settings changed".to_owned()
             });
         }
-        let tokens = snap.tokens(&relay.id);
+        let (tokens, decoy) = shared.decoys.listed(&snap, &relay.id);
         if listed.as_ref() != Some(&tokens) {
             if listed
                 .as_ref()
@@ -224,7 +225,6 @@ async fn hold(
             {
                 tokio::time::sleep(BYE_GRACE).await; // the sessions' Bye first (module docs)
             }
-            let count = tokens.len();
             let text = serde_json::to_string(&FromHome::Devices {
                 tokens: tokens.clone(),
             })
@@ -232,7 +232,10 @@ async fn hold(
             if tx.send(Message::text(text)).await.is_err() {
                 return Err(broken("the connection broke"));
             }
-            shared.set_link(&relay.id, |l| l.listed = count);
+            let extra = decoy.is_some();
+            shared.set_link(&relay.id, |l| {
+                (l.listed, l.decoy) = (tokens.len() - usize::from(extra), extra);
+            });
             listed = Some(tokens);
         }
         tokio::select! {
@@ -257,6 +260,7 @@ async fn hold(
                     }
                     Some(Ok(Message::Close(frame))) => {
                         let code = frame.map_or(0, |f| u16::from(f.code));
+                        shared.decoys.closed(&relay.id, decoy.as_ref(), code);
                         return Err(if code == wire::close::REPLACED {
                             Lost::new(hello::REPLACED, "another gateway uses this home token")
                         } else {
@@ -310,6 +314,9 @@ fn incoming(
             id: waiting.id.clone(),
         })
     };
+    if waiting.label == decoy::LABEL && shared.decoy_used(&relay.id, &waiting.from) {
+        return Some(FromHome::Refuse { id: waiting.id }); // as any device that is turned away, with no TLS
+    }
     if shared.flood.rests(&relay.id, Instant::now()) {
         return refuse("too many of its connections failed: refused for a minute");
     }

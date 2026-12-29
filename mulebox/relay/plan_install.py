@@ -7,8 +7,8 @@ import json
 import os
 from dataclasses import dataclass, replace
 
-from mulebox.relay import certs, command_link, docker, docker_plan, nginx, other, paths, sudo_rule, \
-    unit, webserver
+from mulebox.relay import certs, command_link, decoy, docker, docker_plan, nginx, other, paths, \
+    sudo_rule, unit, webserver
 from mulebox.relay.plan import Plan, Step
 from mulebox.relay.site import Site
 from mulebox.relay.system import System, has_user
@@ -49,6 +49,7 @@ def build(want: Want, system: System, found: dict, version: str) -> Plan:
             return plan
     else:
         files.folder(paths.STATE, 0o700, owner=paths.USER)
+    decoy.step(plan, system, want.name, path, want.image)
     files.folder(paths.ETC, 0o755)
     if not path and not want.program_ok:
         plan.steps.append(Step("program", paths.BINARY, want.program, 0o755))
@@ -113,10 +114,11 @@ def _sudo_rule(plan: Plan, want: Want, system: System, files: "_Files", found: d
                              "password; `mulebox away` then cannot switch it")
         return
     before = len(plan.steps)
-    files.write(sudo_rule.PATH, sudo_rule.text(want.owner, sudo_rule.systemctl(system),
-                                               docker_path), 0o440)
-    if len(plan.steps) > before:  # unread without root: its check is as uncertain as it is
-        plan.steps.append(Step("check", argv=sudo_rule.check_argv(), maybe=plan.steps[-1].maybe,
+    rule = sudo_rule.text(want.owner, sudo_rule.systemctl(system), docker_path)
+    plan.covers.append(rule)  # what may run as root with no password: never changed unseen
+    files.write(sudo_rule.PATH, rule, 0o440, hidden=True)
+    if len(plan.steps) > before:
+        plan.steps.append(Step("check", argv=sudo_rule.check_argv(), maybe=True,
                                why="sudo's own check of the rule"))
 
 
@@ -184,10 +186,11 @@ def _certificate(want: Want, found: dict, files: "_Files") -> tuple[str | None, 
         cert, key = certs.given_paths(want.name)
         caddy = want.web == webserver.CADDY
         files.folder(paths.TLS, 0o750 if caddy else 0o700, group="caddy" if caddy else "")
+        files.plan.covers.append(f"certificate {want.cert} key {want.key}")
         if found["certificate"].get("unreadable"):  # plan without root: root checks it
             files.copy(cert, want.cert, 0o644)
         else:
-            files.write(cert, certs.pem_text(want.cert), 0o644, web=True)
+            files.write(cert, certs.pem_text(want.cert), 0o644, web=True, hidden=True)
         files.copy(key, want.key, 0o640 if caddy else 0o600, group="caddy" if caddy else "")
         return cert, key, False
     if mode == "caddy":
@@ -211,9 +214,10 @@ def _check(plan: Plan, web: webserver.Web, force: bool = False) -> None:
         if step.kind == "reload":
             break
         since.append(step)
-    if force or any(s.web and not s.maybe for s in since):
-        plan.steps.append(Step("check", argv=tuple(web.check), why=f"{web.kind}'s own check"))
-        plan.steps.append(Step("reload", argv=tuple(web.reload)))
+    sure = force or any(s.web and not s.maybe for s in since)
+    if sure or any(s.web for s in since):  # a certificate alone: only root sees whether it differs
+        plan.steps.append(Step("check", argv=tuple(web.check), why=f"{web.kind}'s own check", maybe=not sure))
+        plan.steps.append(Step("reload", argv=tuple(web.reload), maybe=not sure))
 
 
 def _ipv6(system: System) -> bool:
@@ -249,7 +253,9 @@ class _Files:
                                     "written only if it differs"))
 
     def write(self, path: str, text: str, mode: int, group: str = "", web: bool = False,
-              record: bool = False) -> bool:
+              record: bool = False, hidden: bool = False) -> bool:
+        """`hidden`: in a folder only root looks into, so root's own plan leaves it out of the digest too:
+        the plan shown without root cannot know of it."""
         if not record:
             self.ours.append(path)
         here = self.system.layout.at(path)
@@ -269,7 +275,7 @@ class _Files:
                 return False
             if now == text and here.stat().st_mode & 0o777 == mode:
                 return False
-        self.plan.steps.append(Step("write", path, text, mode, group=group, web=web))
+        self.plan.steps.append(Step("write", path, text, mode, group=group, web=web, maybe=hidden))
         return True
 
     def link(self, path: str, target: str) -> None:

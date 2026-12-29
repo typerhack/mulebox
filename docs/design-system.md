@@ -448,7 +448,8 @@ Drawn in the specimen, in both themes:
   notice under "Stops work", "To answer", "To know" and "Done lately", the last not counted. A
   notice is its icon, what is the case in bold, what to do in `--text-2`, who asked where it
   matters, and its buttons under the words; `x` hides one that may be hidden until the next
-  day, and it comes back at once if its level rises. Nothing is drawn above the top row, not
+  day, and it comes back at once if its level rises. What to do in several steps is a numbered list under
+  the words (a relay's decoy used: `siren` in `--status-danger`; one that watches no more is a plain warning under To know). Nothing is drawn above the top row, not
   even for what stops work (the owner's decision, 2026-12-13: a notice never moves the page
   down); the mark carries its level and count, and the panel says it with its action. What just happened is a toast at the
   bottom right (`--surface-1`, a hairline, `--shadow-2`, `circle-check` in `--status-passed`),

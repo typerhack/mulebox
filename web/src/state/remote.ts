@@ -90,6 +90,8 @@ export const renameRelay = (relay: string, name: string) => act("/api/remote/rel
 export const removeRelay = (relay: string) => act("/api/remote/relay-remove", { relay });
 // `urls`: the address each was shown with, by id.
 export const setDeviceRelays = (name: string, set: string[], code: string, urls: Record<string, string> = {}) => ask("/api/remote/device-relays", { name, set, ...(Object.keys(urls).length ? { urls } : {}), ...(code ? { code } : {}) });
+export const setDecoy = (relay: string, hash: string, code: string) => ask("/api/remote/decoy", { relay, hash, code });
+export const decoySeen = (relay: string, through: number) => act("/api/remote/decoy-seen", { relay, through });
 
 export const revokeDevice = (name: string) => act("/api/remote/revoke", { name });
 export const letNodesOut = () => act("/api/remote/nodes-off", {});

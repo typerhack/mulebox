@@ -18,7 +18,7 @@ use crate::devices::Devices;
 use crate::lock::{self, Lock};
 use crate::relay_link::{self, RelayConfig};
 use crate::store::{Store, peek_json};
-use crate::{Error, Now, reserve, table};
+use crate::{Error, Now, decoy, reserve, table};
 
 /// The id of the relay whose files are the store's own.
 pub const FIRST: &str = "first";
@@ -232,7 +232,7 @@ pub fn checked_name(
     Ok(Some(name.to_owned()))
 }
 
-/// That no other relay has the address or the home token of `config`: a relay sees the token it is shown, so
+/// That no other relay has the address, the decoy or the home token of `config`: a relay sees the token it is shown, so
 /// one that also opened another relay would let the first pose as this home there.
 ///
 /// # Errors
@@ -248,6 +248,12 @@ pub fn own_alone(config: &RelayConfig, except: Option<&str>, all: &[Relay]) -> R
         if other.config.home_token == config.home_token {
             return Err(invalid(format!(
                 "{} has this home token already: each relay needs its own (`mulebox-relay home add` there)",
+                other.name()
+            )));
+        }
+        if config.decoy.is_some() && other.config.decoy == config.decoy {
+            return Err(invalid(format!(
+                "{} has this decoy already: each relay's VPS has its own",
                 other.name()
             )));
         }
@@ -392,7 +398,14 @@ pub fn remove(store: &Store, id: &str, by: &str, now: Now) -> Result<(), Error> 
 pub fn drop_files(store: &Store, id: &str) -> Result<(), Error> {
     lock::clear(store, id)?;
     store.remove(&file(id, relay_link::FILE))?;
-    store.remove(&file(id, crate::serve::hello::WORKED))?;
+    for name in [
+        crate::serve::hello::WORKED,
+        decoy::USED,
+        decoy::SEEN,
+        decoy::WATCHED,
+    ] {
+        store.remove(&file(id, name))?;
+    }
     if id != FIRST {
         // What is left without `relay.json` is no relay, so a folder that stays does no harm.
         let _ = std::fs::remove_dir_all(store.path(&format!("{DIR}/{id}")));

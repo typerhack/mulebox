@@ -889,7 +889,7 @@ agent may run every read-only step and check alone, and shows the user the rest.
 | # | Step | Where | Who |
 | --- | --- | --- | --- |
 | 1 | The relay: plan, install, DNS and the check ([relay.md](relay.md), sections 1 to 6) | the VPS | plan and check: an agent; install (sudo), DNS and Cloudflare: the owner |
-| 2 | A home token for the coordinator: `sudo mulebox relay home add home` ([relay.md](relay.md), section 7), shown once | the VPS | the owner |
+| 2 | A home token for the coordinator: `sudo mulebox relay home add home` ([relay.md](relay.md), section 7), shown once; the whole line | the VPS | the owner |
 | 3 | `mulebox setup <node>` at the current version, which puts `mulebox-gateway` and `mulebox-link` in place (The binaries, below) | the dev machine | anyone |
 | 4 | The gateway's own user and 2FA: the sudo step in [The gateway's own user](#pairing-a-dev-machine-for-remote-access), its last line at the node's own terminal with the authenticator app | the node | the owner |
 | 5 | The gateway's upgrader, once ([The gateway upgrades itself](#the-gateway-upgrades-itself)) | the node | the owner (one sudo line) |
@@ -1183,6 +1183,9 @@ sudo systemctl daemon-reload && sudo systemctl enable --now mulebox-gateway
   through `mulebox dashboard open`.
 - `relay set` is the first relay. `relay add --name studio --url wss://relay.example.net` adds another beside it, from the same prompt for its own
   token, and the dashboard says who uses which ([More than one relay](away.md#more-than-one-relay)).
+- `relay decoy` (`--name studio` for another than the first) takes the hash of the [decoy](relay.md#a-decoy) on the VPS of a relay set before there was
+  one. The line of `relay home add` brings it with the home token. It asks no code, as the gateway's user holds the store itself; the
+  dashboard always does. `relay set` with a home token alone says so when it takes an alarm away.
 - `relay set` asks for the home token at the terminal, with nothing shown as you type (or reads
   it from stdin); it is never on a command line, in a log or in an answer, and lives only in the
   gateway's store (`relay.json`, mode 0600). Set the first relay **before pairing**: a device gets its

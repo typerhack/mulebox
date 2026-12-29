@@ -13,7 +13,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
-from mulebox.relay import certs
+from mulebox.relay import certs, decoy
 from mulebox.relay.errors import RelayError
 from mulebox.relay.plan import Plan, Step
 from mulebox.relay.system import System
@@ -24,7 +24,7 @@ Program = Callable[[], bytes]
 
 
 @dataclass
-class _Before:
+class Before:
     path: Path
     exists: bool
     link: str | None = None
@@ -56,7 +56,7 @@ def run(plan: Plan, system: System, say: Say, program: Program | None = None,
 def _do(step: Step, system: System, program: Program | None) -> object:
     here = system.layout.at(step.path) if step.path else None
     if step.kind == "user":
-        _command(system, ("useradd", "--system", "--user-group", "--home-dir", "/nonexistent",
+        command(system, ("useradd", "--system", "--user-group", "--home-dir", "/nonexistent",
                           "--no-create-home", "--shell", "/usr/sbin/nologin", step.path))
         return None
     if step.kind == "folder":
@@ -67,18 +67,20 @@ def _do(step: Step, system: System, program: Program | None) -> object:
         _own(system, here, step.owner, step.group)
         return (made, old)
     if step.kind in ("command", "check", "reload"):
-        _command(system, step.argv, check=step.kind == "check")
+        command(system, step.argv, check=step.kind == "check")
         return None
-    before = _snapshot(here)
+    if step.kind == "decoy":
+        return decoy.make(step, system)
+    before = snapshot(here)
     if step.kind == "copy":
         body = certs.pem_text(step.text).encode()
         if not (here.is_file() and here.read_bytes() == body
                 and here.stat().st_mode & 0o777 == step.mode):
-            _write(here, body, step.mode)
+            write(here, body, step.mode)
         _own(system, here, "", step.group)
     elif step.kind in ("write", "program"):
         body = step.text.encode() if step.kind == "write" else (program or _no_program)()
-        _write(here, body, step.mode)
+        write(here, body, step.mode)
         _own(system, here, "", step.group)
     elif step.kind == "link":
         if here.is_symlink() or here.exists():
@@ -87,12 +89,12 @@ def _do(step: Step, system: System, program: Program | None) -> object:
         here.symlink_to(step.text)
     elif step.kind == "line":
         text = here.read_text() if here.is_file() else ""
-        _write(here, (text if not text or text.endswith("\n") else text + "\n")
+        write(here, (text if not text or text.endswith("\n") else text + "\n")
                + step.text + "\n", before.mode or 0o644)
     elif step.kind == "unline":
         kept = [ln for ln in here.read_text().splitlines(keepends=True)
                 if ln.strip() != step.text]
-        _write(here, "".join(kept), before.mode or 0o644)
+        write(here, "".join(kept), before.mode or 0o644)
     elif step.kind == "remove":
         if here.is_symlink() or here.exists():
             here.unlink()
@@ -103,7 +105,7 @@ def _no_program() -> bytes:
     raise RelayError("the relay's program was not given to install")
 
 
-def _command(system: System, argv, check: bool = False) -> None:
+def command(system: System, argv, check: bool = False) -> None:
     done = system.run(list(argv))
     if done.code != 0:
         said = (done.err or done.out).strip()[-1500:]
@@ -111,16 +113,16 @@ def _command(system: System, argv, check: bool = False) -> None:
                          error_code="relay.web_check" if check else "relay.failed")
 
 
-def _write(here: Path, body: bytes | str, mode: int) -> None:
+def write(here: Path, body: bytes | str, mode: int) -> None:
     body = body.encode() if isinstance(body, str) else body
     here.parent.mkdir(parents=True, exist_ok=True)
     fd, temp = tempfile.mkstemp(prefix=f".{here.name}.", dir=here.parent)
     try:
         with os.fdopen(fd, "wb") as out:
             out.write(body)
+            os.fchmod(out.fileno(), mode)  # by path it could be led elsewhere, in a folder not root's
             out.flush()
             os.fsync(out.fileno())
-        os.chmod(temp, mode)
         os.replace(temp, here)
     except BaseException:
         Path(temp).unlink(missing_ok=True)
@@ -132,29 +134,29 @@ def _own(system: System, here: Path, owner: str, group: str) -> None:
         shutil.chown(here, owner or "root", group or owner or "root")
 
 
-def _snapshot(here: Path) -> _Before:
+def snapshot(here: Path) -> Before:
     if here.is_symlink():
-        return _Before(here, True, link=os.readlink(here))
+        return Before(here, True, link=os.readlink(here))
     if here.is_file():
-        return _Before(here, True, body=here.read_bytes(), mode=here.stat().st_mode & 0o777)
-    return _Before(here, False)
+        return Before(here, True, body=here.read_bytes(), mode=here.stat().st_mode & 0o777)
+    return Before(here, False)
 
 
-def _restore(before: _Before) -> None:
+def _restore(before: Before) -> None:
     here = before.path
     if here.is_symlink() or here.is_file():
         here.unlink()
     if before.link is not None:
         here.symlink_to(before.link)
     elif before.exists:
-        _write(here, before.body, before.mode)
+        write(here, before.body, before.mode)
 
 
 def _roll_back(done, system: System, web_check, web_reload) -> str:
     failed = []
     for step, before in reversed(done):
         try:
-            if isinstance(before, _Before):
+            if isinstance(before, Before):
                 _restore(before)
             elif step.kind == "folder" and before[0]:
                 here = system.layout.at(step.path)

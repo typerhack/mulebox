@@ -17,7 +17,7 @@ WEB_KINDS = ("write", "link", "line", "remove", "unline")
 
 @dataclass
 class Step:
-    kind: str          # folder user program write copy link line command check reload remove unline
+    kind: str          # folder user program write copy decoy link line command check reload remove unline
     path: str = ""     # and, run only once all else passed: purge userdel later
     text: str = ""     # a file's whole text; a line; where a program comes from
     mode: int = 0
@@ -41,6 +41,7 @@ class Step:
                 "program": f"install {self.path}: {self.text}",
                 "write": f"write {self.path}{mode}",
                 "copy": f"copy {self.text} to {self.path}{mode}",
+                "decoy": f"write {self.path}{mode}",
                 "link": f"link {self.path} -> {self.text}",
                 "line": f"add the line `{self.text}` to {self.path}",
                 "remove": f"remove {self.path}",
@@ -63,14 +64,17 @@ class Plan:
     refusals: list[dict[str, str]] = field(default_factory=list)
     warnings: list[str] = field(default_factory=list)
     owner_does: str = ""             # what mulebox leaves to the owner (other.py)
+    # What a `maybe` step would put there, as the digest leaves the step itself out: the sudo rule's
+    # text, the certificate's name. The same with root and without, whatever is there now.
+    covers: list[str] = field(default_factory=list)
 
     def refuse(self, code: str, message: str, fix: str = "") -> None:
         self.refusals.append({"code": code, "message": message, "fix": fix})
 
     @property
     def digest(self) -> str:
-        body = json.dumps([s.public() for s in self.steps if not s.maybe],
-                          sort_keys=True).encode()
+        steps = [s.public() for s in self.steps if not s.maybe]
+        body = json.dumps([steps, self.covers] if self.covers else steps, sort_keys=True).encode()
         return hashlib.sha256(body).hexdigest()[:16]
 
     def public(self) -> dict[str, Any]:

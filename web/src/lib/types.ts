@@ -12,6 +12,7 @@ import type { FilesKept, FilesPack } from "./files";
 import type { HeldBy, Hold } from "./hold";
 import type { Pause, PauseBy } from "./pauses";
 import type { OrderAsk } from "./orderAsks";
+import type { DecoyOff, DecoyUsed } from "./relays";
 import type { RemoteRoute } from "./route";
 
 import type { Order } from "./orderTypes";
@@ -344,6 +345,8 @@ export interface MachinesPanel {
   access_news?: AccessNews[];  // allowed, revoked or locked from away and not seen yet, at home only (M36.5)
   order_asks?: OrderAsk[];  // agents' suggested orders of nodes that wait for the owner (M27.11)
   logo?: { logo: string; at: number } | null;  // the logo picked for every browser; null until the first pick (M31.6)
+  decoys_used?: DecoyUsed[];  // relays whose VPS was broken into, as far as their decoy tells (M36)
+  decoys_off?: DecoyOff[];    // relays whose decoy watches nothing any more
   data_off?: [string, string][];  // project and name no node fetches, the owner's switch (M16.23)
   route?: RemoteRoute | null;  // how the node is reached from away; `off` while away mode is off, null with no gateway (M27.10)
 }

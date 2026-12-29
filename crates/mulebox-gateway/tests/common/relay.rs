@@ -15,7 +15,7 @@ use super::serve::short_dir;
 pub struct Relay {
     pub addr: SocketAddr,
     pub home_token: String,
-    state: PathBuf,
+    pub state: PathBuf,
     /// Its own, as a process of its own would be: stopped, its connections go with it.
     runtime: Option<Runtime>,
 }

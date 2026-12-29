@@ -9,6 +9,25 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.220.2 - 2026-12-29 - patch
+- Fixed, from a security review of several relays (no way in found): whatever takes access away works on a full disk too, or says plainly that it did
+  not; a relay that announces machines without end can neither fill the disk nor slow the others; a relay turned off, and who uses which, hold through
+  a rollback; a new first relay gets no token of the old one; the relay's address is shown and checked with the code, so a changed name cannot
+  mislead it; one relay whose files cannot be read shuts alone
+- The gateway's log of requests keeps its newest 8 MB
+
+## 1.220.1 - 2026-12-29 - patch
+- Fixed, from a security review of the VPS alarm (no way in found): setting it takes the owner's code, the first time too; root follows no link in the
+  relay's folder; the page keeps showing that the token was used after Seen, and says when a relay lost its alarm
+- Fixed: `relay install --expect` refused the owner's own plan when it was made without root. The digest covers the sudo rule's text and the
+  certificate's name in each case
+
+## 1.220.0 - 2026-12-29 - minor
+- An alarm for a relay's VPS: `relay install` leaves a token there that no machine has; when somebody shows it, the gateway turns them away and the
+  dashboard says under To answer that the VPS was broken into, when, from where and what to do. `relay home add` prints one line with all a node
+  needs; a relay installed before gets it by installing again and pasting a hash. It stops nothing by itself, and silence proves nothing (M36.13)
+- Tests: the page's list of the gateway's messages has `relays`
+
 ## 1.219.1 - 2026-12-29 - patch
 - Tests: mulebox's logging is put back after every test; a command that logs warnings alone hid the lines that a later test looked for
 

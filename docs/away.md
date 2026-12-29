@@ -94,6 +94,12 @@ project) is the same by either, so the backup is not tried for it.
 - If the node cannot read one relay's files, that relay alone is shut, and the page says why: remove it and add it again.
 - No relay knows of another: each is told only the tokens of the machines that use it, and one relay's token is good for nothing at the next.
 
+## If somebody breaks into the VPS
+
+The relay reads nothing that passes, so your jobs and files stay closed. You may be told of it: the VPS holds a decoy, a token none of
+your machines has, and the node's dashboard has a notice when anybody uses it, with what to do. No notice proves nothing.
+[relay.md, A decoy](relay.md#a-decoy) has the steps, and how a relay installed earlier gets one.
+
 ## What holds from away
 
 - **Your own jobs, nothing more.** On a paired dev machine, `check`, `run`, `wait`, `status`,

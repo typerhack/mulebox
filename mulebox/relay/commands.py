@@ -26,7 +26,7 @@ import time
 
 from mulebox.client import guard
 from mulebox.common import error_codes, rust_bins, ssh, units
-from mulebox.relay import check, check_here, command_link, homes, install, paths, state, sudo_rule, \
+from mulebox.relay import check, check_here, command_link, decoy, homes, install, paths, state, sudo_rule, \
     uninstall, webserver
 from mulebox.relay.errors import RelayError
 from mulebox.relay.plan import describe
@@ -195,16 +195,17 @@ def _plan(args: argparse.Namespace) -> int:
 
 def _install(args: argparse.Namespace) -> int:
     plan = install.install(_opts(args), System(), get_version(), _say, expect=args.expect)
-    _out(args, plan.public())
-    if plan.owner_does:
-        _say(plan.owner_does)
-    if not plan.steps:
-        return 0
     try:
         kept = [row["name"] for row in homes.listing(System())]
-    except RelayError:
-        kept = None
-    for line in state.after_install(System(), kept):
+        watched = decoy.hashes(System(), kept)
+    except (RelayError, OSError):
+        kept, watched = None, {}
+    _out(args, {**plan.public(), "decoys": watched})
+    if plan.owner_does:
+        _say(plan.owner_does)
+    for line in state.after_install(System(), kept) if plan.steps else []:
+        _say(line)
+    for line in state.about_decoys(watched):
         _say(line)
     return 0
 
@@ -284,6 +285,9 @@ def _home_add(args: argparse.Namespace) -> int:
     made = homes.add(System(), args.name, args.replace)
     _say(f"the token of the home {args.name}, shown this once (keep it secret; the coordinator's "
          "gateway uses it to connect):")
+    if made.count("_") > 1:
+        _say("take the whole line: after the second _ comes the hash of this VPS's decoy (docs/relay.md). "
+             "A node whose mulebox is older than this refuses it: give that one the part before")
     if args.json:
         _out(args, {"home": args.name, "token": made})
     else:

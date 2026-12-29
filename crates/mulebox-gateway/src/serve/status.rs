@@ -23,6 +23,7 @@ fn line(link: &Link) -> Value {
         "last_error_at": link.last_error_at,
         "relay_set_at": link.relay_set_at,
         "devices_listed": link.listed,
+        "decoy_listed": link.decoy,
     });
     link.ends.tell(&mut said);
     said
@@ -48,6 +49,7 @@ pub fn write(shared: &Shared, running: bool) {
     let relays: Vec<Value> = (snap.relays.iter())
         .map(|r| {
             let mut row = line(&r.id);
+            row["decoy_refused"] = shared.decoys.left_out(&snap, &r.id).into();
             row["id"] = r.id.as_str().into();
             row
         })
@@ -84,6 +86,10 @@ pub async fn keep_writing(shared: Arc<Shared>) {
             () = shared.told.notified() => {}
         }
         let s = shared.clone();
-        let _ = tokio::task::spawn_blocking(move || write(&s, true)).await;
+        let _ = tokio::task::spawn_blocking(move || {
+            s.keep_decoys(false);
+            write(&s, true);
+        })
+        .await;
     }
 }

@@ -54,7 +54,8 @@ def make_plan(system: System, purge: bool = False) -> Plan:
         for folder in ((paths.ACME, paths.TLS) if in_docker else
                        (paths.STATE, paths.ACME, paths.TLS)):
             if system.layout.at(folder).exists():
-                plan.steps.append(Step("purge", folder))
+                plan.steps.append(Step("purge", folder, why="the homes, and the decoy beside them"
+                                       if folder == paths.STATE else ""))
         if record.get("certificate") == "certbot":
             plan.steps.append(Step("later", argv=("certbot", "delete", "--cert-name",
                                                   record["name"], "--non-interactive")))

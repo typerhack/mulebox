@@ -90,7 +90,7 @@ export function TurnOn({ host, relay = null, url: shown = null, among, node, now
       {adding && <>
         <TextField label="Its address" value={url} onChange={setUrl} hint="The name the relay answers at, such as m.example.com." />
         <TextField label="Home token" value={token} onChange={setToken} secret
-          hint="Shown once on the VPS when the relay was installed; `sudo mulebox relay home add home --replace` there gives a new one. It stays on the node and is not shown again." />
+          hint="The whole line shown once on the VPS when the relay was installed; `sudo mulebox relay home add home --replace` there gives a new one. It stays on the node and is not shown again." />
         {beside && <TextField label="A name of your own" value={called} onChange={setCalled} hint="Such as travel: letters, digits, dots and dashes. Left empty, its address is its name." />}
       </>}
       <HowLong how={how} picks={PICKS} now={now} always={<AlwaysMeans node={node} />} />

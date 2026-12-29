@@ -151,12 +151,12 @@ def test_a_switch_between_program_and_docker_is_refused(docker_vps, pem):
 
 def test_homes_and_on_go_through_the_image_and_the_volume(docker_vps, pem):
     run(docker_vps, cert=pem[0], key=pem[1])
-    assert homes.add(docker_vps, "home-1") == "mbh1_token"
+    docker_vps.ran.clear()
+    assert homes.add(docker_vps, "home-1").startswith("mbh1_token_")
     (call,) = [r for r in docker_vps.ran if "home" in r]
     assert call[:2] == (DOCKER, "run") and "--network" in call and docker.LOCAL in call
     assert call[-3:] == ("home", "add", "home-1")
     until = at(docker_vps, "/var/lib/docker/volumes/mulebox-relay/_data/until")
-    until.parent.mkdir(parents=True)
     until.write_text("1\n")
     state.switch(docker_vps, True)
     assert not until.exists()

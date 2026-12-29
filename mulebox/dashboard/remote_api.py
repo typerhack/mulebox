@@ -14,6 +14,7 @@ relay): what the gateway knows, read through the coordinator's request line to i
 
     POST /api/remote/probe|on|relay|relay-name|relay-remove|device-relays   turning it on, and the relays
                                  (remote_on.py)
+    POST /api/remote/decoy, decoy-seen   the decoy on a relay's VPS (remote_decoy.py)
 
 The relay itself on the VPS is not switched from here, as the node cannot reach it: `mulebox away on` or
 the dev machine's own page starts it, and `mulebox remote nodes on` lets nodes in other places in. The gateway decides which change needs the 2FA code, never
@@ -31,7 +32,8 @@ from typing import Any
 from aiohttp import web
 
 from mulebox.coordinator import line_rules, retired, transfers
-from mulebox.dashboard import cancel, keys, remote_change, remote_nodes, remote_on, remote_relays
+from mulebox.dashboard import cancel, keys, remote_change, remote_decoy, remote_nodes, remote_on, \
+    remote_relays
 from mulebox.dashboard.remote_route import ask, installed, route_of
 
 DEVICE_FIELDS = ("name", "short", "fingerprint", "projects", "compose", "paired_at", "last_used",
@@ -160,5 +162,6 @@ def add_routes(app: web.Application, editable: bool) -> None:
         app.router.add_post("/api/remote/away-off", away_off)
         app.router.add_post("/api/remote/nodes-off", nodes_off)
         remote_on.add_routes(app)
+        remote_decoy.add_routes(app)
         app.router.add_post("/api/remote/limits", remote_change.limits)
         app.router.add_post("/api/remote/projects", remote_change.projects)

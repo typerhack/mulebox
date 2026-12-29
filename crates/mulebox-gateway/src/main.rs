@@ -10,6 +10,7 @@
 //!                                    with `--for-a-time` after the address
 //!     mulebox-gateway --store <dir> relay add --name <name> --url <wss://...>   another relay beside
 //!                                    it, the same way (relay_terminal.rs; M36.4)
+//!     mulebox-gateway --store <dir> relay decoy [--name <name>]   the hash of the decoy on its VPS, on stdin
 //!     mulebox-gateway systemd-unit [--store <dir>] [--entry <socket>]   the service's unit
 //!     mulebox-gateway --store <dir> init [--label <name>]   at a terminal: the trust root and
 //!                                    the owner's 2FA secret, kept once a first code came back
@@ -34,7 +35,7 @@ mod relay_terminal;
 const USAGE: &str = "usage: mulebox-gateway --version | --store <dir> init [--on-page] [--label <name>] \
                      | --store <dir> request [--unprotected] | --store <dir> reset-2fa \
                      | --store <dir> serve [--entry <socket>] | --store <dir> relay set --url \
-                     <url> [--for-a-time] | --store <dir> relay add --name <name> --url <url> [--for-a-time] | systemd-unit [--store <dir>] [--entry <socket>]";
+                     <url> [--for-a-time] | --store <dir> relay add --name <name> --url <url> [--for-a-time] | --store <dir> relay decoy [--name <name>] | systemd-unit [--store <dir>] [--entry <socket>]";
 const STORE: &str = "/var/lib/mulebox-gateway";
 
 fn usage() -> ExitCode {

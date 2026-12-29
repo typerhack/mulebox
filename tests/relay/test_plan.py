@@ -1,9 +1,13 @@
 """`mulebox relay plan`: what it finds on VPSes in several states, and that it changes nothing."""
 
 import json
+import os
 from pathlib import Path
 
-from mulebox.relay import paths
+import pytest
+
+from mulebox.relay import decoy, paths, sudo_rule
+from mulebox.relay.errors import RelayError
 from mulebox.relay.system import Done
 
 from .conftest import CDN_IP, NAME, make_cert
@@ -165,3 +169,54 @@ def test_a_reinstall_with_the_kept_certificate_root_alone_reads_is_not_refused(v
     copies = {s.path for s in as_user.steps if s.kind == "copy"}
     assert {f"{paths.TLS}/{NAME}.crt", f"{paths.TLS}/{NAME}.key"} <= copies
     assert all(s.maybe for s in as_user.steps if s.kind == "copy")
+
+
+@pytest.mark.parametrize("case", ["first", "again", "renewed", "older rule", "no decoy"])
+def test_a_plan_without_root_has_the_digest_of_roots_install(vps, pem, monkeypatch, case):
+    """Only root looks into sudo's folder, the certificate's and the relay's: `--expect` refused the owner's own plan."""
+    vps.programs.add("visudo")
+    vps.layout.at("/etc/sudoers.d").mkdir(parents=True)
+    given = {"name": NAME, "cert": pem[0], "key": pem[1], "owner": "alice"}
+    rule = vps.layout.at(sudo_rule.PATH)
+    if case != "first":
+        run(vps, **given)
+    if case == "renewed":
+        make_cert(vps.layout.root)
+    if case == "older rule":
+        rule.chmod(0o600)
+        rule.write_text(rule.read_text() + "# older\n")
+    if case == "no decoy":
+        vps.layout.at(f"{paths.STATE}/{decoy.FILE}").unlink()
+
+    def refuse(*args):
+        raise PermissionError
+    hidden, access = (str(rule.parent), str(vps.layout.at(paths.TLS))), os.access
+    with monkeypatch.context() as patch:
+        patch.setattr(os, "access", lambda path, mode: not str(path).startswith(hidden) and access(path, mode))
+        patch.setattr(decoy, "_plain", refuse)
+        shown = plan(vps, **given)
+    done = run(vps, expect=shown.digest, **given)
+    if case == "renewed":
+        assert "reload" in [s.kind for s in done.steps], "the web server takes the new certificate"
+    assert plan(vps, **given).steps == []
+
+
+@pytest.mark.parametrize("installed", [False, True])
+def test_the_digest_covers_the_sudo_rule_and_the_certificates_name(vps, pem, monkeypatch, installed):
+    """Their steps are left out of the digest, as only root sees whether they are needed; what they would write is not."""
+    vps.programs.add("visudo")
+    vps.layout.at("/etc/sudoers.d").mkdir(parents=True)
+    given = {"name": NAME, "cert": pem[0], "key": pem[1], "owner": "alice"}
+    if installed:
+        run(vps, **given)
+    shown = plan(vps, **given).digest
+    assert plan(vps, **{**given, "owner": "bob"}).digest != shown
+    other = Path(pem[0]).with_name("other.pem")
+    other.write_text(Path(pem[0]).read_text())
+    assert plan(vps, **{**given, "cert": str(other)}).digest != shown
+    text = sudo_rule.text
+    monkeypatch.setattr(sudo_rule, "text", lambda *args: text(*args) + "alice ALL=(root) NOPASSWD: ALL\n")
+    changed = plan(vps, **given)
+    assert changed.digest != shown and any("NOPASSWD: ALL\n" in one for one in changed.covers)
+    with pytest.raises(RelayError):
+        run(vps, expect=shown, **given)

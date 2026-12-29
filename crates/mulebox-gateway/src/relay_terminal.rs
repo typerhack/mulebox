@@ -1,17 +1,25 @@
 //! `mulebox-gateway relay set|add`: a relay given by the gateway's own user at the node's terminal, its home
-//! token on stdin. No 2FA code: whoever is that user holds the store itself.
+//! token on stdin; `relay decoy`: the hash of the decoy on its VPS (decoy.rs). No 2FA code: whoever is that user holds the store itself.
 
 use std::io::{BufRead as _, IsTerminal as _, Read as _};
 use std::path::Path;
 use std::process::ExitCode;
 
 use mulebox_gateway::store::Store;
-use mulebox_gateway::{Error, always, now, relay_link, relays};
+use mulebox_gateway::{Error, always, decoy, now, relay_link, relays};
 
 const BY: &str = "the gateway's user on the node";
+const TOLD: &str = "if the decoy token on its VPS is ever used, the dashboard tells you";
+const LOST: &str = "this relay had an alarm for a break-in (a decoy on its VPS) and is no longer watched: the line \
+                    given had no hash of one. Give it with `relay decoy`, from `mulebox relay install` on the VPS";
 
 /// Runs the words after `relay`; None when they are not a command.
 pub fn run(dir: &Path, words: &[&str]) -> Option<ExitCode> {
+    match words {
+        ["decoy"] => return Some(take_decoy(dir, None)),
+        ["decoy", "--name", name] => return Some(take_decoy(dir, Some(name))),
+        _ => {}
+    }
     let (words, for_a_time) = match words {
         [words @ .., "--for-a-time"] => (words, true),
         _ => (words, false),
@@ -21,7 +29,7 @@ pub fn run(dir: &Path, words: &[&str]) -> Option<ExitCode> {
         ["add", "--name", name, "--url", url] => (Some(*name), *url),
         _ => return None,
     };
-    let Some(token) = read_token() else {
+    let Some(token) = read_line("the home's token from `mulebox relay home add`", false) else {
         eprintln!("mulebox-gateway: no token given");
         return Some(ExitCode::from(2));
     };
@@ -44,6 +52,13 @@ pub fn run(dir: &Path, words: &[&str]) -> Option<ExitCode> {
             );
             if name.is_some() {
                 println!("no machine uses it yet: pick who does on the dashboard, Remote access");
+            }
+            if decoy::split(token.trim()).1.is_some() {
+                println!("{TOLD}");
+            }
+            let all = relays::load(dir, now()).unwrap_or_default();
+            if (all.iter()).any(|r| r.config.url == url && decoy::lost(dir, r)) {
+                eprintln!("{LOST}");
             }
             ExitCode::SUCCESS
         }
@@ -69,10 +84,44 @@ fn add(
     Ok((config.url, !for_a_time))
 }
 
-/// The home's token without showing it: echo off at a terminal (`stty`), else one line on stdin. Never an
-/// argument, which any user on the node could read with `ps`.
-fn read_token() -> Option<String> {
-    let terminal = std::io::stdin().is_terminal();
+/// The hash of the decoy on the VPS of the relay called `name`, or of the first.
+fn take_decoy(dir: &Path, name: Option<&str>) -> ExitCode {
+    let Some(hash) = read_line("the decoy's hash from `mulebox relay install`", true) else {
+        eprintln!("mulebox-gateway: no hash given");
+        return ExitCode::from(2);
+    };
+    let done = Store::open(dir).and_then(|store| {
+        let all = relays::load(dir, now())?;
+        let id = match name {
+            None => relays::asked(&store, None, now())?,
+            Some(name) => (all.iter().find(|r| r.name().eq_ignore_ascii_case(name)))
+                .map(|r| r.id.clone())
+                .ok_or_else(|| {
+                    Error::refused("remote.relay_unset", format!("no relay is called {name}"))
+                })?,
+        };
+        match decoy::checked(&store, &id, &hash, now())? {
+            Some(relay) => decoy::set(&store, &relay, &hash, BY, now()),
+            None => Ok(()),
+        }
+    });
+    match done {
+        Ok(()) => {
+            println!("kept: {TOLD}");
+            ExitCode::SUCCESS
+        }
+        Err(e) => {
+            eprintln!("mulebox-gateway: {e} [{}]", e.code());
+            ExitCode::from(1)
+        }
+    }
+}
+
+/// One line on stdin, asked for at a terminal, with echo off (`stty`) unless it is `plain`. Never an argument,
+/// which any user on the node could read with `ps`.
+fn read_line(what: &str, plain: bool) -> Option<String> {
+    let person = std::io::stdin().is_terminal();
+    let terminal = person && !plain;
     let echo = |on: bool| {
         if terminal {
             let _ = std::process::Command::new("stty")
@@ -82,8 +131,8 @@ fn read_token() -> Option<String> {
         }
     };
     echo(false); // before the prompt: a token typed or pasted at once is never shown
-    if terminal {
-        eprint!("the home's token from `mulebox-relay home add` (not shown): ");
+    if person {
+        eprint!("{what}{}: ", if plain { "" } else { " (not shown)" });
     }
     let mut line = String::new();
     let read = std::io::stdin().lock().take(4096).read_line(&mut line);

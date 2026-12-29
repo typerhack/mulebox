@@ -54,6 +54,7 @@ COMMANDS = frozenset({"pair_begin", "pair_finish", "list", "revoke", "away_on", 
                       "limits", "relay_forget", "projects", "audit",
                       "always_on", "relay_set", "relay_probe",
                       "relay_add", "relay_name", "device_relays", "relays",  # several of them (M36.4)
+                      "relay_decoy", "decoy_seen",
                       "two_factor_begin", "two_factor_finish", "allow", "take", "news"})
 SWITCHES = {"away_on": "away", "away_off": "away",  # the setting each one changes
             "always_on": "away", "relay_set": "away", "relay_add": "away",

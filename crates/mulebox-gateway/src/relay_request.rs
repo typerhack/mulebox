@@ -10,6 +10,7 @@
 //! {"command": "relay_name", "by": "...", "name": "travel"}
 //! {"command": "relay_forget", "by": "..."}
 //! {"command": "relay_probe"}   (trial.rs, which takes `"wait_s": 20` of those that open a lock too)
+//! {"command": "relay_decoy" | "decoy_seen", ...}   (the decoy on its VPS; decoy.rs)
 //! {"command": "device_relays", "by": "...", "name": "alice-mac", "set": ["<id>", "<backup's id>"], "code": ...}
 //! {"command": "relays", "fingerprint": ..., "have": ["<hash>", ...]}   (a paired device, at home; relay_uses.rs)
 //! ```
@@ -26,7 +27,7 @@ use serde_json::Value;
 
 use crate::relays::{self, asked};
 use crate::store::Store;
-use crate::{Error, Now, Settings, always, away, exposure, lock, relay_link, relay_uses};
+use crate::{Error, Now, Settings, always, away, decoy, exposure, lock, relay_link, relay_uses};
 
 #[derive(Deserialize)]
 struct Named {
@@ -63,6 +64,11 @@ struct RelayAsk {
     seconds: Option<i64>,
     #[serde(default)]
     code: Option<String>,
+}
+
+#[derive(Deserialize)]
+struct Through {
+    through: u64,
 }
 
 #[derive(Deserialize)]
@@ -135,6 +141,19 @@ pub fn run(
             let mut said = away::status(store, now, s)?;
             said["removed"] = relay.into();
             said
+        }
+        "relay_decoy" => {
+            let relay = asked(store, parse::<Named>(line)?.relay.as_deref(), now)?;
+            // Told without what was sent, which may be a token.
+            let ask = serde_json::from_str(line)
+                .map_err(|_| invalid("a decoy takes its hash and a code"))?;
+            decoy::give(store, &relay, &ask, by, now, s)?;
+            away::status(store, now, s)?
+        }
+        "decoy_seen" => {
+            let relay = asked(store, parse::<Named>(line)?.relay.as_deref(), now)?;
+            decoy::mark_seen(store, &relay, parse::<Through>(line)?.through, by, now)?;
+            away::status(store, now, s)?
         }
         "device_relays" => relay_uses::set(store, &parse::<relay_uses::Uses>(line)?, by, now, s)?,
         "relays" => {
